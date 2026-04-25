@@ -4,7 +4,7 @@ Progressive Web App that turns a phone into a rally-style navigator.
 
 ## Stack
 
-- Next.js 15 (App Router) + TypeScript (strict)
+- Next.js 16 (App Router) + TypeScript (strict)
 - Zustand, Dexie, MapLibre GL, rbush, suncalc
 - Vitest, Testing Library, Playwright, Prettier
 
