@@ -33,7 +33,7 @@ describe('TripRecorder', () => {
 
   it('does not record when not started', async () => {
     const stream = createObservable<TripSample>();
-    const rec = new TripRecorder(stream, 'basic');
+    const _rec = new TripRecorder(stream, 'basic');
     stream.emit(sample());
     expect(await db.trips.toArray()).toHaveLength(0);
   });

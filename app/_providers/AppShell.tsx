@@ -1,3 +1,6 @@
+/* eslint-disable react-hooks/refs */
+// Intentional M1-plan pattern: lazy-init service instances via useRef.current during render.
+// This avoids useState (which would cause an extra render) and is stable across re-renders.
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SensorService } from '@/services/SensorService';

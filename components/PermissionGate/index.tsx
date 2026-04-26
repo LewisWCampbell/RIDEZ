@@ -27,14 +27,14 @@ export function PermissionGate({ onGranted, requestPermission, children }: Permi
   return (
     <div className={styles.overlay}>
       <div className={styles.card}>
-        <h1 className={styles.title}>RIDEZ needs your phone's sensors</h1>
+        <h1 className={styles.title}>RIDEZ needs your phone&apos;s sensors</h1>
         <p className={styles.body}>
           To show speed, heading, and G-force on the HUD, we need access to your location and motion sensors.
           Nothing leaves your device.
         </p>
         {state === 'denied' && (
           <p className={styles.error}>
-            Sensor access denied. Open your browser's site settings and re-enable Location + Motion to continue.
+            Sensor access denied. Open your browser&apos;s site settings and re-enable Location + Motion to continue.
           </p>
         )}
         <button className={styles.btn} onClick={handleClick}>Enable sensors</button>

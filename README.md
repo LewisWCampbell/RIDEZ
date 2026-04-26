@@ -1,29 +1,33 @@
 # RIDEZ
 
-Progressive Web App that turns a phone into a rally-style navigator.
+Phone-as-rally-navigator. PWA for road and (later) rally driving.
 
-## Stack
+This repo currently ships **Milestone 1**: free-tier Basic mode (live HUD + map + speed cameras + traffic + offline tile cache). Rally mode, auth, sync, and Stripe are tracked in subsequent milestones.
 
-- Next.js 16 (App Router) + TypeScript (strict)
-- Zustand, Dexie, MapLibre GL, rbush, suncalc
-- Vitest, Testing Library, Playwright, Prettier
-
-## Development
+## Develop
 
 ```bash
+npm install
+cp .env.local.example .env.local   # add MapTiler + TomTom keys
+npm run build:cameras:offline      # generate /public/cameras/us-*.json from curated CSV (no network)
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000`.
 
-## Build
+## Tests
 
 ```bash
-npm run build
+npm test           # vitest unit + component
+npm run test:e2e   # Playwright simulated drive
+npm run typecheck
 ```
 
-## Project layout
+## Build a real camera dataset
 
-- `app/` — Next.js App Router routes
-- `docs/` — spec and plan documents (under `docs/superpowers/`) plus design assets
-- `public/cameras/` — runtime camera JSON (gitignored, populated at runtime)
+`npm run build:cameras` (online — fetches from OSM Overpass plus the curated CSV in `data/`).
+
+## Documentation
+
+- Spec: [docs/superpowers/specs/2026-04-25-ridez-mvp-design.md](docs/superpowers/specs/2026-04-25-ridez-mvp-design.md)
+- M1 plan: [docs/superpowers/plans/2026-04-25-ridez-m1-basic-mode.md](docs/superpowers/plans/2026-04-25-ridez-m1-basic-mode.md)

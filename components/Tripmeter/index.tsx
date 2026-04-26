@@ -19,7 +19,7 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
   const meters = useTripmeter((s) => s.meters);
   const startedAt = useTripmeter((s) => s.startedAt);
   const reset = useTripmeter((s) => s.reset);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const units = new UnitsService('en-US', unitSystem);
   const dist = units.formatDistance(meters);
 

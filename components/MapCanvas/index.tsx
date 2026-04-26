@@ -26,6 +26,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       mapRef.current?.remove();
       mapRef.current = null;
     };
+  // position is intentionally omitted: we only re-init the map when the style changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleUrl]);
 
   useEffect(() => {
@@ -36,6 +38,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       bearing: position.headingDeg ?? 0,
       pitch: 50,
     });
+  // follow tracks individual primitive coords; including position object would re-fire on identity changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lon, position?.headingDeg]);
 
   return <div ref={containerRef} className={styles.map} />;
