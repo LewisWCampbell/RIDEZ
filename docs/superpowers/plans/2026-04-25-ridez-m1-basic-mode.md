@@ -767,8 +767,9 @@ export function isInForwardCone(
   halfAngleDeg: number,
 ): boolean {
   const b = bearing(pose.lat, pose.lon, targetLat, targetLon);
-  const diff = Math.abs(((b - pose.headingDeg + 540) % 360) - 180);
-  return 180 - diff <= halfAngleDeg;
+  let diff = ((b - pose.headingDeg) % 360 + 360) % 360;
+  if (diff > 180) diff = 360 - diff;
+  return diff <= halfAngleDeg;
 }
 ```
 
