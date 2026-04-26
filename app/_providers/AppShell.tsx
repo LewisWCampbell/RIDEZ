@@ -98,6 +98,13 @@ export function useAppShell(): AppShellApi {
     return off;
   }, [cameraIndex, setSample]);
 
+  useEffect(() => {
+    if (process.env['NODE_ENV'] !== 'production') {
+      // @ts-expect-error: dev-only test bridge
+      window.__ridez_test = { useTelemetry, useTripmeter, useSettings };
+    }
+  }, []);
+
   return useMemo(
     () => ({
       sensors: sensorsRef.current,

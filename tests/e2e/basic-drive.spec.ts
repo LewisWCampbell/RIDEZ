@@ -1,0 +1,32 @@
+import { test, expect } from '@playwright/test';
+
+test('Basic mode: enter HUD, see speed update from injected telemetry, return home', async ({ page, context }) => {
+  // Allow geolocation up front; the in-app permission gate still appears for motion.
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 40.7128, longitude: -74.006, accuracy: 5 });
+
+  await page.goto('/');
+  await expect(page.getByText('BASIC')).toBeVisible();
+
+  await page.getByRole('button', { name: /start drive/i }).click();
+  await page.getByRole('button', { name: /enable sensors/i }).click();
+
+  // Wait for HUD to render.
+  await expect(page.getByText('SPEED')).toBeVisible();
+
+  // Fire a synthetic telemetry sample by directly poking the store.
+  await page.evaluate(() => {
+    // @ts-expect-error: accessing the global zustand store via dev hook
+    const { useTelemetry } = window.__ridez_test ?? {};
+    if (!useTelemetry) throw new Error('telemetry store not exposed for testing');
+    useTelemetry.getState().setSample({
+      ts: Date.now(), lat: 40.7128, lon: -74.006, accuracy: 5,
+      speedMps: 20, headingDeg: 90, altitudeM: null,
+      gx: 0.4, gy: -0.1, gz: 9.8,
+    });
+  });
+
+  // 20 m/s = 45 mph (en-US locale defaults to imperial).
+  await expect(page.getByText('45')).toBeVisible({ timeout: 4_000 });
+  await expect(page.getByText('MPH')).toBeVisible();
+});

@@ -33,7 +33,7 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
   return (
     <div className={styles.root}>
       <div className={styles.left}>
-        <HeroNumber size="xl" label="speed" value={speed.value} unit={speed.unit.toUpperCase()} />
+        <HeroNumber size="xl" label="SPEED" value={speed.value} unit={speed.unit.toUpperCase()} />
         <div className={styles.tileRow}>
           <Tile label="head" value={heading} />
           <Tile label="g-x" value={gxText} />
