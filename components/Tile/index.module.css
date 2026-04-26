@@ -1,0 +1,13 @@
+.tile { display: flex; gap: 8px; padding: 6px 0; }
+.tile[data-align='right'] { flex-direction: row-reverse; text-align: right; }
+
+.bar {
+  width: var(--accent-bar-w);
+  background: var(--accent);
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+.body { display: flex; flex-direction: column; gap: 2px; }
+.label { line-height: 1; }
+.value { font-family: var(--font-mono); font-weight: 700; font-size: 14px; }
