@@ -1,0 +1,4 @@
+id,lat,lon,type
+nyc-1,40.7589,-73.9851,red_light
+nyc-2,40.7484,-73.9857,red_light
+chi-1,41.8781,-87.6298,speed
