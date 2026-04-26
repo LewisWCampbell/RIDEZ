@@ -23,7 +23,7 @@ export function RideChoice({ onStart, onToggleTheme }: { onStart: () => void; on
       <TopBar onToggleTheme={onToggleTheme ?? (() => {})} />
 
       <div className={styles.hero}>
-        <div className={styles.tag} data-mode={mode.key} aria-label={`${mode.label} · ${mode.status.toUpperCase()}`}>{mode.status.toUpperCase()}</div>
+        <div className={styles.tag} data-mode={mode.key}>{mode.label} · {mode.status.toUpperCase()}</div>
         <button className={styles.arrowL} aria-label="Previous mode" onClick={prev}>‹</button>
         <button className={styles.arrowR} aria-label="Next mode"     onClick={next}>›</button>
 

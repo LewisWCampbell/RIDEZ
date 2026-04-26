@@ -6,7 +6,7 @@ test('Basic mode: enter HUD, see speed update from injected telemetry, return ho
   await context.setGeolocation({ latitude: 40.7128, longitude: -74.006, accuracy: 5 });
 
   await page.goto('/');
-  await expect(page.getByText('BASIC')).toBeVisible();
+  await expect(page.getByText('BASIC', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: /start drive/i }).click();
   await page.getByRole('button', { name: /enable sensors/i }).click();
