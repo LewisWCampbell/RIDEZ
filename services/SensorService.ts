@@ -65,7 +65,6 @@ export class SensorService {
   async acquireWakeLock(): Promise<void> {
     try {
       if ('wakeLock' in navigator) {
-        // @ts-expect-error wakeLock typing varies by lib version
         this.wakeLock = await navigator.wakeLock.request('screen');
       }
     } catch {

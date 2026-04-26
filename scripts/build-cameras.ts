@@ -50,6 +50,10 @@ async function main() {
   const stamp = new Date().toISOString().slice(0, 7); // YYYY-MM
   const outPath = path.join('public', 'cameras', `us-${stamp}.json`);
   await writeFile(outPath, JSON.stringify({ generatedAt: Date.now(), version: stamp, cameras: merged }));
+  await writeFile(
+    path.join('public', 'cameras', 'latest.json'),
+    JSON.stringify({ path: `/cameras/us-${stamp}.json` }),
+  );
   console.log(`Wrote ${merged.length} cameras → ${outPath}`);
 }
 
