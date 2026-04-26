@@ -1,0 +1,8 @@
+.wrap { display: flex; flex-direction: column; gap: 2px; }
+.label { line-height: 1; }
+.value { font-family: var(--font-mono); font-weight: 900; line-height: 0.95; letter-spacing: var(--tracking-tight); color: var(--fg); }
+.unit { line-height: 1; }
+
+.wrap[data-size='md'] .value { font-size: 24px; }
+.wrap[data-size='lg'] .value { font-size: 48px; }
+.wrap[data-size='xl'] .value { font-size: 72px; }
