@@ -1,0 +1,28 @@
+.root {
+  display: flex;
+  height: 100vh;
+  padding-bottom: var(--tripmeter-h);
+}
+.left {
+  width: 38%;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tileRow { display: flex; gap: 6px; }
+.tileRow > * { flex: 1; }
+.alertSlot { min-height: 28px; }
+.hazardBtn {
+  margin-top: auto;
+  background: var(--bg-2);
+  color: var(--fg-3);
+  border: 1px solid var(--border);
+  padding: 8px;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  cursor: not-allowed;
+}
+.right { flex: 1; position: relative; }
