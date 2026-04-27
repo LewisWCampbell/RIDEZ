@@ -1,12 +1,17 @@
 'use client';
+import { useEffect, useState } from 'react';
 import styles from './index.module.css';
-import { HeroNumber } from '@/components/HeroNumber';
-import { Tile } from '@/components/Tile';
 import { Tripmeter } from '@/components/Tripmeter';
-import { CameraAlert } from '@/components/CameraAlert';
 import { MapCanvas } from '@/components/MapCanvas';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { UnitsService, type UnitSystem } from '@/services/UnitsService';
+import { SpeedGauge } from '@/components/Gauges/SpeedGauge';
+import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
+import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
+import { StatusCard } from '@/components/Gauges/StatusCard';
+
+// HeroNumber and Tile are no longer imported here — they may still be used by
+// ModePreview and preview pages, so they have NOT been deleted.
 
 export type BasicHudProps = {
   unitSystem: UnitSystem;
@@ -15,35 +20,49 @@ export type BasicHudProps = {
   cameraType: 'speed' | 'red_light';
 };
 
-function formatHeading(deg: number | null): string {
-  if (deg === null) return '—';
-  const cardinals = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  const idx = ((Math.round(deg / 45) % 8) + 8) % 8;
-  return `${cardinals[idx]} ${Math.round(deg)}°`;
-}
-
 export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType }: BasicHudProps) {
+  // Sensor-activity tracking: record the last time a sample arrived and
+  // whether motion data was present in it.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   const sample = useTelemetry((s) => s.sample);
+
+  const sampleTs = sample?.ts ?? 0;
+  // motionTs is the sample timestamp only when gx is present
+  const motionTs =
+    sample?.gx !== null && sample?.gx !== undefined ? (sample?.ts ?? 0) : 0;
+
+  const gpsActive = now - sampleTs < 5000;
+  const motionActive = now - motionTs < 5000;
+
   const units = UnitsService.withSystem(unitSystem);
   const speed = units.formatSpeed(sample?.speedMps ?? null);
-  const heading = formatHeading(sample?.headingDeg ?? null);
-  const gx = sample?.gx;
-  const gxText = gx === null || gx === undefined ? '—' : `${gx >= 0 ? '+' : ''}${gx.toFixed(2)}`;
+  const headingDeg = sample?.headingDeg ?? null;
+  const gx = sample?.gx ?? null;
+  const speedMps = sample?.speedMps ?? null;
 
   return (
     <div className={styles.root}>
       <div className={styles.left}>
-        <HeroNumber size="xl" label="SPEED" value={speed.value} unit={speed.unit.toUpperCase()} />
-        <div className={styles.tileRow}>
-          <Tile label="head" value={heading} />
-          <Tile label="g-x" value={gxText} />
-        </div>
-        <div className={styles.alertSlot}>
-          <CameraAlert distanceMeters={cameraDistanceMeters} unitSystem={unitSystem} type={cameraType} />
-        </div>
-        <button className={styles.hazardBtn} disabled aria-label="Report hazard (coming soon)">
-          ⚠ REPORT (soon)
-        </button>
+        <SpeedGauge
+          value={speed.value}
+          unit={speed.unit.toUpperCase()}
+          speedMps={speedMps}
+          gpsActive={gpsActive}
+        />
+        <HeadingGauge headingDeg={headingDeg} gpsActive={gpsActive} />
+        <LateralGGauge gx={gx} motionActive={motionActive} />
+        <StatusCard
+          gpsActive={gpsActive}
+          motionActive={motionActive}
+          cameraDistanceMeters={cameraDistanceMeters}
+          unitSystem={unitSystem}
+          cameraType={cameraType}
+        />
       </div>
       <div className={styles.right}>
         <MapCanvas

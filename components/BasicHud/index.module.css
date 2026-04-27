@@ -3,26 +3,24 @@
   height: 100vh;
   padding-bottom: var(--tripmeter-h);
 }
+
 .left {
-  width: 38%;
+  width: 43%;
   background: var(--bg);
   border-right: 1px solid var(--border);
-  padding: 14px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  overflow-y: auto;
 }
-.tileRow { display: flex; gap: 6px; }
-.tileRow > * { flex: 1; }
-.alertSlot { min-height: 28px; }
-.hazardBtn {
-  margin-top: auto;
-  background: var(--bg-2);
-  color: var(--fg-3);
-  border: 1px solid var(--border);
-  padding: 8px;
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  cursor: not-allowed;
+
+/* Hide scrollbar visually but keep scroll functionality */
+.left::-webkit-scrollbar {
+  width: 0;
 }
-.right { flex: 1; position: relative; }
+
+.right {
+  flex: 1;
+  position: relative;
+}

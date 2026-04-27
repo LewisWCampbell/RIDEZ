@@ -8,7 +8,7 @@ export default function BasicPage() {
   const shell = useAppShell();
   const { sensors, recorder } = shell;
   const [granted, setGranted] = useState(false);
-  const styleUrl = 'mapbox://styles/mapbox/navigation-night-v1';
+  const styleUrl = 'mapbox://styles/mapbox/dark-v11';
 
   useEffect(() => {
     if (!granted) return;

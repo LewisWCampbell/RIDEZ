@@ -1,0 +1,84 @@
+.card {
+  position: relative;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.accentBar {
+  width: var(--accent-bar-w);
+  flex-shrink: 0;
+  background: var(--accent);
+}
+
+.inner {
+  flex: 1;
+  padding: 10px 12px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 8px;
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-wider);
+  color: var(--fg-3);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.compassWrap {
+  flex-shrink: 0;
+}
+
+.compass {
+  display: block;
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardinal {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.degrees {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--fg-2);
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.hintSlot {
+  min-height: 11px;
+  margin-top: 2px;
+}
+
+.hint {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: var(--tracking-wider);
+  color: var(--fg-3);
+  text-transform: lowercase;
+}
