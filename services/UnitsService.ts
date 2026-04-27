@@ -19,6 +19,10 @@ export class UnitsService {
     this.system = override ?? defaultSystemFor(locale);
   }
 
+  static withSystem(system: UnitSystem): UnitsService {
+    return new UnitsService('', system);
+  }
+
   formatSpeed(metersPerSecond: number | null): FormattedValue {
     const unit = this.system === 'imperial' ? 'mph' : 'km/h';
     if (metersPerSecond === null || Number.isNaN(metersPerSecond)) {

@@ -58,6 +58,11 @@ describe('UnitsService', () => {
     svc.system = 'metric';
     expect(svc.formatSpeed(20).unit).toBe('km/h');
   });
+
+  it('withSystem creates a UnitsService with the given system regardless of locale', () => {
+    const u = UnitsService.withSystem('metric');
+    expect(u.system).toBe('metric');
+  });
 });
 
 const _typeCheck: UnitSystem = 'metric'; void _typeCheck;

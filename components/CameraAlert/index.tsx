@@ -9,7 +9,7 @@ export type CameraAlertProps = {
 
 export function CameraAlert({ distanceMeters, unitSystem, type }: CameraAlertProps) {
   if (distanceMeters === null) return null;
-  const units = new UnitsService('en-US', unitSystem);
+  const units = UnitsService.withSystem(unitSystem);
   const d = units.formatDistance(distanceMeters);
   const label = type === 'red_light' ? 'RED LIGHT' : 'CAM';
   return (

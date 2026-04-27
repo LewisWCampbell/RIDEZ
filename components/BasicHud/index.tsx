@@ -18,13 +18,13 @@ export type BasicHudProps = {
 function formatHeading(deg: number | null): string {
   if (deg === null) return '—';
   const cardinals = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  const idx = Math.round(deg / 45) % 8;
+  const idx = ((Math.round(deg / 45) % 8) + 8) % 8;
   return `${cardinals[idx]} ${Math.round(deg)}°`;
 }
 
 export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType }: BasicHudProps) {
   const sample = useTelemetry((s) => s.sample);
-  const units = new UnitsService('en-US', unitSystem);
+  const units = UnitsService.withSystem(unitSystem);
   const speed = units.formatSpeed(sample?.speedMps ?? null);
   const heading = formatHeading(sample?.headingDeg ?? null);
   const gx = sample?.gx;

@@ -36,9 +36,19 @@ async function readCurated(): Promise<CameraOut[]> {
   const csv = await readFile(path.join('data', 'curated-la-oc-cameras.csv'), 'utf8');
   const lines = csv.trim().split('\n').slice(1);
   return lines.map((line) => {
-    const [id, lat, lon, type] = line.split(',');
-    if (!id || !lat || !lon || !type) throw new Error(`bad row: ${line}`);
-    return { id, lat: Number(lat), lon: Number(lon), type: type as CameraOut['type'] };
+    const fields = line.split(',');
+    if (fields.length !== 4) throw new Error(`bad row (expected 4 fields): ${line}`);
+    const [id, lat, lon, type] = fields;
+    if (!id || !lat || !lon || !type) throw new Error(`bad row (empty field): ${line}`);
+    if (type !== 'speed' && type !== 'red_light') {
+      throw new Error(`bad row (invalid type "${type}"): ${line}`);
+    }
+    const latNum = Number(lat);
+    const lonNum = Number(lon);
+    if (Number.isNaN(latNum) || Number.isNaN(lonNum)) {
+      throw new Error(`bad row (non-numeric lat/lon): ${line}`);
+    }
+    return { id, lat: latNum, lon: lonNum, type };
   });
 }
 
