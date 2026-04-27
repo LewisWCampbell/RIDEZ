@@ -2,16 +2,13 @@
 import { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { Tripmeter } from '@/components/Tripmeter';
+import { CameraAlert } from '@/components/CameraAlert';
 import { MapCanvas } from '@/components/MapCanvas';
-import { useTelemetry } from '@/stores/telemetryStore';
-import { UnitsService, type UnitSystem } from '@/services/UnitsService';
 import { SpeedGauge } from '@/components/Gauges/SpeedGauge';
 import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
 import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
-import { StatusCard } from '@/components/Gauges/StatusCard';
-
-// HeroNumber and Tile are no longer imported here — they may still be used by
-// ModePreview and preview pages, so they have NOT been deleted.
+import { useTelemetry } from '@/stores/telemetryStore';
+import { UnitsService, type UnitSystem } from '@/services/UnitsService';
 
 export type BasicHudProps = {
   unitSystem: UnitSystem;
@@ -21,8 +18,6 @@ export type BasicHudProps = {
 };
 
 export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType }: BasicHudProps) {
-  // Sensor-activity tracking: record the last time a sample arrived and
-  // whether motion data was present in it.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -41,29 +36,76 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
 
   const units = UnitsService.withSystem(unitSystem);
   const speed = units.formatSpeed(sample?.speedMps ?? null);
-  const headingDeg = sample?.headingDeg ?? null;
-  const gx = sample?.gx ?? null;
-  const speedMps = sample?.speedMps ?? null;
 
   return (
     <div className={styles.root}>
       <div className={styles.left}>
-        <SpeedGauge
-          value={speed.value}
-          unit={speed.unit.toUpperCase()}
-          speedMps={speedMps}
-          gpsActive={gpsActive}
-        />
-        <HeadingGauge headingDeg={headingDeg} gpsActive={gpsActive} />
-        <LateralGGauge gx={gx} motionActive={motionActive} />
-        <StatusCard
-          gpsActive={gpsActive}
-          motionActive={motionActive}
-          cameraDistanceMeters={cameraDistanceMeters}
-          unitSystem={unitSystem}
-          cameraType={cameraType}
-        />
+        <div className={styles.cluster}>
+          {/* Section 1: header */}
+          <div className={`${styles.section} ${styles.header}`}>
+            <div className={styles.modeLabel}>BASIC · LIVE</div>
+            <div className={styles.headerRight}>
+              <span className={styles.pill} data-active={gpsActive}>
+                <span className={styles.pillDot} /> GPS
+              </span>
+              <span className={styles.pill} data-active={motionActive}>
+                <span className={styles.pillDot} /> MOTION
+              </span>
+              <button
+                className={styles.retryBtn}
+                onClick={() => window.location.reload()}
+                aria-label="Retry sensors"
+              >
+                ⟳
+              </button>
+            </div>
+          </div>
+
+          {/* Section 2: SpeedGauge (hero) */}
+          <div className={styles.section}>
+            <SpeedGauge
+              value={speed.value}
+              unit={speed.unit.toUpperCase()}
+              speedMps={sample?.speedMps ?? null}
+              gpsActive={gpsActive}
+            />
+          </div>
+
+          {/* Section 3: heading + lateral G side by side */}
+          <div className={`${styles.section} ${styles.row}`}>
+            <div className={styles.col}>
+              <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
+            </div>
+            <div className={styles.divider} />
+            <div className={styles.col}>
+              <LateralGGauge gx={sample?.gx ?? null} motionActive={motionActive} />
+            </div>
+          </div>
+
+          {/* Section 4: camera alert (only when active) */}
+          {cameraDistanceMeters !== null && (
+            <div className={styles.section}>
+              <CameraAlert
+                distanceMeters={cameraDistanceMeters}
+                unitSystem={unitSystem}
+                type={cameraType}
+              />
+            </div>
+          )}
+
+          {/* Section 5: hazard */}
+          <div className={styles.section}>
+            <button
+              className={styles.hazardBtn}
+              disabled
+              aria-label="Report hazard (coming soon)"
+            >
+              ⚠ REPORT HAZARD <span className={styles.hazardSoon}>(soon)</span>
+            </button>
+          </div>
+        </div>
       </div>
+
       <div className={styles.right}>
         <MapCanvas
           position={sample ? { lat: sample.lat, lon: sample.lon, headingDeg: sample.headingDeg } : null}

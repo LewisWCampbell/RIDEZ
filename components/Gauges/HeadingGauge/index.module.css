@@ -1,22 +1,20 @@
 .card {
-  position: relative;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  /* Outer card shell removed — cluster provides the border/bg */
+  background: transparent;
+  border: 0;
+  padding: 0;
   display: flex;
-  flex-direction: row;
-  overflow: hidden;
+  flex-direction: column;
 }
 
 .accentBar {
-  width: var(--accent-bar-w);
-  flex-shrink: 0;
-  background: var(--accent);
+  /* Accent stripe lives on the cluster now */
+  display: none;
 }
 
 .inner {
   flex: 1;
-  padding: 10px 12px 10px 10px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;

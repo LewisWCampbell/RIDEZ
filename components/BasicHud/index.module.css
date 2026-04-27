@@ -6,12 +6,9 @@
 
 .left {
   width: 43%;
+  padding: 10px;
   background: var(--bg);
   border-right: 1px solid var(--border);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   overflow-y: auto;
 }
 
@@ -19,6 +16,141 @@
 .left::-webkit-scrollbar {
   width: 0;
 }
+
+/* ── Unified instrument cluster ─────────────────────────────────────── */
+
+.cluster {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  /* No gap — sections share edges */
+}
+
+.section {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.section:first-child {
+  border-top: 0;
+}
+
+/* ── Header section ─────────────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-3);
+  padding: 8px 12px;
+}
+
+.modeLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--tracking-wider);
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: var(--tracking-wide);
+  font-weight: 700;
+  color: var(--fg-3);
+}
+
+.pill[data-active='true'] {
+  color: var(--good);
+  border-color: var(--good);
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg-3);
+}
+
+.pill[data-active='true'] .pillDot {
+  background: var(--good);
+}
+
+.retryBtn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg-3);
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.retryBtn:hover {
+  color: var(--fg);
+  border-color: var(--fg-3);
+}
+
+/* ── Side-by-side row (heading + lateral G) ─────────────────────────── */
+
+.row {
+  display: flex;
+  padding: 0;
+}
+
+.col {
+  flex: 1;
+  padding: 12px;
+  min-width: 0;
+}
+
+.divider {
+  width: 1px;
+  background: var(--border);
+  align-self: stretch;
+}
+
+/* ── Hazard button ──────────────────────────────────────────────────── */
+
+.hazardBtn {
+  width: 100%;
+  background: transparent;
+  color: var(--fg-3);
+  border: 1px dashed var(--border);
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--tracking-wide);
+  font-weight: 700;
+  cursor: not-allowed;
+  text-align: center;
+}
+
+.hazardSoon {
+  color: var(--fg-3);
+  opacity: 0.6;
+}
+
+/* ── Map panel ──────────────────────────────────────────────────────── */
 
 .right {
   flex: 1;
