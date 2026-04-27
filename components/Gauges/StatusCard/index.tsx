@@ -54,6 +54,15 @@ export function StatusCard({
           />
         </div>
 
+        {/* Retry sensors */}
+        <button
+          className={styles.retryBtn}
+          onClick={() => window.location.reload()}
+          aria-label="Retry sensors"
+        >
+          RETRY SENSORS
+        </button>
+
         {/* Hazard button */}
         <button
           className={styles.hazardBtn}

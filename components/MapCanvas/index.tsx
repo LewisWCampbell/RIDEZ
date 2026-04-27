@@ -25,6 +25,14 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       zoom: 14,
       attributionControl: true,
     });
+    const geolocate = new mapboxgl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true, timeout: 10_000 },
+      trackUserLocation: true,
+      showUserHeading: true,
+      showAccuracyCircle: true,
+    });
+    mapRef.current.addControl(geolocate, 'top-right');
+    mapRef.current.on('load', () => geolocate.trigger());
     return () => {
       mapRef.current?.remove();
       mapRef.current = null;

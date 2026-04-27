@@ -53,6 +53,10 @@
   display: inline-block;
 }
 
+.value[data-moving='false'] {
+  color: var(--fg);
+}
+
 .value[data-moving='true'] {
   color: var(--accent);
 }

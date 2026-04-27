@@ -28,7 +28,14 @@ export default function BasicPage() {
         const m = await sensors.requestMotionPermission();
         if (m === 'denied') return 'denied';
         if (typeof navigator !== 'undefined' && navigator.geolocation) {
-          await new Promise<void>((res) => navigator.geolocation.getCurrentPosition(() => res(), () => res()));
+          const geoOk = await new Promise<boolean>((res) =>
+            navigator.geolocation.getCurrentPosition(
+              () => res(true),
+              () => res(false),
+              { timeout: 10_000 },
+            ),
+          );
+          if (!geoOk) return 'denied';
         }
         return 'granted';
       }}

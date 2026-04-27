@@ -75,6 +75,27 @@
   min-height: 28px;
 }
 
+.retryBtn {
+  background: transparent;
+  color: var(--fg-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  font-size: 8px;
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.retryBtn:hover {
+  color: var(--fg-2);
+  border-color: var(--fg-3);
+}
+
 .hazardBtn {
   margin-top: auto;
   background: var(--bg-3);
