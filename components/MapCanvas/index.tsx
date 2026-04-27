@@ -1,8 +1,11 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import maplibregl, { type Map as MLMap } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import mapboxgl, { type Map as MBMap } from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import styles from './index.module.css';
+
+const TOKEN = process.env['NEXT_PUBLIC_MAPBOX_TOKEN'] ?? '';
+if (TOKEN) mapboxgl.accessToken = TOKEN;
 
 export type MapCanvasProps = {
   position: { lat: number; lon: number; headingDeg: number | null } | null;
@@ -11,23 +14,22 @@ export type MapCanvasProps = {
 
 export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MLMap | null>(null);
+  const mapRef = useRef<MBMap | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    mapRef.current = new maplibregl.Map({
+    mapRef.current = new mapboxgl.Map({
       container: containerRef.current,
       style: styleUrl,
-      center: position ? [position.lon, position.lat] : [-74.0, 40.7],
+      center: position ? [position.lon, position.lat] : [-118.2437, 34.0522],
       zoom: 14,
-      attributionControl: { compact: true },
+      attributionControl: true,
     });
     return () => {
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  // position is intentionally omitted: we only re-init the map when the style changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleUrl]);
 
   useEffect(() => {
@@ -38,8 +40,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       bearing: position.headingDeg ?? 0,
       pitch: 50,
     });
-  // follow tracks individual primitive coords; including position object would re-fire on identity changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lon, position?.headingDeg]);
 
   return <div ref={containerRef} className={styles.map} />;

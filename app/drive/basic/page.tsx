@@ -8,8 +8,7 @@ export default function BasicPage() {
   const shell = useAppShell();
   const { sensors, recorder } = shell;
   const [granted, setGranted] = useState(false);
-  const mapKey = process.env['NEXT_PUBLIC_MAPTILER_KEY'] ?? 'demo';
-  const styleUrl = `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${mapKey}`;
+  const styleUrl = 'mapbox://styles/mapbox/navigation-night-v1';
 
   useEffect(() => {
     if (!granted) return;

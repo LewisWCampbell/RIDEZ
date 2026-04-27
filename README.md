@@ -8,7 +8,7 @@ This repo currently ships **Milestone 1**: free-tier Basic mode (live HUD + map 
 
 ```bash
 npm install
-cp .env.local.example .env.local   # add MapTiler + TomTom keys
+cp .env.local.example .env.local   # add Mapbox + TomTom keys
 npm run build:cameras:offline      # generate /public/cameras/la-oc-*.json from curated CSV (no network)
 npm run dev
 ```

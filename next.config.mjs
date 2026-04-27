@@ -7,10 +7,10 @@ const withPWA = withPWAInit({
   workboxOptions: {
     runtimeCaching: [
       {
-        urlPattern: /^https:\/\/api\.maptiler\.com\/.*/i,
+        urlPattern: /^https:\/\/.*\.mapbox\.com\/.*/i,
         handler: 'CacheFirst',
         options: {
-          cacheName: 'maptiler-tiles',
+          cacheName: 'mapbox-tiles',
           expiration: { maxEntries: 5000, maxAgeSeconds: 60 * 60 * 24 * 30 },
           cacheableResponse: { statuses: [0, 200] },
         },
