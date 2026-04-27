@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "build:cameras": "node --import tsx scripts/build-cameras.ts",
-    "build:cameras:offline": "CAMERAS_OFFLINE=1 node --import tsx scripts/build-cameras.ts"
+    "build:cameras:offline": "CAMERAS_OFFLINE=1 node --import tsx scripts/build-cameras.ts",
+    "build:icons": "node --import tsx scripts/build-icons.ts"
   },
   "dependencies": {
     "dexie": "^4.4.2",
