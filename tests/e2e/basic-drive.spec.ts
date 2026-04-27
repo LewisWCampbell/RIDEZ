@@ -11,14 +11,19 @@ test('Basic mode: enter HUD, see speed update from injected telemetry, return ho
   await page.getByRole('button', { name: /start drive/i }).click();
   await page.getByRole('button', { name: /enable sensors/i }).click();
 
-  // Wait for HUD to render.
-  await expect(page.getByText('SPEED')).toBeVisible();
+  // Wait for HUD to render (generous — covers Next.js dev cold-start compile of /drive/basic).
+  await expect(page.getByText('SPEED')).toBeVisible({ timeout: 30_000 });
+
+  // Wait for the dev test bridge to be wired up by AppShellProvider's mount effect.
+  await page.waitForFunction(
+    () => Boolean((window as unknown as { __ridez_test?: unknown }).__ridez_test),
+    { timeout: 10_000 },
+  );
 
   // Fire a synthetic telemetry sample by directly poking the store.
   await page.evaluate(() => {
     // @ts-expect-error: accessing the global zustand store via dev hook
-    const { useTelemetry } = window.__ridez_test ?? {};
-    if (!useTelemetry) throw new Error('telemetry store not exposed for testing');
+    const { useTelemetry } = window.__ridez_test;
     useTelemetry.getState().setSample({
       ts: Date.now(), lat: 40.7128, lon: -74.006, accuracy: 5,
       speedMps: 20, headingDeg: 90, altitudeM: null,
@@ -27,6 +32,6 @@ test('Basic mode: enter HUD, see speed update from injected telemetry, return ho
   });
 
   // 20 m/s = 45 mph (en-US locale defaults to imperial).
-  await expect(page.getByText('45')).toBeVisible({ timeout: 4_000 });
+  await expect(page.getByText('45')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('MPH')).toBeVisible();
 });
