@@ -2,16 +2,24 @@
 import { useState } from 'react';
 import styles from './index.module.css';
 import { TopBar } from '@/components/TopBar';
+import { BasicPreview, RallyPreview, RacePreview } from '@/components/ModePreview';
 
-type Mode = { key: 'basic' | 'rally' | 'race'; label: string; tagline: string; status: 'free' | 'pro' | 'soon' };
+type ModeKey = 'basic' | 'rally' | 'race';
+type Mode = { key: ModeKey; label: string; tagline: string; status: 'free' | 'pro' | 'soon' };
 
 const MODES: Mode[] = [
   { key: 'basic', label: 'BASIC', tagline: 'Road HUD · speed · cameras · traffic', status: 'free' },
-  { key: 'rally', label: 'RALLY', tagline: 'Pace notes · roadbook · stage timing', status: 'pro' },
+  { key: 'rally', label: 'RALLY', tagline: 'Pace notes · roadbook · stage timing', status: 'free' },
   { key: 'race',  label: 'RACE',  tagline: 'Lap timing · sectors · traction circle', status: 'soon' },
 ];
 
-export function RideChoice({ onStart, onToggleTheme }: { onStart: () => void; onToggleTheme?: () => void }) {
+const PREVIEW_MAP: Record<ModeKey, React.ReactNode> = {
+  basic: <BasicPreview />,
+  rally: <RallyPreview />,
+  race:  <RacePreview />,
+};
+
+export function RideChoice({ onStart, onToggleTheme }: { onStart: (mode: ModeKey) => void; onToggleTheme?: () => void }) {
   const [idx, setIdx] = useState(0);
   const mode = MODES[idx]!;
 
@@ -28,14 +36,14 @@ export function RideChoice({ onStart, onToggleTheme }: { onStart: () => void; on
         <button className={styles.arrowR} aria-label="Next mode"     onClick={next}>›</button>
 
         <div className={styles.preview} data-mode={mode.key}>
-          <p className={styles.tagline}>{mode.tagline}</p>
+          {PREVIEW_MAP[mode.key]}
         </div>
 
         {mode.key === 'basic' && (
-          <button className={styles.primaryCta} onClick={onStart}>START DRIVE ▶</button>
+          <button className={styles.primaryCta} onClick={() => onStart('basic')}>START DRIVE ▶</button>
         )}
         {mode.key === 'rally' && (
-          <button className={styles.upgradeCta} disabled aria-label="Upgrade (coming soon)">UPGRADE</button>
+          <button className={styles.primaryCta} onClick={() => onStart('rally')}>START RALLY ▶</button>
         )}
         {mode.key === 'race' && (
           <button className={styles.notifyCta} disabled aria-label="Notify me (coming soon)">NOTIFY ME</button>
@@ -46,7 +54,7 @@ export function RideChoice({ onStart, onToggleTheme }: { onStart: () => void; on
         {MODES.map((m, i) => (
           <div key={m.key} className={styles.dotWrap}>
             <div className={styles.dot} data-active={i === idx} />
-            <div className={styles.dotLabel}><span>{m.label}</span>{m.status === 'pro' ? ' 🔒' : m.status === 'soon' ? ' · SOON' : ''}</div>
+            <div className={styles.dotLabel}><span>{m.label}</span>{m.status === 'soon' ? ' · SOON' : ''}</div>
           </div>
         ))}
       </div>

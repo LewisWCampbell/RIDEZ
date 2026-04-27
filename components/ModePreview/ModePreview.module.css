@@ -1,0 +1,541 @@
+/* ===== Shared preview shell ===== */
+.preview {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  display: grid;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ===== Accent stripes ===== */
+.accentStripe {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  z-index: 2;
+}
+
+.accentStripeRally {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 5px;
+  background: var(--accent);
+  z-index: 2;
+}
+
+/* ===================================================================
+   BASIC PREVIEW
+   Grid: header | [speedBlock + right] | map
+   =================================================================== */
+.preview[data-variant='basic'] {
+  grid-template-rows: auto 1fr auto;
+  padding: 10px 10px 10px 16px;
+  gap: 6px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.headerLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
+  color: var(--fg-2);
+  text-transform: uppercase;
+}
+
+.headerMeta {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.basicGrid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  min-height: 0;
+}
+
+.speedBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding-left: 4px;
+}
+
+.speedNum {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: clamp(48px, 9vw, 80px);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+}
+
+.speedUnit {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wider);
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+.basicRight {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  justify-content: center;
+}
+
+.tileRow {
+  display: flex;
+  gap: 6px;
+}
+
+.miniTile {
+  flex: 1;
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.miniLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.18em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.miniValue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.camAlert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: 4px 10px;
+  align-self: flex-start;
+}
+
+.camIcon { font-size: 10px; }
+
+.camLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.camDist {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.mapSketch {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mapLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.mapSvg {
+  width: 100%;
+  height: 56px;
+}
+
+/* ===================================================================
+   RALLY PREVIEW
+   Grid: header | roadbook | notes
+   =================================================================== */
+.preview[data-variant='rally'] {
+  grid-template-rows: auto auto 1fr;
+  padding: 10px 10px 8px 18px;
+  gap: 6px;
+}
+
+.rallyHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.stageTimer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stageTime {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: clamp(22px, 4vw, 36px);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+  line-height: 1;
+}
+
+.stageMeta {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.stageSplit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.stageSplitLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.18em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.stageSplitValue {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--warn);
+  letter-spacing: var(--tracking-tight);
+}
+
+.roadbook {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.roadbookLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.roadbookSvg {
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+}
+
+.noteList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: flex-start;
+}
+
+.noteRow {
+  display: grid;
+  grid-template-columns: 20px 40px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  background: var(--bg-3);
+  border: 1px solid transparent;
+}
+
+.noteRow[data-active='true'] {
+  background: rgba(225, 6, 0, 0.08);
+  border-color: var(--accent);
+}
+
+.noteArrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--fg);
+  text-align: center;
+  line-height: 1;
+}
+
+.noteRow[data-active='true'] .noteArrow {
+  color: var(--accent);
+}
+
+.noteDist {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-2);
+  letter-spacing: var(--tracking-tight);
+  text-align: right;
+}
+
+.noteCorner {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--fg);
+  letter-spacing: 0.05em;
+}
+
+.noteRow[data-active='true'] .noteCorner {
+  color: var(--accent);
+}
+
+.noteMod {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-3);
+}
+
+/* ===================================================================
+   RACE PREVIEW
+   Grid: header | content | footer
+   =================================================================== */
+.preview[data-variant='race'] {
+  grid-template-rows: auto 1fr auto;
+  padding: 10px 10px 8px 16px;
+  gap: 6px;
+}
+
+.raceHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.lapBlock {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.lapLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+  align-self: center;
+}
+
+.lapNum {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1;
+  color: var(--fg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lapOf {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--fg-3);
+  letter-spacing: 0;
+}
+
+.lapTimeBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lapTimeLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.18em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.lapTime {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: clamp(16px, 3vw, 24px);
+  color: var(--fg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lapTimeDim {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(14px, 2.5vw, 20px);
+  color: var(--fg-3);
+  letter-spacing: var(--tracking-tight);
+}
+
+.raceContent {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  min-height: 0;
+  align-items: start;
+}
+
+.sectorCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sectorColLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.sectorRow {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-3);
+  padding: 4px 8px;
+  border-left: 2px solid var(--border);
+}
+
+.sectorLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--fg-3);
+  letter-spacing: 0.1em;
+}
+
+.sectorTime {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.sectorDelta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.sectorDelta[data-state='ahead'] { color: var(--good); }
+.sectorDelta[data-state='behind'] { color: var(--accent); }
+
+.tractionCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.tractionLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.tractionSvg {
+  width: 90px;
+  height: 90px;
+}
+
+.gValues {
+  display: flex;
+  gap: 6px;
+}
+
+.gVal {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  color: var(--fg-3);
+  letter-spacing: 0.05em;
+}
+
+.raceFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 5px;
+}
+
+.bestLapLabel {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.bestLapTime {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--fg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.bestLapDelta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.bestLapDelta[data-state='ahead'] { color: var(--good); }
+.bestLapDelta[data-state='behind'] { color: var(--accent); }
+
+.bestLapNote {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--fg-3);
+  letter-spacing: 0.1em;
+  margin-left: auto;
+}

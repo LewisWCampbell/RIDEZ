@@ -9,11 +9,11 @@ describe('RideChoice', () => {
     expect(screen.getByRole('button', { name: /start drive/i })).toBeEnabled();
   });
 
-  it('advances to Rally on next-arrow click and shows UPGRADE', () => {
+  it('advances to Rally on next-arrow click and shows START RALLY', () => {
     render(<RideChoice onStart={() => {}} />);
     fireEvent.click(screen.getByLabelText('Next mode'));
     expect(screen.getByText('RALLY')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /upgrade/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start rally/i })).toBeEnabled();
   });
 
   it('shows NOTIFY ME for Race', () => {
@@ -24,10 +24,20 @@ describe('RideChoice', () => {
     expect(screen.getByRole('button', { name: /notify me/i })).toBeInTheDocument();
   });
 
-  it('fires onStart only when Basic is current and START is clicked', () => {
+  it('fires onStart with basic when Basic is current and START DRIVE is clicked', () => {
     const onStart = vi.fn();
     render(<RideChoice onStart={onStart} />);
     fireEvent.click(screen.getByRole('button', { name: /start drive/i }));
     expect(onStart).toHaveBeenCalledOnce();
+    expect(onStart).toHaveBeenCalledWith('basic');
+  });
+
+  it("fires onStart('rally') when Rally is current and START RALLY is clicked", () => {
+    const onStart = vi.fn();
+    render(<RideChoice onStart={onStart} />);
+    fireEvent.click(screen.getByLabelText('Next mode'));
+    fireEvent.click(screen.getByRole('button', { name: /start rally/i }));
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onStart).toHaveBeenCalledWith('rally');
   });
 });

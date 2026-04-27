@@ -13,5 +13,12 @@ export default function Home() {
     );
   }
 
-  return <RideChoice onStart={() => router.push('/drive/basic')} onToggleTheme={toggleTheme} />;
+  return (
+    <RideChoice
+      onStart={(mode) => {
+        if (mode === 'basic' || mode === 'rally') router.push('/drive/basic');
+      }}
+      onToggleTheme={toggleTheme}
+    />
+  );
 }
