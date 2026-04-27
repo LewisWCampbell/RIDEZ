@@ -2,12 +2,12 @@ import { writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-const US_BBOX = '24.5,-125.0,49.5,-66.9'; // south,west,north,east
+const LA_OC_BBOX = '33.34,-118.95,34.85,-117.41'; // LA County + Orange County, south,west,north,east
 const QUERY = `
 [out:json][timeout:90];
 (
-  node["highway"="speed_camera"](${US_BBOX});
-  node["traffic_signals"]["red_light_camera"="yes"](${US_BBOX});
+  node["highway"="speed_camera"](${LA_OC_BBOX});
+  node["traffic_signals"]["red_light_camera"="yes"](${LA_OC_BBOX});
 );
 out body;
 `;
@@ -33,7 +33,7 @@ async function fetchOverpass(): Promise<CameraOut[]> {
 }
 
 async function readCurated(): Promise<CameraOut[]> {
-  const csv = await readFile(path.join('data', 'curated-us-cameras.csv'), 'utf8');
+  const csv = await readFile(path.join('data', 'curated-la-oc-cameras.csv'), 'utf8');
   const lines = csv.trim().split('\n').slice(1);
   return lines.map((line) => {
     const [id, lat, lon, type] = line.split(',');
@@ -48,11 +48,11 @@ async function main() {
   const curated = await readCurated();
   const merged = [...osm, ...curated];
   const stamp = new Date().toISOString().slice(0, 7); // YYYY-MM
-  const outPath = path.join('public', 'cameras', `us-${stamp}.json`);
+  const outPath = path.join('public', 'cameras', `la-oc-${stamp}.json`);
   await writeFile(outPath, JSON.stringify({ generatedAt: Date.now(), version: stamp, cameras: merged }));
   await writeFile(
     path.join('public', 'cameras', 'latest.json'),
-    JSON.stringify({ path: `/cameras/us-${stamp}.json` }),
+    JSON.stringify({ path: `/cameras/la-oc-${stamp}.json` }),
   );
   console.log(`Wrote ${merged.length} cameras → ${outPath}`);
 }

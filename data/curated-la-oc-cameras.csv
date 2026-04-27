@@ -1,0 +1,6 @@
+id,lat,lon,type
+la-1,34.0908,-118.3287,red_light
+la-2,34.0522,-118.2437,red_light
+la-3,34.0099,-118.4960,speed
+oc-1,33.7455,-117.8677,red_light
+oc-2,33.6846,-117.8265,speed
