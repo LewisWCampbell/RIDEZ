@@ -93,3 +93,23 @@ body {
 }
 
 .mono { font-family: var(--font-mono); }
+
+/* ── Mapbox user-location marker — brand red ────────────────────────── */
+.mapboxgl-user-location-dot,
+.mapboxgl-user-location-dot::before {
+  background-color: var(--accent) !important;
+}
+.mapboxgl-user-location-dot::after {
+  border-color: var(--accent) !important;
+}
+.mapboxgl-user-location-accuracy-circle {
+  background-color: var(--accent) !important;
+  opacity: 0.15 !important;
+}
+.mapboxgl-user-location-heading {
+  /* heading triangle pointing forward */
+  background-color: var(--accent) !important;
+}
+.mapboxgl-user-location-heading svg {
+  fill: var(--accent) !important;
+}

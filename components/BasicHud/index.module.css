@@ -24,13 +24,16 @@
   flex-direction: column;
   background: var(--bg-2);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  /* No gap — sections share edges */
+  border-radius: 12px;
+  overflow: hidden;
+  /* Lift cluster off background */
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .section {
   padding: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  border-radius: 0;
 }
 .section:first-child {
   border-top: 0;
@@ -43,22 +46,31 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  background: var(--bg-3);
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 18%, var(--bg-3)), var(--bg-3));
   padding: 8px 12px;
+  border-radius: 12px 12px 0 0;
 }
 
 .modeLabel {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: var(--tracking-wider);
   font-weight: 800;
   color: var(--accent);
+  text-transform: uppercase;
 }
 
 .headerRight {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* ── Sensor pills ───────────────────────────────────────────────────── */
+
+@keyframes pillDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.15); opacity: 0.85; }
 }
 
 .pill {
@@ -68,11 +80,13 @@
   padding: 3px 8px;
   background: var(--bg);
   border: 1px solid var(--border);
-  font-family: var(--font-mono);
+  border-radius: 999px;
+  font-family: var(--font-sans);
   font-size: 9px;
   letter-spacing: var(--tracking-wide);
   font-weight: 700;
   color: var(--fg-3);
+  text-transform: uppercase;
 }
 
 .pill[data-active='true'] {
@@ -81,33 +95,40 @@
 }
 
 .pillDot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--fg-3);
+  flex-shrink: 0;
 }
 
 .pill[data-active='true'] .pillDot {
   background: var(--good);
+  animation: pillDotPulse 1.6s ease-in-out infinite;
 }
 
+/* ── Retry button ───────────────────────────────────────────────────── */
+
 .retryBtn {
-  background: transparent;
+  background: var(--bg);
   border: 1px solid var(--border);
   color: var(--fg-3);
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   font-size: 14px;
   cursor: pointer;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
 .retryBtn:hover {
-  color: var(--fg);
-  border-color: var(--fg-3);
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 8%, var(--bg));
 }
 
 /* ── Side-by-side row (heading + lateral G) ─────────────────────────── */
@@ -125,7 +146,7 @@
 
 .divider {
   width: 1px;
-  background: var(--border);
+  background: color-mix(in oklab, var(--border) 60%, transparent);
   align-self: stretch;
 }
 
@@ -136,13 +157,15 @@
   background: transparent;
   color: var(--fg-3);
   border: 1px dashed var(--border);
-  padding: 10px;
-  font-family: var(--font-mono);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: var(--tracking-wide);
   font-weight: 700;
   cursor: not-allowed;
   text-align: center;
+  text-transform: uppercase;
 }
 
 .hazardSoon {

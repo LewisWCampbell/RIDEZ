@@ -23,6 +23,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       style: styleUrl,
       center: position ? [position.lon, position.lat] : [-118.2437, 34.0522],
       zoom: 14,
+      pitch: 0,                  // explicit overhead
       attributionControl: true,
     });
     const geolocate = new mapboxgl.GeolocateControl({
@@ -46,7 +47,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       center: [position.lon, position.lat],
       duration: 500,
       bearing: position.headingDeg ?? 0,
-      pitch: 50,
+      pitch: 0,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lon, position?.headingDeg]);

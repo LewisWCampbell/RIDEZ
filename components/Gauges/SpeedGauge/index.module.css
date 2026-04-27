@@ -23,7 +23,7 @@
 
 .label {
   font-size: 8px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   letter-spacing: var(--tracking-wider);
   color: var(--fg-3);
   text-transform: uppercase;
@@ -41,11 +41,11 @@
 .value {
   font-family: var(--font-mono);
   font-size: 68px;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1;
   color: var(--fg-3);
   transition: color 0.3s ease;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: -0.04em;
   /* prevent layout shift when number changes width */
   min-width: 3ch;
   display: inline-block;
@@ -60,7 +60,7 @@
 }
 
 .unit {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: var(--tracking-wider);
   color: var(--fg-3);
@@ -74,18 +74,20 @@
 }
 
 .hint {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: var(--tracking-wider);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-style: italic;
   color: var(--fg-3);
   text-transform: lowercase;
 }
 
+/* ── Speed bar — chunky pill shape with gradient fill ────────────────── */
+
 .barTrack {
   width: 100%;
-  height: 6px;
+  height: 11px;
   background: var(--bg-3);
-  border-radius: 1px;
+  border-radius: 999px;
   overflow: hidden;
   position: relative;
 }
@@ -93,8 +95,8 @@
 .barFill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--accent);
-  border-radius: 1px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 70%, var(--warn)));
+  border-radius: 999px;
   transition: width 0.25s ease-out;
 }
 
@@ -102,7 +104,7 @@
   position: relative;
   width: 100%;
   height: 14px;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .tick {
@@ -131,7 +133,7 @@
 }
 
 .tickLabel {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 7px;
   color: var(--fg-3);
   letter-spacing: 0;

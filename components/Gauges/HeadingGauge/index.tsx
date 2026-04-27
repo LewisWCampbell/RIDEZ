@@ -39,6 +39,12 @@ export function HeadingGauge({ headingDeg, gpsActive }: HeadingGaugeProps) {
               height="64"
               aria-hidden="true"
             >
+              <defs>
+                <radialGradient id="compassBg" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="var(--bg-3)" />
+                  <stop offset="100%" stopColor="var(--bg-2)" />
+                </radialGradient>
+              </defs>
               {/* Outer ring */}
               <circle
                 cx="32"
@@ -48,12 +54,12 @@ export function HeadingGauge({ headingDeg, gpsActive }: HeadingGaugeProps) {
                 stroke="var(--border)"
                 strokeWidth="1"
               />
-              {/* Inner ring */}
+              {/* Inner ring — radial gradient fill */}
               <circle
                 cx="32"
                 cy="32"
                 r="24"
-                fill="var(--bg-3)"
+                fill="url(#compassBg)"
                 stroke="var(--border)"
                 strokeWidth="0.5"
               />
@@ -103,15 +109,19 @@ export function HeadingGauge({ headingDeg, gpsActive }: HeadingGaugeProps) {
                   opacity: hasHeading ? 1 : 0.3,
                 }}
               >
-                {/* North-pointing triangle (red) */}
-                <polygon
-                  points="32,10 29,32 35,32"
+                {/* North-pointing needle (red) — rounded tip via path */}
+                <path
+                  d="M32,11 Q29.5,21 29,32 L35,32 Q34.5,21 32,11 Z"
                   fill="var(--accent)"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
-                {/* South-pointing triangle (dim) */}
-                <polygon
-                  points="32,54 29,32 35,32"
+                {/* South-pointing needle (dim) */}
+                <path
+                  d="M32,53 Q29.5,43 29,32 L35,32 Q34.5,43 32,53 Z"
                   fill="var(--fg-3)"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
               </g>
               {/* Center dot */}
