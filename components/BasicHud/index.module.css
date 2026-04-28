@@ -32,14 +32,19 @@
 .cluster {
   display: flex;
   flex-direction: column;
-  /* translucent so the map shows through */
-  background: color-mix(in oklab, var(--bg-2) 78%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  /* Glass: more transparent so the map reads through, with stronger blur */
+  background: color-mix(in oklab, var(--bg-2) 60%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.7);
+  /* Layered shadow + neon edge glow + inner highlight for the glass top edge */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px color-mix(in oklab, var(--neon-cyan) 8%, transparent),
+    0 8px 28px rgba(0, 0, 0, 0.55),
+    0 0 24px color-mix(in oklab, var(--accent) 15%, transparent);
   position: relative;
 }
 

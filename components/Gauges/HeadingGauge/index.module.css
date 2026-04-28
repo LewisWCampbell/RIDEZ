@@ -58,6 +58,9 @@
   line-height: 1;
   color: var(--fg);
   letter-spacing: -0.04em;
+  text-shadow:
+    0 0 6px color-mix(in oklab, var(--neon-cyan) 40%, transparent),
+    0 0 14px color-mix(in oklab, var(--neon-cyan) 20%, transparent);
 }
 
 .degrees {
@@ -67,6 +70,7 @@
   color: var(--fg-2);
   letter-spacing: -0.02em;
   line-height: 1.2;
+  text-shadow: 0 0 5px color-mix(in oklab, var(--neon-cyan) 28%, transparent);
 }
 
 .hintSlot {
