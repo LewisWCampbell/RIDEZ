@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { Tripmeter } from '@/components/Tripmeter';
 import { CameraAlert } from '@/components/CameraAlert';
+import type { MapCanvasProps } from '@/components/MapCanvas';
 import { MapCanvas } from '@/components/MapCanvas';
 import { SpeedGauge } from '@/components/Gauges/SpeedGauge';
 import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
@@ -15,9 +16,16 @@ export type BasicHudProps = {
   mapStyleUrl: string;
   cameraDistanceMeters: number | null;
   cameraType: 'speed' | 'red_light';
+  /**
+   * Map renderer. Defaults to the bundled MapCanvas (mapbox-gl).
+   * Pass a custom component to swap in an alternative implementation.
+   * The component must accept MapCanvasProps and fill its container.
+   * See components/MapCanvas/CONTRACT.md for the full spec.
+   */
+  MapComponent?: React.ComponentType<MapCanvasProps>;
 };
 
-export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType }: BasicHudProps) {
+export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType, MapComponent = MapCanvas }: BasicHudProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -41,7 +49,7 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
     <div className={styles.root}>
       {/* Full-bleed map background */}
       <div className={styles.mapContainer}>
-        <MapCanvas
+        <MapComponent
           position={sample ? { lat: sample.lat, lon: sample.lon, headingDeg: sample.headingDeg } : null}
           styleUrl={mapStyleUrl}
         />
