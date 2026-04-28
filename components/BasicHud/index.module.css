@@ -215,3 +215,65 @@
   opacity: 0.6;
 }
 
+/* ── Portrait orientation ──────────────────────────────────────────── */
+/*
+ * In portrait the screen is tall and narrow. We switch from the floating
+ * top-left overlay to a stacked layout: tripmeter (fixed) → cluster docked
+ * at the top below it, full width → map fills the remaining bottom half.
+ *
+ * The cluster keeps its existing internal vertical layout (header, speed,
+ * heading+G, camera, hazard), just spans full width and is capped so the
+ * map gets at least 50vh.
+ */
+
+@media (orientation: portrait) {
+  /* Root becomes a flex column so cluster and map stack naturally.
+   * Tripmeter is position:fixed; padding-top reserves space for it. */
+  .root {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--tripmeter-h);
+  }
+
+  /* Cluster overlay docks at the top, full width minus 8px gutters */
+  .overlay {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: auto;
+    max-width: none;
+    max-height: 50vh;
+    margin: 8px 8px 0;
+    order: 1;
+    overflow-y: auto;
+  }
+
+  /* Map takes all remaining space below the cluster */
+  .mapContainer {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 45vh;
+    order: 2;
+  }
+
+  /* Tighten internal padding so the cluster fits more in less vertical space */
+  .section {
+    padding: 10px;
+  }
+  .header {
+    padding: 8px 10px;
+  }
+  .col {
+    padding: 8px 10px;
+  }
+
+  /* Speed gauge: tach arc unchanged; just keep it readable */
+  /* (No size override needed — full-width cluster gives the arc room) */
+
+  /* Hazard button: tighter padding in portrait */
+  .hazardBtn {
+    padding: 9px 12px;
+  }
+}
+
