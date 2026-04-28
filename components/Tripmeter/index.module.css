@@ -4,21 +4,38 @@
   left: 0;
   right: 0;
   height: var(--tripmeter-h);
-  /* Glass: translucent black with backdrop blur */
-  background: color-mix(in oklab, #000 68%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
-  /* Layered borders: subtle inner highlight + animated scan edge */
-  border-bottom: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  /* Glass: barely-tinted backdrop with strong blur — like the cluster */
+  background: color-mix(in oklab, #000 32%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(24px) saturate(180%) brightness(1.06);
+  /* Bright top edge highlight + subtle accent rim at bottom */
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 4px 18px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 color-mix(in oklab, var(--accent) 22%, transparent),
+    0 6px 22px rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 0 16px;
   z-index: 100;
 }
+
+/* Subtle reflective gradient — light from above-left */
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    transparent 60%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bar > * { position: relative; z-index: 1; }
 
 .scanStripe {
   position: absolute;
