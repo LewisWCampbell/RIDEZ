@@ -1,15 +1,9 @@
 .card {
-  /* Outer card shell removed — cluster provides the border/bg */
   background: transparent;
   border: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-}
-
-.accentBar {
-  /* Accent stripe lives on the cluster now */
-  display: none;
 }
 
 .inner {
@@ -30,22 +24,39 @@
   line-height: 1;
 }
 
+.tachWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px 0 4px;
+}
+
+.tach {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+
+.tachFill {
+  filter: drop-shadow(0 0 6px var(--accent));
+  transition: stroke-dashoffset 0.3s ease-out;
+}
+
 .valueRow {
+  position: absolute;
+  bottom: 8px;
   display: flex;
   align-items: baseline;
   gap: 6px;
-  line-height: 1;
-  margin-top: 2px;
 }
 
 .value {
   font-family: var(--font-mono);
-  font-size: 68px;
   font-weight: 900;
-  line-height: 1;
-  color: var(--fg-3);
-  transition: color 0.3s ease;
+  font-size: 60px;
   letter-spacing: -0.04em;
+  line-height: 1;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
   /* prevent layout shift when number changes width */
   min-width: 3ch;
   display: inline-block;
@@ -57,20 +68,22 @@
 
 .value[data-moving='true'] {
   color: var(--accent);
+  text-shadow:
+    0 0 8px color-mix(in oklab, var(--accent) 80%, transparent),
+    0 0 16px color-mix(in oklab, var(--accent) 50%, transparent);
 }
 
 .unit {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  letter-spacing: var(--tracking-wider);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 13px;
   color: var(--fg-3);
-  text-transform: uppercase;
-  padding-bottom: 4px;
+  letter-spacing: var(--tracking-wide);
 }
 
 .hintSlot {
   min-height: 12px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .hint {
@@ -79,63 +92,4 @@
   font-style: italic;
   color: var(--fg-3);
   text-transform: lowercase;
-}
-
-/* ── Speed bar — chunky pill shape with gradient fill ────────────────── */
-
-.barTrack {
-  width: 100%;
-  height: 11px;
-  background: var(--bg-3);
-  border-radius: 999px;
-  overflow: hidden;
-  position: relative;
-}
-
-.barFill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 70%, var(--warn)));
-  border-radius: 999px;
-  transition: width 0.25s ease-out;
-}
-
-.ticks {
-  position: relative;
-  width: 100%;
-  height: 14px;
-  margin-top: 4px;
-}
-
-.tick {
-  position: absolute;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
-
-/* left-align the first tick, right-align the last */
-.tick:first-child {
-  transform: translateX(0);
-  align-items: flex-start;
-}
-.tick:last-child {
-  transform: translateX(-100%);
-  align-items: flex-end;
-}
-
-.tickMark {
-  width: 1px;
-  height: 4px;
-  background: var(--border);
-}
-
-.tickLabel {
-  font-family: var(--font-sans);
-  font-size: 7px;
-  color: var(--fg-3);
-  letter-spacing: 0;
-  white-space: nowrap;
 }

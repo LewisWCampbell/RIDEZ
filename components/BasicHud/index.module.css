@@ -1,7 +1,7 @@
 .root {
   position: relative;
   height: 100vh;
-  padding-bottom: var(--tripmeter-h);
+  padding-top: var(--tripmeter-h);
   background: var(--bg);
   overflow: hidden;
 }
@@ -10,13 +10,13 @@
 .mapContainer {
   position: absolute;
   inset: 0;
-  bottom: var(--tripmeter-h);
+  top: var(--tripmeter-h);
 }
 
 /* Gauge overlay: floats on top of the map */
 .overlay {
   position: absolute;
-  top: 12px;
+  top: calc(var(--tripmeter-h) + 12px);
   left: 12px;
   width: min(42%, 380px);
   max-height: calc(100vh - var(--tripmeter-h) - 24px);
@@ -40,6 +40,30 @@
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.7);
+  position: relative;
+}
+
+.cluster::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 200%;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--accent) 80%, transparent) 30%,
+    color-mix(in oklab, var(--neon-cyan) 80%, transparent) 50%,
+    color-mix(in oklab, var(--accent) 80%, transparent) 70%,
+    transparent 100%);
+  animation: clusterScan 4s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes clusterScan {
+  from { transform: translateX(-25%); }
+  to   { transform: translateX(25%); }
 }
 
 .section {
@@ -106,8 +130,9 @@
 }
 
 .pill[data-active='true'] {
-  color: var(--good);
-  border-color: var(--good);
+  color: var(--neon-cyan);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--neon-cyan) 40%, transparent);
 }
 
 .pillDot {
@@ -119,7 +144,8 @@
 }
 
 .pill[data-active='true'] .pillDot {
-  background: var(--good);
+  background: var(--neon-cyan);
+  box-shadow: 0 0 6px var(--neon-cyan);
   animation: pillDotPulse 1.6s ease-in-out infinite;
 }
 

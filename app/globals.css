@@ -5,8 +5,12 @@
   --font-sans: -apple-system, 'Helvetica Neue', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
 
+  /* Neon accents */
+  --neon-cyan: #00f0ff;
+  --neon-pink: #ff0080;
+
   /* Sizing */
-  --tripmeter-h: 22px;
+  --tripmeter-h: 44px;
   --topbar-h: 34px;
   --accent-bar-w: 3px;
   --radius-sm: 2px;

@@ -30,7 +30,8 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
 
   return (
     <div className={styles.bar} role="status" aria-label="Tripmeter">
-      <span className="lbl">TRIP</span>
+      <div className={styles.scanStripe} aria-hidden="true" />
+      <span className={`lbl ${styles.label}`}>TRIP</span>
       <span className={`mono ${styles.val}`}>
         {dist.value} {dist.unit}
       </span>

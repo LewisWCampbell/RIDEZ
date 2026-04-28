@@ -1,121 +1,44 @@
-.card {
-  /* Outer card shell removed — cluster provides the border/bg */
-  background: transparent;
-  border: 0;
-  padding: 0;
+.wrap {
   display: flex;
   flex-direction: column;
-}
-
-.accentBar {
-  /* Accent stripe lives on the cluster now */
-  display: none;
-}
-
-.inner {
-  flex: 1;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+  align-items: center;
+  gap: 6px;
 }
 
 .label {
-  font-size: 8px;
   font-family: var(--font-sans);
+  font-size: 9px;
   letter-spacing: var(--tracking-wider);
   color: var(--fg-3);
+  font-weight: 700;
   text-transform: uppercase;
-  line-height: 1;
+  align-self: flex-start;
 }
 
-.barWrap {
-  margin-top: 4px;
-}
-
-.barTrack {
-  position: relative;
+.pad {
   width: 100%;
-  height: 24px;
-  background: var(--bg-3);
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  overflow: hidden;
-  transition: opacity 0.3s ease;
+  max-width: 140px;
+  height: auto;
 }
 
-.barTrack[data-dimmed='true'] {
-  opacity: 0.4;
+.currentDot {
+  filter: drop-shadow(0 0 6px var(--accent));
 }
 
-.centerTick {
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  bottom: 4px;
-  width: 1px;
-  background: var(--border);
-  transform: translateX(-50%);
-}
-
-.dot {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--fg-3);
-  transform: translate(-50%, -50%);
-  transition: left 0.2s ease-out, background 0.3s ease, box-shadow 0.3s ease;
-}
-
-.dot[data-active='true'] {
-  background: var(--accent);
-  box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
-}
-
-.scaleRow {
+.readout {
   display: flex;
-  justify-content: space-between;
-  padding: 0 1px;
-}
-
-.scaleLabel {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg-3);
-}
-
-.numericRow {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.numericValue {
+  gap: 12px;
   font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--fg-3);
-  letter-spacing: -0.03em;
-  transition: color 0.3s ease;
-}
-
-.numericValue[data-active='true'] {
+  font-weight: 800;
+  font-size: 12px;
   color: var(--fg);
 }
 
-.hintSlot {
-  min-height: 11px;
-}
+.coord { letter-spacing: var(--tracking-tight); }
 
 .hint {
   font-family: var(--font-sans);
   font-size: 10px;
-  font-style: italic;
   color: var(--fg-3);
-  text-transform: lowercase;
+  font-style: italic;
 }
