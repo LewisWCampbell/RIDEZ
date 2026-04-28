@@ -39,7 +39,16 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
 
   return (
     <div className={styles.root}>
-      <div className={styles.left}>
+      {/* Full-bleed map background */}
+      <div className={styles.mapContainer}>
+        <MapCanvas
+          position={sample ? { lat: sample.lat, lon: sample.lon, headingDeg: sample.headingDeg } : null}
+          styleUrl={mapStyleUrl}
+        />
+      </div>
+
+      {/* Gauge cluster overlay */}
+      <div className={styles.overlay}>
         <div className={styles.cluster}>
           {/* Section 1: header */}
           <div className={`${styles.section} ${styles.header}`}>
@@ -106,12 +115,6 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
         </div>
       </div>
 
-      <div className={styles.right}>
-        <MapCanvas
-          position={sample ? { lat: sample.lat, lon: sample.lon, headingDeg: sample.headingDeg } : null}
-          styleUrl={mapStyleUrl}
-        />
-      </div>
       <Tripmeter unitSystem={unitSystem} />
     </div>
   );

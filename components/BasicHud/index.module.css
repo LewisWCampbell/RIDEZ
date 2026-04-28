@@ -1,38 +1,50 @@
 .root {
-  display: flex;
+  position: relative;
   height: 100vh;
   padding-bottom: var(--tripmeter-h);
-}
-
-.left {
-  width: 43%;
-  padding: 10px;
   background: var(--bg);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
-/* Hide scrollbar visually but keep scroll functionality */
-.left::-webkit-scrollbar {
-  width: 0;
+/* Map: full background */
+.mapContainer {
+  position: absolute;
+  inset: 0;
+  bottom: var(--tripmeter-h);
 }
+
+/* Gauge overlay: floats on top of the map */
+.overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: min(42%, 380px);
+  max-height: calc(100vh - var(--tripmeter-h) - 24px);
+  overflow-y: auto;
+  pointer-events: auto;
+  z-index: 10;
+}
+
+.overlay::-webkit-scrollbar { width: 0; }
 
 /* ── Unified instrument cluster ─────────────────────────────────────── */
 
 .cluster {
   display: flex;
   flex-direction: column;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
+  /* translucent so the map shows through */
+  background: color-mix(in oklab, var(--bg-2) 78%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
   border-radius: 12px;
   overflow: hidden;
-  /* Lift cluster off background */
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
 .section {
   padding: 12px;
-  border-top: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
   border-radius: 0;
 }
 .section:first-child {
@@ -46,9 +58,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 18%, var(--bg-3)), var(--bg-3));
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--accent) 24%, transparent),
+    color-mix(in oklab, var(--bg-3) 60%, transparent)
+  );
   padding: 8px 12px;
-  border-radius: 12px 12px 0 0;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
 }
 
 .modeLabel {
@@ -173,9 +189,3 @@
   opacity: 0.6;
 }
 
-/* ── Map panel ──────────────────────────────────────────────────────── */
-
-.right {
-  flex: 1;
-  position: relative;
-}
