@@ -36,7 +36,6 @@
 
 .coord {
   letter-spacing: var(--tracking-tight);
-  text-shadow: 0 0 5px color-mix(in oklab, var(--accent) 30%, transparent);
 }
 
 .hint {

@@ -5,9 +5,9 @@
   right: 0;
   height: var(--tripmeter-h);
   /* Glass: barely-tinted backdrop with strong blur — like the cluster */
-  background: color-mix(in oklab, #000 32%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.06);
-  backdrop-filter: blur(24px) saturate(180%) brightness(1.06);
+  background: color-mix(in oklab, #000 38%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
   /* Bright top edge highlight + subtle accent rim at bottom */
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
@@ -52,7 +52,7 @@
   background-size: 200% 100%;
   animation: scanShift 6s linear infinite;
   pointer-events: none;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-cyan) 60%, transparent));
+  opacity: 0.7;
 }
 
 @keyframes scanShift {
@@ -67,7 +67,6 @@
   letter-spacing: var(--tracking-wider);
   color: var(--accent);
   text-transform: uppercase;
-  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
 }
 
 .val {
@@ -76,16 +75,12 @@
   font-weight: 900;
   letter-spacing: var(--tracking-tight);
   color: var(--fg);
-  text-shadow:
-    0 0 4px color-mix(in oklab, var(--neon-cyan) 35%, transparent),
-    0 0 10px color-mix(in oklab, var(--neon-cyan) 18%, transparent);
 }
 
 .dot {
-  color: var(--neon-cyan);
+  color: var(--fg-3);
   font-size: 18px;
   line-height: 1;
-  text-shadow: 0 0 6px var(--neon-cyan);
 }
 
 .reset {
