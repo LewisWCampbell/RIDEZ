@@ -17,10 +17,19 @@ type DeviceMotionWithPermission = typeof DeviceMotionEvent & {
 
 export class SensorService {
   readonly telemetry: Observable<TelemetrySample> = createObservable<TelemetrySample>();
+  /** Notifies subscribers when wake lock state flips (true = held). */
+  readonly wakeLockState: Observable<boolean> = createObservable<boolean>();
   private watchId: number | null = null;
   private motionHandler: ((e: DeviceMotionEvent) => void) | null = null;
   private wakeLock: WakeLockSentinel | null = null;
+  private wakeLockWanted = false;
+  private visibilityHandler: (() => void) | null = null;
   private latestMotion = { gx: null as number | null, gy: null as number | null, gz: null as number | null };
+
+  /** Whether wake lock is currently held (read by UI to show indicator). */
+  get isWakeLockHeld(): boolean {
+    return this.wakeLock !== null && !this.wakeLock.released;
+  }
 
   start(): void {
     if (typeof navigator !== 'undefined' && navigator.geolocation && this.watchId === null) {
@@ -45,6 +54,11 @@ export class SensorService {
       window.removeEventListener('devicemotion', this.motionHandler);
       this.motionHandler = null;
     }
+    this.wakeLockWanted = false;
+    if (this.visibilityHandler && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
     this.releaseWakeLock();
   }
 
@@ -62,19 +76,59 @@ export class SensorService {
     return 'granted';
   }
 
+  /**
+   * Request a screen wake lock so the device doesn't sleep mid-drive.
+   *
+   * iOS Safari (and many browsers) auto-release the wake lock when the
+   * page is hidden — switching apps, the screen turning off briefly,
+   * receiving a notification, etc. Without re-acquisition the screen
+   * starts dimming on the next tab switch. We attach a visibility
+   * listener so coming back to the app re-locks automatically.
+   */
   async acquireWakeLock(): Promise<void> {
-    try {
-      if ('wakeLock' in navigator) {
-        this.wakeLock = await navigator.wakeLock.request('screen');
-      }
-    } catch {
-      this.wakeLock = null;
+    this.wakeLockWanted = true;
+    await this.tryAcquireWakeLock();
+
+    // Set up visibility listener once. On every return-to-visible we
+    // attempt re-acquisition if the user still wants the lock.
+    if (this.visibilityHandler === null && typeof document !== 'undefined') {
+      this.visibilityHandler = () => {
+        if (document.visibilityState === 'visible' && this.wakeLockWanted) {
+          void this.tryAcquireWakeLock();
+        }
+      };
+      document.addEventListener('visibilitychange', this.visibilityHandler);
     }
   }
 
   releaseWakeLock(): void {
-    this.wakeLock?.release().catch(() => {});
+    this.wakeLockWanted = false;
+    const lock = this.wakeLock;
     this.wakeLock = null;
+    if (lock) {
+      this.wakeLockState.emit(false);
+      lock.release().catch(() => { /* ignore */ });
+    }
+  }
+
+  private async tryAcquireWakeLock(): Promise<void> {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    if (this.wakeLock && !this.wakeLock.released) return; // already held
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      // The browser fires 'release' if the OS revokes (tab hidden, low battery, etc.)
+      lock.addEventListener('release', () => {
+        if (this.wakeLock === lock) {
+          this.wakeLock = null;
+          this.wakeLockState.emit(false);
+        }
+      });
+      this.wakeLock = lock;
+      this.wakeLockState.emit(true);
+    } catch {
+      this.wakeLock = null;
+      this.wakeLockState.emit(false);
+    }
   }
 
   injectMotion(m: { x: number | null; y: number | null; z: number | null }): void {

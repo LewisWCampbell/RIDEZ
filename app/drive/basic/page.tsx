@@ -66,6 +66,7 @@ export default function BasicPage() {
         mapStyleUrl={styleUrl}
         cameraDistanceMeters={shell.cameraDistanceMeters}
         cameraType={shell.cameraType}
+        sensors={sensors}
         // To swap the map: import a different component matching MapCanvasProps
         // and pass it as MapComponent={YourComponent}.
         // See components/MapCanvas/CONTRACT.md for the interface spec.

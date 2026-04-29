@@ -10,12 +10,15 @@ import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
 import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { UnitsService, type UnitSystem } from '@/services/UnitsService';
+import type { SensorService } from '@/services/SensorService';
 
 export type BasicHudProps = {
   unitSystem: UnitSystem;
   mapStyleUrl: string;
   cameraDistanceMeters: number | null;
   cameraType: 'speed' | 'red_light';
+  /** SensorService instance, for surfacing wake-lock state in the status row. */
+  sensors?: SensorService;
   /**
    * Map renderer. Defaults to the bundled MapCanvas (mapbox-gl).
    * Pass a custom component to swap in an alternative implementation.
@@ -25,7 +28,7 @@ export type BasicHudProps = {
   MapComponent?: React.ComponentType<MapCanvasProps>;
 };
 
-export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType, MapComponent = MapCanvas }: BasicHudProps) {
+export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, cameraType, sensors, MapComponent = MapCanvas }: BasicHudProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -33,6 +36,16 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
   }, []);
 
   const sample = useTelemetry((s) => s.sample);
+
+  // Subscribe to wake lock state so the WAKE pill updates when the
+  // browser releases or re-acquires it. Initial value comes from the
+  // useState initializer; the subscription handles all subsequent
+  // changes via the SensorService observable.
+  const [wakeHeld, setWakeHeld] = useState(() => sensors?.isWakeLockHeld ?? false);
+  useEffect(() => {
+    if (!sensors) return;
+    return sensors.wakeLockState.subscribe(setWakeHeld);
+  }, [sensors]);
 
   const sampleTs = sample?.ts ?? 0;
   // motionTs is the sample timestamp only when gx is present
@@ -67,6 +80,9 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
               </span>
               <span className={styles.pill} data-active={motionActive}>
                 <span className={styles.pillDot} /> MOTION
+              </span>
+              <span className={styles.pill} data-active={wakeHeld}>
+                <span className={styles.pillDot} /> WAKE
               </span>
               <button
                 className={styles.retryBtn}
