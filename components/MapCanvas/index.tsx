@@ -9,6 +9,7 @@ import {
   type RoadIntelClient,
   type RouteFeatureCollection,
 } from '@/services/RoadIntelService';
+import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 
 const TOKEN = process.env['NEXT_PUBLIC_MAPBOX_TOKEN'] ?? '';
 if (TOKEN) mapboxgl.accessToken = TOKEN;
@@ -81,6 +82,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
 
       const src = m.getSource(ROAD_INTEL_SOURCE) as mapboxgl.GeoJSONSource | undefined;
       src?.setData(routesToGeoJson(routes));
+
+      // Share the parsed routes with AppShell so it can snap the live GPS
+      // sample to the nearest road and surface its name+score on the HUD.
+      useRoadIntelRoutes.getState().setRoutes(routes);
     };
 
     const scheduleFetch = (): void => {

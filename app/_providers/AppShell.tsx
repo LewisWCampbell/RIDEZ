@@ -12,6 +12,9 @@ import { useSettings } from '@/stores/settingsStore';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useTripmeter } from '@/stores/tripmeterStore';
 import { haversine } from '@/lib/geo';
+import { snapToRoad } from '@/lib/snapToRoad';
+import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
+import { useCurrentRoad } from '@/stores/currentRoadStore';
 import type { CameraRecord } from '@/db/schema';
 import type { TelemetrySample } from '@/services/SensorService';
 
@@ -107,6 +110,16 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
       } else {
         // heading unknown — clear stale alert so it doesn't linger
         setCameraDist(null);
+      }
+
+      // Snap to nearest scored road from the road-intel overlay (if loaded).
+      // No backend round-trip; uses the routes the map already fetched.
+      const routes = useRoadIntelRoutes.getState().routes;
+      if (routes.length > 0) {
+        const snap = snapToRoad(s.lat, s.lon, routes);
+        useCurrentRoad.getState().set(snap?.road ?? null);
+      } else {
+        useCurrentRoad.getState().set(null);
       }
     });
     return off;

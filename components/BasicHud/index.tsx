@@ -9,8 +9,15 @@ import { SpeedGauge } from '@/components/Gauges/SpeedGauge';
 import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
 import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
 import { useTelemetry } from '@/stores/telemetryStore';
+import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { UnitsService, type UnitSystem } from '@/services/UnitsService';
 import type { SensorService } from '@/services/SensorService';
+
+function scoreTier(score: number): 'good' | 'great' | 'epic' {
+  if (score >= 90) return 'epic';
+  if (score >= 80) return 'great';
+  return 'good';
+}
 
 export type BasicHudProps = {
   unitSystem: UnitSystem;
@@ -36,6 +43,7 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
   }, []);
 
   const sample = useTelemetry((s) => s.sample);
+  const currentRoad = useCurrentRoad((s) => s.road);
 
   // Subscribe to wake lock state so the WAKE pill updates when the
   // browser releases or re-acquires it. Initial value comes from the
@@ -93,6 +101,21 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
               </button>
             </div>
           </div>
+
+          {/* Optional: current scored road banner */}
+          {currentRoad && (
+            <div className={`${styles.section} ${styles.roadBanner}`}>
+              <span className={styles.roadName}>
+                {currentRoad.name?.toUpperCase() || 'UNNAMED ROAD'}
+              </span>
+              <span
+                className={styles.roadScore}
+                data-tier={scoreTier(currentRoad.total_score)}
+              >
+                ★ {Math.round(currentRoad.total_score)}
+              </span>
+            </div>
+          )}
 
           {/* Section 2: SpeedGauge (hero) */}
           <div className={styles.section}>
