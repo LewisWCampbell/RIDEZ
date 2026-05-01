@@ -1,0 +1,163 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  parseLineStringWkt,
+  routesToGeoJson,
+  createRoadIntelClient,
+  type RouteFeature,
+} from '@/services/RoadIntelService';
+
+describe('parseLineStringWkt', () => {
+  it('parses a basic LINESTRING into [lon, lat] pairs', () => {
+    const out = parseLineStringWkt('LINESTRING(-118.41 34.12, -118.42 34.13)');
+    expect(out).toEqual([
+      [-118.41, 34.12],
+      [-118.42, 34.13],
+    ]);
+  });
+
+  it('tolerates extra whitespace inside and around', () => {
+    const out = parseLineStringWkt('  LINESTRING (  -118.41   34.12 ,  -118.42 34.13 )  ');
+    expect(out).toEqual([
+      [-118.41, 34.12],
+      [-118.42, 34.13],
+    ]);
+  });
+
+  it('returns null for non-LINESTRING input', () => {
+    expect(parseLineStringWkt('POINT(-118 34)')).toBeNull();
+    expect(parseLineStringWkt('not wkt at all')).toBeNull();
+  });
+
+  it('returns null when a coord is non-numeric', () => {
+    expect(parseLineStringWkt('LINESTRING(-118.41 34.12, abc def)')).toBeNull();
+  });
+
+  it('returns null for a LINESTRING with fewer than 2 coords', () => {
+    expect(parseLineStringWkt('LINESTRING(-118.41 34.12)')).toBeNull();
+  });
+});
+
+describe('routesToGeoJson', () => {
+  it('builds a FeatureCollection from valid routes', () => {
+    const routes: RouteFeature[] = [
+      {
+        name: 'Mulholland Drive',
+        total_score: 88.5,
+        curve_score: 92.1,
+        elevation_score: 80.3,
+        geometry_wkt: 'LINESTRING(-118.41 34.12, -118.42 34.13)',
+      },
+    ];
+    const fc = routesToGeoJson(routes);
+    expect(fc.type).toBe('FeatureCollection');
+    expect(fc.features).toHaveLength(1);
+    expect(fc.features[0]?.properties.name).toBe('Mulholland Drive');
+    expect(fc.features[0]?.properties.total_score).toBe(88.5);
+    expect(fc.features[0]?.geometry.coordinates).toEqual([
+      [-118.41, 34.12],
+      [-118.42, 34.13],
+    ]);
+  });
+
+  it('skips routes with invalid geometry rather than throwing', () => {
+    const routes: RouteFeature[] = [
+      {
+        name: 'good',
+        total_score: 85,
+        curve_score: 80,
+        elevation_score: 70,
+        geometry_wkt: 'LINESTRING(-118 34, -118.1 34.1)',
+      },
+      {
+        name: 'bad',
+        total_score: 90,
+        curve_score: 85,
+        elevation_score: 75,
+        geometry_wkt: 'POINT(-118 34)',
+      },
+    ];
+    const fc = routesToGeoJson(routes);
+    expect(fc.features).toHaveLength(1);
+    expect(fc.features[0]?.properties.name).toBe('good');
+  });
+
+  it('falls back to "Unnamed road" when name is null', () => {
+    const fc = routesToGeoJson([
+      {
+        name: null,
+        total_score: 75,
+        curve_score: 70,
+        elevation_score: 60,
+        geometry_wkt: 'LINESTRING(0 0, 1 1)',
+      },
+    ]);
+    expect(fc.features[0]?.properties.name).toBe('Unnamed road');
+  });
+});
+
+describe('createRoadIntelClient', () => {
+  it('builds the search URL with all four bbox params', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ routes: [] }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const client = createRoadIntelClient('http://localhost:8000/api/v1');
+    await client.fetchInBbox({
+      min_lon: -118.5,
+      min_lat: 34.0,
+      max_lon: -118.2,
+      max_lat: 34.2,
+    });
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    const calledUrl = String(fetchSpy.mock.calls[0]?.[0]);
+    expect(calledUrl).toContain('http://localhost:8000/api/v1/routes/search');
+    expect(calledUrl).toContain('min_lat=34');
+    expect(calledUrl).toContain('max_lat=34.2');
+    expect(calledUrl).toContain('min_lon=-118.5');
+    expect(calledUrl).toContain('max_lon=-118.2');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('returns [] on non-ok response (does not throw)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('nope', { status: 500 })),
+    );
+    const client = createRoadIntelClient('http://localhost:8000/api/v1');
+    const out = await client.fetchInBbox({ min_lon: 0, min_lat: 0, max_lon: 1, max_lat: 1 });
+    expect(out).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it('returns [] when the network throws (e.g. CORS or aborted)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('CORS blocked');
+      }),
+    );
+    const client = createRoadIntelClient('http://localhost:8000/api/v1');
+    const out = await client.fetchInBbox({ min_lon: 0, min_lat: 0, max_lon: 1, max_lat: 1 });
+    expect(out).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it('strips trailing slash on baseUrl', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ routes: [] }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const client = createRoadIntelClient('http://localhost:8000/api/v1/');
+    await client.fetchInBbox({ min_lon: 0, min_lat: 0, max_lon: 1, max_lat: 1 });
+
+    const calledUrl = String(fetchSpy.mock.calls[0]?.[0]);
+    expect(calledUrl).toContain('/api/v1/routes/search');
+    expect(calledUrl).not.toContain('//routes/search');
+
+    vi.unstubAllGlobals();
+  });
+});

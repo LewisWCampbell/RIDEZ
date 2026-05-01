@@ -117,3 +117,75 @@ body {
 .mapboxgl-user-location-heading svg {
   fill: var(--accent) !important;
 }
+
+/* ── Road Intelligence popup (clicked scored road) ─────────────────── */
+.ridez-road-popup .mapboxgl-popup-content {
+  background: color-mix(in oklab, var(--bg-2) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  color: var(--fg);
+  padding: 10px 12px;
+  font-family: var(--font-sans);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.ridez-road-popup .mapboxgl-popup-tip {
+  border-top-color: color-mix(in oklab, var(--bg-2) 88%, transparent) !important;
+}
+.ridez-road-popup .mapboxgl-popup-close-button {
+  color: var(--fg-3);
+  font-size: 16px;
+  padding: 4px 8px;
+}
+.ridez-road-popup .mapboxgl-popup-close-button:hover {
+  color: var(--accent);
+  background: transparent;
+}
+.ridez-road-popup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+.ridez-road-popup-name {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.ridez-road-popup-score {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+.ridez-road-popup-score span {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wider);
+  color: var(--fg-3);
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.ridez-road-popup-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-2);
+  border-top: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
+  padding-top: 4px;
+}
+.ridez-road-popup-row span {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fg-3);
+  font-weight: 700;
+}
+.ridez-road-popup-row b {
+  font-weight: 900;
+}

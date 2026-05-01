@@ -60,3 +60,6 @@ public/cameras/*.json
 !public/cameras/.gitkeep
 !public/cameras/latest.json
 
+
+# Partner's separate repo (has its own .git, not a submodule)
+information-systems-final-project/
