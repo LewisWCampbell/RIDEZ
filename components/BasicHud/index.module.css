@@ -242,46 +242,6 @@
   opacity: 0.6;
 }
 
-/* ── Current scored road banner ─────────────────────────────────────── */
-/* Only renders when AppShell has snapped the live GPS to a scored road. */
-
-.roadBanner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--accent) 14%, transparent),
-    transparent 70%
-  );
-}
-
-.roadName {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: var(--tracking-wide);
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-
-.roadScore {
-  font-family: var(--font-mono);
-  font-weight: 900;
-  font-size: 13px;
-  flex-shrink: 0;
-  letter-spacing: var(--tracking-tight);
-}
-.roadScore[data-tier='good']  { color: var(--good); }
-.roadScore[data-tier='great'] { color: var(--warn); }
-.roadScore[data-tier='epic']  { color: var(--accent); }
-
 /* ── Portrait orientation ──────────────────────────────────────────── */
 /*
  * In portrait the screen is tall and narrow. We switch from the floating
