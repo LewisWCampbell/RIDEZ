@@ -28,6 +28,10 @@ export type MapCanvasProps = {
 export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MBMap | null>(null);
+  // Whether the map should auto-recenter on each GPS update.
+  // Flips off when the user pans/zooms manually; flips back on when they
+  // tap the GeolocateControl button (top-right of the map).
+  const followingRef = useRef(true);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -48,6 +52,19 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       showAccuracyCircle: true,
     });
     map.addControl(geolocate, 'top-right');
+
+    // Break auto-follow when the user pans/zooms by hand.
+    // Mapbox's `movestart` event has `originalEvent` set only for user-driven
+    // motion (drag, scroll-zoom, pinch); programmatic moves like our easeTo
+    // leave it undefined, so we don't accidentally lock ourselves out.
+    map.on('movestart', (e) => {
+      if (e.originalEvent) followingRef.current = false;
+    });
+
+    // Re-engage following when the user taps the GeolocateControl button.
+    geolocate.on('geolocate', () => {
+      followingRef.current = true;
+    });
 
     // Road Intelligence layer — only set up if the backend URL is configured.
     let roadIntel: RoadIntelClient | null = null;
@@ -190,7 +207,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   }, [styleUrl]);
 
   useEffect(() => {
-    if (!mapRef.current || !position) return;
+    if (!mapRef.current || !position || !followingRef.current) return;
     mapRef.current.easeTo({
       center: [position.lon, position.lat],
       duration: 500,
