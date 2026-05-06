@@ -72,9 +72,27 @@ export function routesToGeoJson(routes: RouteFeature[]): RouteFeatureCollection 
   return { type: 'FeatureCollection', features };
 }
 
+/** Result of a POST /routes/sync call. Discriminated union on `status`. */
+export type SyncResult =
+  | { status: 'ok'; synced: number; found: number; skipped_dupes?: number; took_ms?: number; reason?: string }
+  | { status: 'skipped'; reason: string; existing?: number }
+  | { status: 'error'; reason: string };
+
 export type RoadIntelClient = {
   /** Fetch scored routes intersecting the bbox. Returns [] on any failure. */
   fetchInBbox: (bbox: Bbox, signal?: AbortSignal) => Promise<RouteFeature[]>;
+
+  /**
+   * Trigger an on-demand sync for the area around (centerLat, centerLon).
+   * Heavy operation (10-90s server-side). Resolves with a SyncResult.
+   * Never throws — network/server errors come back as `{ status: 'error' }`.
+   */
+  syncArea: (
+    centerLat: number,
+    centerLon: number,
+    radiusM?: number,
+    signal?: AbortSignal,
+  ) => Promise<SyncResult>;
 };
 
 /**
@@ -84,10 +102,11 @@ export type RoadIntelClient = {
  * the /routes/search path — typically `http://localhost:8000/api/v1` in dev.
  */
 export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
+  const root = baseUrl.replace(/\/$/, '');
   return {
     async fetchInBbox(bbox, signal) {
       try {
-        const url = new URL(`${baseUrl.replace(/\/$/, '')}/routes/search`);
+        const url = new URL(`${root}/routes/search`);
         url.searchParams.set('min_lat', String(bbox.min_lat));
         url.searchParams.set('max_lat', String(bbox.max_lat));
         url.searchParams.set('min_lon', String(bbox.min_lon));
@@ -99,6 +118,23 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       } catch {
         // Network error / CORS / aborted — fail silent so the map keeps working.
         return [];
+      }
+    },
+
+    async syncArea(centerLat, centerLon, radiusM = 3000, signal) {
+      try {
+        const url = new URL(`${root}/routes/sync`);
+        url.searchParams.set('center_lat', String(centerLat));
+        url.searchParams.set('center_lon', String(centerLon));
+        url.searchParams.set('radius_m', String(radiusM));
+        const res = await fetch(url, { method: 'POST', signal: signal ?? null });
+        if (!res.ok) {
+          return { status: 'error', reason: `HTTP ${res.status}` };
+        }
+        return (await res.json()) as SyncResult;
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : 'network';
+        return { status: 'error', reason };
       }
     },
   };

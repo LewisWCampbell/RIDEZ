@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import mapboxgl, { type Map as MBMap } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import styles from './index.module.css';
@@ -32,6 +32,16 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   // Flips off when the user pans/zooms manually; flips back on when they
   // tap the GeolocateControl button (top-right of the map).
   const followingRef = useRef(true);
+  // Allows the scan button (rendered outside the load handler closure) to
+  // re-trigger the road-intel layer fetch after a successful sync.
+  const refreshLayerRef = useRef<() => void>(() => {});
+  // Holds the road intel client so the scan button can call syncArea.
+  const roadIntelClientRef = useRef<RoadIntelClient | null>(null);
+
+  // Scan button state — local to MapCanvas, not lifted to a store since
+  // nothing else needs it.
+  const [scanning, setScanning] = useState(false);
+  const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -73,6 +83,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
 
     if (ROAD_INTEL_URL) {
       roadIntel = createRoadIntelClient(ROAD_INTEL_URL);
+      roadIntelClientRef.current = roadIntel;
     }
 
     const fetchAndRender = async (): Promise<void> => {
@@ -157,6 +168,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         scheduleFetch();
         map.on('moveend', scheduleFetch);
 
+        // Expose the fetch trigger so the scan button can refresh after
+        // a successful sync.
+        refreshLayerRef.current = scheduleFetch;
+
         // Click → popup with scores
         map.on('click', ROAD_INTEL_LAYER, (e) => {
           const feature = e.features?.[0];
@@ -217,7 +232,48 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lon, position?.headingDeg]);
 
-  return <div ref={containerRef} className={styles.map} />;
+  async function handleScan(): Promise<void> {
+    const m = mapRef.current;
+    const client = roadIntelClientRef.current;
+    if (!m || !client || scanning) return;
+    const center = m.getCenter();
+    setScanning(true);
+    setScanMessage('SCANNING…');
+    const result = await client.syncArea(center.lat, center.lng, 3000);
+    if (result.status === 'ok' && result.synced > 0) {
+      setScanMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
+      refreshLayerRef.current();
+    } else if (result.status === 'ok') {
+      setScanMessage('NO FUN ROADS HERE');
+    } else if (result.status === 'skipped') {
+      setScanMessage('AREA ALREADY COVERED');
+    } else {
+      setScanMessage('SCAN FAILED');
+    }
+    setScanning(false);
+    // Auto-clear the toast after a few seconds so the button label resets.
+    window.setTimeout(() => setScanMessage(null), 5000);
+  }
+
+  return (
+    <div className={styles.wrap}>
+      <div ref={containerRef} className={styles.map} />
+      {ROAD_INTEL_URL && (
+        <button
+          type="button"
+          className={styles.scanBtn}
+          onClick={handleScan}
+          disabled={scanning}
+          aria-label="Scan this area for fun roads"
+        >
+          {scanning && <span className={styles.scanSpinner} aria-hidden="true" />}
+          <span className={styles.scanLabel}>
+            {scanMessage ?? 'SCAN THIS AREA'}
+          </span>
+        </button>
+      )}
+    </div>
+  );
 }
 
 function escapeHtml(s: string): string {
