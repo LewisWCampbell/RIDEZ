@@ -71,8 +71,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       if (e.originalEvent) followingRef.current = false;
     });
 
-    // Re-engage following when the user taps the GeolocateControl button.
-    geolocate.on('geolocate', () => {
+    // Re-engage following only when the user explicitly taps the
+    // GeolocateControl button (or on the very first successful fix).
+    // We can NOT listen to 'geolocate' here — that fires on every GPS
+    // sample, which would immediately undo the user's pan one tick later.
+    geolocate.on('trackuserlocationstart', () => {
       followingRef.current = true;
     });
 
