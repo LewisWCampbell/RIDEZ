@@ -111,7 +111,7 @@ export function BasicHud({ unitSystem, mapStyleUrl, cameraDistanceMeters, camera
             </div>
             <div className={styles.divider} />
             <div className={styles.col}>
-              <LateralGGauge gx={sample?.gx ?? null} gy={sample?.gy ?? null} motionActive={motionActive} />
+              <LateralGGauge motionActive={motionActive} />
             </div>
           </div>
 

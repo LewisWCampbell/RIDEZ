@@ -11,6 +11,7 @@ import { CameraIndex } from '@/services/CameraIndex';
 import { useSettings } from '@/stores/settingsStore';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useTripmeter } from '@/stores/tripmeterStore';
+import { useMotion } from '@/stores/motionStore';
 import { haversine } from '@/lib/geo';
 import type { CameraRecord } from '@/db/schema';
 import type { TelemetrySample } from '@/services/SensorService';
@@ -111,6 +112,16 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     });
     return off;
   }, [setSample]);
+
+  // High-frequency motion stream → motionStore. Separate from telemetry so
+  // the lateral-G pad updates at the device's native rate (~30Hz on iOS)
+  // instead of being throttled to GPS's 1Hz.
+  useEffect(() => {
+    const off = sensorsRef.current.motion.subscribe((m) => {
+      useMotion.getState().setSample(m);
+    });
+    return off;
+  }, []);
 
   useEffect(() => {
     if (process.env['NODE_ENV'] !== 'production') {

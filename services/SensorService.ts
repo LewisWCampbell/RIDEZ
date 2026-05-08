@@ -9,6 +9,18 @@ export type TelemetrySample = {
   gx: number | null; gy: number | null; gz: number | null;
 };
 
+/**
+ * Raw motion sample emitted on every DeviceMotionEvent. Decoupled from
+ * TelemetrySample so consumers that want sub-second resolution (e.g. the
+ * lateral-G pad) don't have to wait for the next GPS tick.
+ */
+export type MotionSample = {
+  ts: number;
+  gx: number | null;
+  gy: number | null;
+  gz: number | null;
+};
+
 export type MotionPermission = 'granted' | 'denied' | 'prompt';
 
 type DeviceMotionWithPermission = typeof DeviceMotionEvent & {
@@ -17,6 +29,13 @@ type DeviceMotionWithPermission = typeof DeviceMotionEvent & {
 
 export class SensorService {
   readonly telemetry: Observable<TelemetrySample> = createObservable<TelemetrySample>();
+  /**
+   * High-frequency motion stream — fires on every DeviceMotionEvent
+   * (~16-30Hz on iOS, up to 60Hz on Android). Subscribe to this directly
+   * (not telemetry) when you need responsive G-force / orientation updates
+   * without waiting for the 1Hz GPS tick.
+   */
+  readonly motion: Observable<MotionSample> = createObservable<MotionSample>();
   /** Notifies subscribers when wake lock state flips (true = held). */
   readonly wakeLockState: Observable<boolean> = createObservable<boolean>();
   private watchId: number | null = null;
@@ -133,15 +152,19 @@ export class SensorService {
 
   injectMotion(m: { x: number | null; y: number | null; z: number | null }): void {
     this.latestMotion = { gx: m.x, gy: m.y, gz: m.z };
+    this.motion.emit({ ts: Date.now(), gx: m.x, gy: m.y, gz: m.z });
   }
 
   private onMotion(e: DeviceMotionEvent): void {
     const a = e.acceleration ?? e.accelerationIncludingGravity;
-    this.latestMotion = {
-      gx: a?.x ?? null,
-      gy: a?.y ?? null,
-      gz: a?.z ?? null,
-    };
+    const gx = a?.x ?? null;
+    const gy = a?.y ?? null;
+    const gz = a?.z ?? null;
+    this.latestMotion = { gx, gy, gz };
+    // Emit on the high-frequency stream too so consumers that don't want to
+    // wait for the next GPS tick (lateral-G pad, traction circle, etc.) can
+    // subscribe directly and update at the device's native sample rate.
+    this.motion.emit({ ts: Date.now(), gx, gy, gz });
   }
 
   private onGeolocation(pos: GeolocationPosition): void {
