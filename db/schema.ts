@@ -44,11 +44,28 @@ export type TripRecord = {
   samples: TripSample[];
 };
 
+/**
+ * Spotify auth tokens. We store the refresh + access tokens locally so a
+ * returning user doesn't have to re-authorize every session. The schema
+ * is a singleton — only one Spotify account is linked at a time.
+ */
+export type SpotifyTokensRecord = {
+  id: 'singleton';
+  accessToken: string;
+  refreshToken: string;
+  /** Wall-clock ms when the access token expires. */
+  expiresAtMs: number;
+  /** Spotify scopes that were granted at link time. */
+  scope: string;
+  linkedAtMs: number;
+};
+
 export class RidezDB extends Dexie {
   settings!: Table<SettingsRecord, 'singleton'>;
   cameras!: Table<CameraRecord, string>;
   tileCache!: Table<TileCacheRecord, string>;
   trips!: Table<TripRecord, string>;
+  spotifyTokens!: Table<SpotifyTokensRecord, 'singleton'>;
 
   constructor() {
     super('ridez');
@@ -57,6 +74,14 @@ export class RidezDB extends Dexie {
       cameras: 'id, lat, lon',
       tileCache: 'url, storedAt',
       trips: 'id, startTs',
+    });
+    // v2 — added spotifyTokens table for PKCE OAuth
+    this.version(2).stores({
+      settings: 'id',
+      cameras: 'id, lat, lon',
+      tileCache: 'url, storedAt',
+      trips: 'id, startTs',
+      spotifyTokens: 'id',
     });
   }
 }

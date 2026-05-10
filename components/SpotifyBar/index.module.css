@@ -58,7 +58,14 @@
   color: var(--fg-3);
   padding-left: 4px;
   border-left: 1px solid rgba(255, 255, 255, 0.12);
+  /* Track names can be long — clamp to a fixed max-width with ellipsis
+   * so the pill doesn't blow out the top row's layout. */
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.pill[data-state='idle']        .subLabel { color: #1ed760; opacity: 0.75; }
 .pill[data-state='authorizing'] .subLabel,
 .pill[data-state='connected']   .subLabel {
   color: #1ed760;
@@ -66,6 +73,9 @@
 }
 .pill[data-state='authorizing'] .subLabel {
   animation: spotifyPulse 0.8s steps(2, end) infinite;
+}
+.pill[data-state='error'] .subLabel {
+  color: #ff6b6b;
 }
 
 @keyframes spotifyPulse {
