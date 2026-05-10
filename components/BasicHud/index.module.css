@@ -37,7 +37,9 @@
 .topRight {
   top: calc(var(--tripmeter-h) + 12px);
   right: 12px;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 /* ── Status bar (top-left) ─────────────────────────────────────────── */
@@ -283,11 +285,17 @@
 
 @media (orientation: portrait) {
   .topLeft {
-    max-width: calc(60% - 12px);
+    max-width: calc(55% - 12px);
   }
   .hazardBtn {
     width: 100%;
     max-width: calc(100vw - 24px);
+  }
+  /* Stack rating + records vertically in portrait — side-by-side eats too
+     much horizontal real estate on phones */
+  .topRight {
+    flex-direction: column;
+    align-items: flex-end;
   }
   /* Bottom bar already wraps via flex-wrap; just give it a touch more room */
   .bottomBar {
