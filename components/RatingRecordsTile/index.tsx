@@ -51,13 +51,15 @@ export function RatingRecordsTile() {
       role="status"
       aria-label="Driver rating and trip records"
     >
-      {/* Records — 2x2 grid on the left, no sub-header.
-       * Each cell has a `title` so tap-and-hold (or hover on desktop)
-       * shows what the tiny label is actually counting. */}
+      {/* Records — vertical stack of 4 stats, each on a colored row so
+       * the rating + records read as one legend. The 4 hues — red,
+       * amber, pink, cyan — give each stat its own visual identity at
+       * a glance, and the unified black tile background ties them to
+       * the bright-red rating. */}
       <div className={styles.grid}>
         <div
           className={styles.cell}
-          data-color="g"
+          data-color="red"
           title="Max G — highest single-instant lateral G this trip"
         >
           <span className={styles.k}>MAX G</span>
@@ -65,7 +67,7 @@ export function RatingRecordsTile() {
         </div>
         <div
           className={styles.cell}
-          data-color="g"
+          data-color="amber"
           title="Top G — best sustained (~1s) cornering G this trip"
         >
           <span className={styles.k}>TOP G</span>
@@ -81,7 +83,7 @@ export function RatingRecordsTile() {
         </div>
         <div
           className={styles.cell}
-          data-color="pink"
+          data-color="cyan"
           title="On-road time — total seconds spent driving on scored mapped roads"
         >
           <span className={styles.k}>ON RD</span>

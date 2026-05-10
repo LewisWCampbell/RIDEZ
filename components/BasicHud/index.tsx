@@ -145,7 +145,9 @@ export function BasicHud({
         <div className={styles.bottomTile}>
           <LateralGGauge motionActive={motionActive} />
         </div>
-        <ScanButton />
+        <div className={styles.bottomTile}>
+          <ScanButton />
+        </div>
         <div className={styles.bottomTile}>
           <PitchRoll />
         </div>

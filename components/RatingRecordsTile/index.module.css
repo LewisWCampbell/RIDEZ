@@ -21,16 +21,9 @@
   min-width: 252px;
   flex-shrink: 1;
 
-  /* Continuous gradient — black on the left where records live, fading
-   * into a bright neon-red wash on the right where the score sits. This
-   * single background spans the whole tile so it reads as one container. */
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in oklab, #000 70%, transparent) 0%,
-      color-mix(in oklab, #000 65%, transparent) 55%,
-      color-mix(in oklab, var(--neon-red) 28%, color-mix(in oklab, #000 60%, transparent)) 100%
-    );
+  /* Plain black — the rating's own glow + the records' per-stat colors
+   * are doing the visual work. No gradient wash. */
+  background: color-mix(in oklab, #000 78%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
   border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
@@ -141,50 +134,64 @@
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Records 2x2 grid (left, no sub-header) ────────────────────────── */
+/* ── Records — vertical stack of 4 stats ───────────────────────────── */
+/*
+ * Each stat sits on its own row with a colored left edge, label on the
+ * left, value on the right. The 4 hues are deliberately distinct so the
+ * stat identity reads at a glance:
+ *
+ *   MAX G  → red   (intensity / peak)
+ *   TOP G  → amber (sustained / achievement)
+ *   HITS   → pink  (event count)
+ *   ON RD  → cyan  (location / path)
+ *
+ * `currentColor` on the cell cascades to the value's text + glow + the
+ * left-edge hairline; the label is desaturated against fg-2 so the
+ * value pops as the focal element.
+ */
 
 .grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  column-gap: 12px;
-  row-gap: 3px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
   flex: 1 1 auto;
   min-width: 0;
-  align-content: center;
 }
 
 .cell {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 1px 6px 1px 6px;
+  border-left: 2px solid color-mix(in oklab, currentColor 70%, transparent);
   font-family: var(--font-mono);
 }
+
+/* Per-stat color — cascades to value + left-edge */
+.cell[data-color='red']    { color: var(--neon-red); }
+.cell[data-color='amber']  { color: var(--warn); }
+.cell[data-color='pink']   { color: var(--neon-pink); }
+.cell[data-color='cyan']   { color: var(--neon-cyan); }
 
 .k {
   font-size: 8px;
   letter-spacing: var(--tracking-wide);
   font-weight: 700;
-  color: var(--fg-3);
+  color: var(--fg-2);
   text-transform: uppercase;
   flex-shrink: 0;
-}
-
-.v {
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: var(--tracking-tight);
   line-height: 1;
 }
 
-/* Record values colored to match their source gauge */
-.cell[data-color='g'] .v {
-  color: var(--accent);
-  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
-}
-.cell[data-color='pink'] .v {
-  color: var(--neon-pink);
-  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 55%, transparent);
+.v {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+  color: currentColor;
+  text-shadow: 0 0 6px color-mix(in oklab, currentColor 55%, transparent);
 }
 
 /* ── Rating (right, dominant) ──────────────────────────────────────── */
