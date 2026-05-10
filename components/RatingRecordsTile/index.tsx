@@ -13,14 +13,18 @@ function formatSecondsCompact(total: number): string {
 
 /**
  * Combined rating + trip-records tile. The current driver rating is the
- * dominant element — large, bright red, always (regardless of tier; the
- * tier comes through in the small label and "sending" pulse). The four
- * trip records sit alongside in a 2×2 grid, each colored to match the
- * gauge they're sourced from:
+ * dominant element — large, bright red, anchored on the right. The four
+ * trip records sit alongside on the left in a 2×2 grid, each colored to
+ * match the gauge they're sourced from:
  *   - MAX G   → red  (G-force gauge)
  *   - TOP     → red  (G-force gauge)
  *   - HITS    → pink (sending-tier moments)
  *   - ROADS   → pink (scored-road indicator / road banner)
+ *
+ * No internal divider line — a single border + a continuous background
+ * gradient (black on the left, soft red wash on the right) ties the two
+ * sections together so they read as one panel, not two tiles glued
+ * together.
  */
 export function RatingRecordsTile() {
   const score = useDriverScore((s) => s.score);
@@ -45,37 +49,32 @@ export function RatingRecordsTile() {
       role="status"
       aria-label="Driver rating and trip records"
     >
-      {/* Left column — records 2x2 grid */}
-      <div className={styles.recordsCol}>
-        <span className={styles.recordsHead}>RECORDS</span>
-        <div className={styles.grid}>
-          <div className={styles.cell} data-color="g">
-            <span className={styles.k}>MAX G</span>
-            <span className={styles.v}>{maxG.toFixed(2)}</span>
-          </div>
-          <div className={styles.cell} data-color="g">
-            <span className={styles.k}>TOP</span>
-            <span className={styles.v}>{topCornerG.toFixed(2)}</span>
-          </div>
-          <div className={styles.cell} data-color="pink">
-            <span className={styles.k}>HITS</span>
-            <span className={styles.v}>{gEvents}</span>
-          </div>
-          <div className={styles.cell} data-color="pink">
-            <span className={styles.k}>ROADS</span>
-            <span className={styles.v}>{formatSecondsCompact(secondsOnScoredRoads)}</span>
-          </div>
+      {/* Records — 2x2 grid on the left, no sub-header */}
+      <div className={styles.grid}>
+        <div className={styles.cell} data-color="g">
+          <span className={styles.k}>MAX G</span>
+          <span className={styles.v}>{maxG.toFixed(2)}</span>
+        </div>
+        <div className={styles.cell} data-color="g">
+          <span className={styles.k}>TOP</span>
+          <span className={styles.v}>{topCornerG.toFixed(2)}</span>
+        </div>
+        <div className={styles.cell} data-color="pink">
+          <span className={styles.k}>HITS</span>
+          <span className={styles.v}>{gEvents}</span>
+        </div>
+        <div className={styles.cell} data-color="pink">
+          <span className={styles.k}>ROADS</span>
+          <span className={styles.v}>{formatSecondsCompact(secondsOnScoredRoads)}</span>
         </div>
       </div>
 
-      {/* Right column — big red rating dominates */}
-      <div className={styles.ratingCol}>
-        <div className={styles.ratingHead}>
-          <span className={styles.label}>RATING</span>
-          <span className={styles.scoredBadge} data-on={onScoredRoad}>
-            {onScoredRoad ? '★ ON' : '— FREE'}
-          </span>
-        </div>
+      {/* Rating — big red number on the right, tier + scored badge framed
+       * around it. No divider line — just the background gradient. */}
+      <div className={styles.rating}>
+        <span className={styles.scoredBadge} data-on={onScoredRoad}>
+          {onScoredRoad ? '★ ON ROAD' : '— FREE'}
+        </span>
         <div className={styles.score}>{score}</div>
         <span className={styles.tierLabel}>{labelByTier[tier]}</span>
       </div>

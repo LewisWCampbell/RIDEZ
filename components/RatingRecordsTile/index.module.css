@@ -1,23 +1,36 @@
 /* Combined RATING + RECORDS tile.
  *
- * Two columns:
- *   - Left:  big red driver rating (dominant), tier label below
- *   - Right: 2x2 trip-records grid (colors mirror their source gauges)
+ * Read as ONE panel, not two:
+ *   - Single border + glow around the whole tile
+ *   - Continuous background gradient: black-tinted on the records side,
+ *     fading into a soft red wash where the rating sits — visually
+ *     anchors the score on the right while pulling the records along
+ *   - No internal divider line
+ *   - No sub-headers; values are self-labeling
  *
- * Sized to fit the 88px bottom bar in landscape. In portrait the bar
+ * Sized to fit the 88px bottom bar in landscape; in portrait the bar
  * wraps and this tile flows onto its own row.
  */
 
 .tile {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
-  padding: 6px 10px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
   height: 100%;
-  min-width: 200px;
+  min-width: 220px;
   flex-shrink: 1;
 
-  background: color-mix(in oklab, #000 60%, transparent);
+  /* Continuous gradient — black on the left where records live, fading
+   * into a faint red wash on the right where the score sits. This single
+   * background spans the whole tile so it reads as one container. */
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, #000 70%, transparent) 0%,
+      color-mix(in oklab, #000 65%, transparent) 55%,
+      color-mix(in oklab, var(--accent) 22%, color-mix(in oklab, #000 60%, transparent)) 100%
+    );
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
   border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
@@ -32,7 +45,8 @@
   transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-/* Top-edge scan line — cyan→pink gradient, same as the old rating tile */
+/* Top-edge scan line — cyan→pink gradient threads across the WHOLE tile,
+ * reinforcing that records and rating are inside the same frame. */
 .tile::before {
   content: '';
   position: absolute;
@@ -45,12 +59,31 @@
     transparent,
     color-mix(in oklab, var(--neon-cyan) 60%, transparent),
     color-mix(in oklab, var(--neon-pink) 50%, transparent),
+    color-mix(in oklab, var(--accent) 60%, transparent),
     transparent
   );
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
-/* Tier-driven edge intensity (color stays red — score itself is always red) */
+/* Bottom-edge accent line for symmetry — same gradient, dimmer */
+.tile::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--accent) 40%, transparent),
+    transparent
+  );
+  opacity: 0.5;
+}
+
+/* Tier-driven edge intensity — the score itself is always red, the tier
+ * just punches up the surrounding glow. */
 .tile[data-tier='cruising'] {
   border-color: color-mix(in oklab, var(--accent) 35%, transparent);
   box-shadow:
@@ -73,45 +106,72 @@
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Left: rating ──────────────────────────────────────────────────── */
+/* ── Records 2x2 grid (left, no sub-header) ────────────────────────── */
 
-.ratingCol {
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  column-gap: 12px;
+  row-gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-content: center;
+}
+
+.cell {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  padding-left: 10px;
-  border-left: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
-  min-width: 78px;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-mono);
+}
+
+.k {
+  font-size: 8px;
+  letter-spacing: var(--tracking-wide);
+  font-weight: 700;
+  color: var(--fg-3);
+  text-transform: uppercase;
   flex-shrink: 0;
 }
 
-.ratingHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-}
-
-.label {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: var(--tracking-wider);
-  font-weight: 800;
-  color: var(--fg-3);
-  text-transform: uppercase;
+.v {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
   line-height: 1;
 }
 
+/* Record values colored to match their source gauge */
+.cell[data-color='g'] .v {
+  color: var(--accent);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
+}
+.cell[data-color='pink'] .v {
+  color: var(--neon-pink);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 55%, transparent);
+}
+
+/* ── Rating (right, dominant) ──────────────────────────────────────── */
+
+.rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex-shrink: 0;
+  min-width: 78px;
+}
+
 .scoredBadge {
-  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 7px;
   letter-spacing: var(--tracking-wide);
   font-weight: 800;
   color: var(--fg-3);
   text-transform: uppercase;
+  line-height: 1;
 }
 .scoredBadge[data-on='true'] {
   color: var(--neon-pink);
@@ -119,8 +179,7 @@
 }
 
 /* The hero — big bright red number, always. Tier modulates intensity
- * only via animation/glow, not hue. Bumped from 38→44px so it actually
- * dominates the tile, with stronger glow for legibility against the map. */
+ * via animation/glow, not hue. */
 .score {
   font-family: var(--font-mono);
   font-size: 44px;
@@ -168,80 +227,15 @@
 .tile[data-tier='in_zone']  .tierLabel { color: var(--neon-pink); }
 .tile[data-tier='sending']  .tierLabel { color: var(--accent); }
 
-/* ── Right: records 2x2 ────────────────────────────────────────────── */
-
-.recordsCol {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-  justify-content: center;
-  /* Order in DOM is records first, rating second — flexbox keeps that
-   * order, so records sit on the LEFT of the tile and the big red rating
-   * sits on the RIGHT. */
-}
-
-.recordsHead {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: var(--tracking-wider);
-  font-weight: 800;
-  color: var(--fg-3);
-  text-transform: uppercase;
-  line-height: 1;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  column-gap: 10px;
-  row-gap: 1px;
-}
-
-.cell {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  font-family: var(--font-mono);
-}
-
-.k {
-  font-size: 8px;
-  letter-spacing: var(--tracking-wide);
-  font-weight: 700;
-  color: var(--fg-3);
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.v {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: var(--tracking-tight);
-  line-height: 1;
-}
-
-/* Color the value to match the source gauge */
-.cell[data-color='g'] .v {
-  color: var(--accent);
-  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
-}
-.cell[data-color='pink'] .v {
-  color: var(--neon-pink);
-  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 55%, transparent);
-}
-
 /* ── Portrait ──────────────────────────────────────────────────────── */
 
 @media (orientation: portrait) {
   .tile {
-    min-width: 200px;
-    padding: 6px 8px;
-    gap: 8px;
+    min-width: 220px;
+    padding: 6px 10px;
+    gap: 12px;
   }
   .score {
-    font-size: 38px;
+    font-size: 40px;
   }
 }
