@@ -188,12 +188,12 @@
 
 .hazardBtn {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  width: 200px;
-  padding: 12px 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 168px;
+  padding: 8px 12px;
 
   background:
     linear-gradient(135deg,
@@ -218,28 +218,32 @@
 }
 
 .hazardIcon {
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
   color: var(--accent);
   text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 80%, transparent);
+  flex-shrink: 0;
 }
 
 .hazardLabel {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: var(--tracking-wider);
+  letter-spacing: var(--tracking-wide);
   color: var(--fg);
   text-transform: uppercase;
   text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 50%, transparent);
+  line-height: 1;
 }
 
 .hazardSoon {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 7px;
   font-weight: 700;
   letter-spacing: var(--tracking-wide);
   color: var(--fg-3);
   text-transform: uppercase;
+  margin-left: auto;
+  line-height: 1;
 }
 
 /* ── Camera alert (floats above bottom bar when active) ────────────── */
@@ -311,16 +315,29 @@
 
 .bottomBar > * {
   pointer-events: auto;
-  flex: 1 1 auto;
+  /* Each section starts at zero width and shares remaining space equally,
+   * so no section can dictate the bar's width via its content. */
+  flex: 1 1 0;
+  min-width: 0;
+  /* Clip content to the partition — prevents the HEADING label, iOS
+   * hint, etc. from leaking across the divider into the next section. */
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
+  padding: 0 4px;
+  position: relative;
 }
 /* Internal dividers — every section after the first gets a thin neon
  * left edge, so the bar reads as 5 partitions inside one shell. */
 .bottomBar > * + * {
   border-left: 1px solid color-mix(in oklab, var(--neon-cyan) 18%, transparent);
+}
+/* Rating + records is the dominant readout — give it ~1.8× the share of
+ * the other 4 sections so the score, records grid, and LED ladder all
+ * fit without crowding. */
+.bottomBar > *:last-child {
+  flex: 1.8 1 0;
 }
 
 .bottomTile {

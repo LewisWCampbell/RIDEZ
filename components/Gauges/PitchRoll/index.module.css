@@ -29,7 +29,8 @@
 
 /* Solid-bar mode — frame goes away; the bar provides the outer shell.
  * Calibration-pulse animation also disabled because there's nothing to
- * pulse against. */
+ * pulse against. Dial + tape shrunk so the P/R readout fits beside them
+ * inside the partition. */
 [data-bar-mode='solid'] .tile {
   background: transparent;
   border: none;
@@ -37,9 +38,26 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-radius: 0;
+  padding: 4px 4px;
+  width: 100%;
+  min-width: 0;
 }
 [data-bar-mode='solid'] .tile[data-calibrated='false'] {
   animation: none;
+}
+[data-bar-mode='solid'] .dial {
+  width: 44px !important;
+  height: 44px !important;
+}
+[data-bar-mode='solid'] .pitchTape {
+  width: 18px !important;
+  height: 44px !important;
+}
+[data-bar-mode='solid'] .body {
+  gap: 5px;
+}
+[data-bar-mode='solid'] .readout {
+  font-size: 9px;
 }
 
 @keyframes calPulse {

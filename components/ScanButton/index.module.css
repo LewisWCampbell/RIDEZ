@@ -39,7 +39,9 @@
 }
 
 /* Solid-bar mode — drop the frame; the bar provides the outer shell.
- * Color cues now come through the icon + label text only. */
+ * Color cues now come through the icon + label text only. The 100px
+ * min-width is dropped so this section claims the same fair share as
+ * the others (otherwise SCAN inflates and squeezes the gauges). */
 [data-bar-mode='solid'] .btn {
   background: transparent;
   border: none;
@@ -49,7 +51,9 @@
   border-radius: 0;
   height: 100%;
   width: 100%;
-  min-width: 0;
+  min-width: 0 !important;
+  padding: 0 4px;
+  font-size: 9px;
 }
 [data-bar-mode='solid'] .btn:hover:not(:disabled),
 [data-bar-mode='solid'] .btn[data-state='scanning'] {
@@ -59,6 +63,10 @@
 }
 [data-bar-mode='solid'] .btn[data-state='scanning'] {
   background: color-mix(in oklab, var(--neon-pink) 10%, transparent);
+}
+[data-bar-mode='solid'] .radar {
+  width: 14px;
+  height: 14px;
 }
 
 .btn[data-state='scanning'] {

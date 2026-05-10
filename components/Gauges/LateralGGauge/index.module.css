@@ -16,7 +16,8 @@
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
-/* Solid-bar mode — frame goes away; the bar provides the outer shell. */
+/* Solid-bar mode — frame goes away; the bar provides the outer shell.
+ * Compact paddings + smaller G-pad so the readout fits the partition. */
 [data-bar-mode='solid'] .wrap {
   background: transparent;
   border: none;
@@ -24,6 +25,22 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-radius: 0;
+  padding: 4px 4px;
+  width: 100%;
+  min-width: 0;
+}
+[data-bar-mode='solid'] .pad {
+  width: 44px !important;
+  height: 44px !important;
+}
+[data-bar-mode='solid'] .body {
+  gap: 5px;
+}
+[data-bar-mode='solid'] .readout {
+  font-size: 9px;
+}
+[data-bar-mode='solid'] .hint {
+  display: none;
 }
 
 .label {

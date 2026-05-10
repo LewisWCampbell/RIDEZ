@@ -15,7 +15,9 @@
 }
 
 /* When this gauge sits inside a "solid bar" container (the bottom bar),
- * drop the per-tile frame so only the bar's outer shell shows. */
+ * drop the per-tile frame so only the bar's outer shell shows, and
+ * compact the contents so they fit the narrow partition without
+ * leaking into the neighboring section. */
 [data-bar-mode='solid'] .card {
   background: transparent;
   border: none;
@@ -23,6 +25,28 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-radius: 0;
+  padding: 4px 4px;
+  width: 100%;
+  min-width: 0;
+}
+[data-bar-mode='solid'] .compass {
+  width: 30px !important;
+  height: 30px !important;
+}
+[data-bar-mode='solid'] .body {
+  gap: 5px;
+}
+[data-bar-mode='solid'] .cardinal {
+  font-size: 14px;
+}
+[data-bar-mode='solid'] .degrees {
+  font-size: 9px;
+}
+/* Drop the iOS-hides-heading hint inside the bar — it's a narrow
+ * partition and the hint reads better as a tooltip via title=… */
+[data-bar-mode='solid'] .hintSlot,
+[data-bar-mode='solid'] .hint {
+  display: none;
 }
 
 .accentBar { display: none; }
