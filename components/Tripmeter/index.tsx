@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+'use client';
+import { useEffect, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { useTripmeter } from '@/stores/tripmeterStore';
+import { useTelemetry } from '@/stores/telemetryStore';
+import { useDriverScore } from '@/stores/driverScoreStore';
 import { UnitsService, type UnitSystem } from '@/services/UnitsService';
 
 function formatDuration(ms: number): string {
@@ -15,18 +18,88 @@ function formatDuration(ms: number): string {
   return `${h}:${m}:${s}`;
 }
 
+// ── Embedded acceleration sparkline ────────────────────────────────
+// Lives in the top bar (used to be a separate corner gauge). Computes
+// longitudinal accel from speed deltas in the GPS sample stream.
+const SPARK_WIDTH = 200;
+const SPARK_HEIGHT = 22;
+const SPARK_WINDOW_MS = 10_000;
+const MAX_ACCEL_MS2 = 3;
+
+type SpeedPt = { ts: number; speedMps: number };
+type AccelPt = { ts: number; aMs2: number };
+
 export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
   const meters = useTripmeter((s) => s.meters);
   const startedAt = useTripmeter((s) => s.startedAt);
-  const reset = useTripmeter((s) => s.reset);
-  const [now, setNow] = useState(() => Date.now());
-  const units = new UnitsService('en-US', unitSystem);
-  const dist = units.formatDistance(meters);
+  const resetTripmeter = useTripmeter((s) => s.reset);
+  const resetDriverScore = useDriverScore((s) => s.resetTrip);
+  const sample = useTelemetry((s) => s.sample);
 
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  // Acceleration sparkline state — speed-history ref + computed accel points
+  const speedHistRef = useRef<SpeedPt[]>([]);
+  const [accelPoints, setAccelPoints] = useState<AccelPt[]>([]);
+
+  useEffect(() => {
+    if (!sample || sample.speedMps === null) return;
+    const sampleTs = sample.ts;
+    const hist = speedHistRef.current;
+    hist.push({ ts: sampleTs, speedMps: sample.speedMps });
+    while (hist.length > 0 && hist[0]!.ts < sampleTs - SPARK_WINDOW_MS) hist.shift();
+
+    const computed: AccelPt[] = [];
+    for (let i = 1; i < hist.length; i++) {
+      const a = hist[i - 1]!;
+      const b = hist[i]!;
+      const dt = (b.ts - a.ts) / 1000;
+      if (dt > 0) {
+        computed.push({ ts: b.ts, aMs2: (b.speedMps - a.speedMps) / dt });
+      }
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAccelPoints(computed);
+  }, [sample]);
+
+  const units = new UnitsService('en-US', unitSystem);
+  const dist = units.formatDistance(meters);
+
+  // Sparkline geometry
+  const latestTs = accelPoints[accelPoints.length - 1]?.ts ?? sample?.ts ?? 0;
+  const sparkCy = SPARK_HEIGHT / 2;
+  const toSparkX = (ts: number) =>
+    ((ts - (latestTs - SPARK_WINDOW_MS)) / SPARK_WINDOW_MS) * SPARK_WIDTH;
+  const toSparkY = (a: number) =>
+    sparkCy -
+    Math.max(-MAX_ACCEL_MS2, Math.min(MAX_ACCEL_MS2, a)) /
+      MAX_ACCEL_MS2 *
+      (SPARK_HEIGHT / 2 - 1);
+  const sparkPath = accelPoints
+    .map(
+      (p, i) =>
+        `${i === 0 ? 'M' : 'L'} ${toSparkX(p.ts).toFixed(1)} ${toSparkY(p.aMs2).toFixed(1)}`,
+    )
+    .join(' ');
+
+  const lastA = accelPoints[accelPoints.length - 1]?.aMs2 ?? null;
+  const sparkTier =
+    lastA === null ? 'idle' : lastA > 0.5 ? 'accel' : lastA < -0.5 ? 'brake' : 'idle';
+  const sparkColor =
+    sparkTier === 'accel'
+      ? 'var(--neon-cyan)'
+      : sparkTier === 'brake'
+        ? 'var(--accent)'
+        : 'var(--fg-3)';
+
+  function handleReset() {
+    resetTripmeter();
+    resetDriverScore();
+  }
 
   return (
     <div className={styles.bar} role="status" aria-label="Tripmeter">
@@ -36,8 +109,47 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
         {dist.value} {dist.unit}
       </span>
       <span className={styles.dot}>·</span>
-      <span className={`mono ${styles.val}`}>{formatDuration(now - startedAt)}</span>
-      <button className={`lbl ${styles.reset}`} onClick={reset}>
+      <span className={`mono ${styles.val}`}>
+        {formatDuration(now - startedAt)}
+      </span>
+
+      <div className={styles.sparkSlot} data-tier={sparkTier} aria-hidden="true">
+        <svg
+          className={styles.spark}
+          viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
+          preserveAspectRatio="none"
+        >
+          <line
+            x1="0"
+            y1={sparkCy}
+            x2={SPARK_WIDTH}
+            y2={sparkCy}
+            stroke="rgba(255,255,255,0.12)"
+            strokeWidth="1"
+            strokeDasharray="2 3"
+          />
+          {accelPoints.length > 1 && (
+            <path
+              d={sparkPath}
+              fill="none"
+              stroke={sparkColor}
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              style={
+                sparkTier === 'idle'
+                  ? undefined
+                  : { filter: `drop-shadow(0 0 3px ${sparkColor})` }
+              }
+            />
+          )}
+        </svg>
+        <span className={styles.sparkReadout}>
+          {lastA === null ? '—' : `${lastA >= 0 ? '+' : ''}${lastA.toFixed(1)}`}
+        </span>
+      </div>
+
+      <button className={`lbl ${styles.reset}`} onClick={handleReset}>
         RESET
       </button>
     </div>

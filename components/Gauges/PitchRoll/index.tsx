@@ -1,8 +1,10 @@
 'use client';
+import { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { useOrientation } from '@/stores/orientationStore';
 
 const SIZE = 72;
+const READOUT_INTERVAL_MS = 250;
 
 /**
  * Artificial-horizon style pitch/roll indicator using DeviceOrientation
@@ -13,6 +15,18 @@ export function PitchRoll() {
   const sample = useOrientation((s) => s.sample);
   const beta = sample?.beta ?? null; // pitch, [-180, 180]
   const gamma = sample?.gamma ?? null; // roll, [-90, 90]
+
+  // Throttled values used only for the P/R text readout — the dial itself
+  // continues to update at the device's native rate.
+  const [readout, setReadout] = useState<{ beta: number | null; gamma: number | null }>({ beta: null, gamma: null });
+  useEffect(() => {
+    const id = setInterval(() => {
+      const latest = useOrientation.getState().sample;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setReadout({ beta: latest?.beta ?? null, gamma: latest?.gamma ?? null });
+    }, READOUT_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, []);
 
   const center = SIZE / 2;
   const radius = SIZE / 2 - 2;
@@ -106,8 +120,8 @@ export function PitchRoll() {
         })}
       </svg>
       <div className={styles.readout}>
-        <span>P {beta !== null ? Math.round(beta) : '—'}°</span>
-        <span>R {gamma !== null ? Math.round(gamma) : '—'}°</span>
+        <span>P {readout.beta !== null ? Math.round(readout.beta) : '—'}°</span>
+        <span>R {readout.gamma !== null ? Math.round(readout.gamma) : '—'}°</span>
       </div>
     </div>
   );

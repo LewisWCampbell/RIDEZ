@@ -9,8 +9,7 @@ import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
 import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
 import { DriverRating } from '@/components/Gauges/DriverRating';
 import { PitchRoll } from '@/components/Gauges/PitchRoll';
-import { AccelSparkline } from '@/components/Gauges/AccelSparkline';
-import { TripRecordsModal } from '@/components/TripRecordsModal';
+import { TripRecordsPanel } from '@/components/TripRecordsPanel';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
@@ -55,8 +54,6 @@ export function BasicHud({
     sample?.gx !== null && sample?.gx !== undefined ? (sample?.ts ?? 0) : 0;
   const gpsActive = now - sampleTs < 5000;
   const motionActive = now - motionTs < 5000;
-
-  const [recordsOpen, setRecordsOpen] = useState(false);
 
   return (
     <div className={styles.root}>
@@ -129,13 +126,13 @@ export function BasicHud({
         </div>
       </div>
 
-      {/* Bottom-right: pitch/roll + acceleration sparkline */}
+      {/* Bottom-right: pitch/roll + records panel */}
       <div className={`${styles.corner} ${styles.bottomRight}`}>
         <PitchRoll />
-        <AccelSparkline />
+        <TripRecordsPanel />
       </div>
 
-      {/* Bottom-center: action chips (camera alert, records button, hazard) */}
+      {/* Bottom-center: camera alert + hazard placeholder */}
       <div className={styles.actionBar}>
         {cameraDistanceMeters !== null && (
           <CameraAlert
@@ -144,13 +141,6 @@ export function BasicHud({
             type={cameraType}
           />
         )}
-        <button
-          className={styles.recordsBtn}
-          onClick={() => setRecordsOpen(true)}
-          aria-label="Open trip records"
-        >
-          📊 RECORDS
-        </button>
         <button
           className={styles.hazardBtn}
           disabled
@@ -161,8 +151,6 @@ export function BasicHud({
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
-
-      <TripRecordsModal open={recordsOpen} onClose={() => setRecordsOpen(false)} />
     </div>
   );
 }

@@ -36,7 +36,7 @@ test('Basic mode: enter HUD, inject telemetry, see gauges respond', async ({ pag
   await expect(page.getByText('HEADING')).toBeVisible();
   await expect(page.getByText('G-FORCE')).toBeVisible();
   await expect(page.getByText('HORIZON')).toBeVisible();
-  await expect(page.getByText('ACCEL')).toBeVisible();
-  // Records button in the bottom action bar.
-  await expect(page.getByRole('button', { name: /open trip records/i })).toBeVisible();
+  // Records panel is now a small in-corner tile, not a modal.
+  await expect(page.getByText('RECORDS')).toBeVisible();
+  await expect(page.getByText('MAX G')).toBeVisible();
 });

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import styles from './index.module.css';
 import { useMotion } from '@/stores/motionStore';
 
@@ -23,6 +23,11 @@ function trailReducer(state: TrailPoint[], action: { type: 'push'; point: TrailP
   return filtered;
 }
 
+// X/Y readout updates every READOUT_INTERVAL_MS. Slow enough to read,
+// fast enough to feel live. The pad / dot / trail still update at the
+// device's native rate (~30Hz on iOS).
+const READOUT_INTERVAL_MS = 250;
+
 export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
   // Subscribe to the high-frequency motion store directly (not the 1Hz
   // telemetry sample). On iOS this updates at ~30Hz, so the dot tracks
@@ -30,6 +35,18 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
   const sample = useMotion((s) => s.sample);
   const gx = sample?.gx ?? null;
   const gy = sample?.gy ?? null;
+
+  // Throttled values used only for the X/Y text readout, so the digits
+  // don't flicker 30 times a second.
+  const [readout, setReadout] = useState<{ gx: number | null; gy: number | null }>({ gx: null, gy: null });
+  useEffect(() => {
+    const id = setInterval(() => {
+      const latest = useMotion.getState().sample;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setReadout({ gx: latest?.gx ?? null, gy: latest?.gy ?? null });
+    }, READOUT_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, []);
 
   const [trail, dispatch] = useReducer(trailReducer, []);
 
@@ -83,8 +100,8 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
         )}
       </svg>
       <div className={styles.readout}>
-        <span className={styles.coord}>X {gx !== null ? gx.toFixed(2) : '—'}</span>
-        <span className={styles.coord}>Y {gy !== null ? gy.toFixed(2) : '—'}</span>
+        <span className={styles.coord}>X {readout.gx !== null ? readout.gx.toFixed(2) : '—'}</span>
+        <span className={styles.coord}>Y {readout.gy !== null ? readout.gy.toFixed(2) : '—'}</span>
       </div>
       {!motionActive && <span className={styles.hint}>motion off</span>}
     </div>

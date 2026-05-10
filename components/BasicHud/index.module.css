@@ -225,7 +225,6 @@
   pointer-events: auto;
 }
 
-.recordsBtn,
 .hazardBtn {
   display: inline-flex;
   align-items: center;
@@ -234,7 +233,7 @@
   background: color-mix(in oklab, #000 60%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid var(--border);
+  border: 1px dashed var(--border);
   border-radius: 999px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   font-family: var(--font-mono);
@@ -242,23 +241,8 @@
   font-weight: 800;
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
-  color: var(--fg-2);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.recordsBtn {
-  border-color: color-mix(in oklab, var(--neon-cyan) 50%, transparent);
-  color: var(--neon-cyan);
-}
-.recordsBtn:hover {
-  box-shadow:
-    0 0 12px color-mix(in oklab, var(--neon-cyan) 60%, transparent),
-    0 4px 12px rgba(0, 0, 0, 0.5);
-}
-.hazardBtn {
-  cursor: not-allowed;
   color: var(--fg-3);
-  border-style: dashed;
+  cursor: not-allowed;
 }
 .hazardSoon {
   color: var(--fg-3);
