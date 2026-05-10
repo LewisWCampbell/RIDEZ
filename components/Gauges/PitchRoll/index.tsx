@@ -327,7 +327,7 @@ export function PitchRoll() {
                   x2={isMajor ? 12 : 8}
                   y1={y}
                   y2={y}
-                  stroke="var(--neon-cyan)"
+                  stroke="var(--warn)"
                   strokeWidth={isMajor ? 1 : 0.6}
                   opacity={isMajor ? 0.85 : 0.4}
                 />
@@ -336,7 +336,7 @@ export function PitchRoll() {
                     x={TAPE_W - 2}
                     y={y + 2}
                     fontSize="5.5"
-                    fill="var(--neon-cyan)"
+                    fill="var(--warn)"
                     textAnchor="end"
                     fontFamily="var(--font-mono)"
                     fontWeight={800}

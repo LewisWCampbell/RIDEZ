@@ -10,10 +10,10 @@
   background: color-mix(in oklab, #000 60%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  border: 1px solid color-mix(in oklab, var(--neon-green) 50%, transparent);
   border-radius: 8px;
   box-shadow:
-    0 0 10px color-mix(in oklab, var(--neon-cyan) 22%, transparent),
+    0 0 10px color-mix(in oklab, var(--neon-green) 22%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
 
   font-family: var(--font-mono);
@@ -21,15 +21,15 @@
   font-weight: 800;
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
-  color: var(--neon-cyan);
+  color: var(--neon-green);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--neon-cyan);
+  border-color: var(--neon-green);
   box-shadow:
-    0 0 16px color-mix(in oklab, var(--neon-cyan) 60%, transparent),
+    0 0 16px color-mix(in oklab, var(--neon-green) 60%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
@@ -57,7 +57,7 @@
 }
 [data-bar-mode='solid'] .btn:hover:not(:disabled),
 [data-bar-mode='solid'] .btn[data-state='scanning'] {
-  background: color-mix(in oklab, var(--neon-cyan) 8%, transparent);
+  background: color-mix(in oklab, var(--neon-green) 8%, transparent);
   border: none;
   box-shadow: none;
 }

@@ -11,6 +11,9 @@
   /* Bright neon red for the dominant rating digit — punchier than the
    * brand `--accent` (#e10600) so it pops against the map background. */
   --neon-red: #ff1a35;
+  /* Neon green for the SCAN-AREA radar — punchier than the muted
+   * `--good` (#22c55e) and reads as classic radar / sweep-tone. */
+  --neon-green: #00ff88;
 
   /* Sizing */
   --tripmeter-h: 44px;
