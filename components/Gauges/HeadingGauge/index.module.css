@@ -15,9 +15,9 @@
 }
 
 /* When this gauge sits inside a "solid bar" container (the bottom bar),
- * drop the per-tile frame so only the bar's outer shell shows, and
- * compact the contents so they fit the narrow partition without
- * leaking into the neighboring section. */
+ * drop the per-tile frame so only the bar's outer shell shows, compact
+ * the contents to fit the narrow partition, and center everything
+ * horizontally inside the section. */
 [data-bar-mode='solid'] .card {
   background: transparent;
   border: none;
@@ -28,6 +28,10 @@
   padding: 4px 4px;
   width: 100%;
   min-width: 0;
+  justify-content: center;
+}
+[data-bar-mode='solid'] .inner {
+  align-items: center;
 }
 [data-bar-mode='solid'] .compass {
   width: 30px !important;

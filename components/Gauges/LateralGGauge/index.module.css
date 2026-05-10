@@ -17,7 +17,8 @@
 }
 
 /* Solid-bar mode — frame goes away; the bar provides the outer shell.
- * Compact paddings + smaller G-pad so the readout fits the partition. */
+ * Compact paddings + smaller G-pad so the readout fits the partition,
+ * and contents centered horizontally inside the section. */
 [data-bar-mode='solid'] .wrap {
   background: transparent;
   border: none;
@@ -28,6 +29,8 @@
   padding: 4px 4px;
   width: 100%;
   min-width: 0;
+  align-items: center;
+  justify-content: center;
 }
 [data-bar-mode='solid'] .pad {
   width: 44px !important;
