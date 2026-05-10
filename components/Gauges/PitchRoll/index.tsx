@@ -1,10 +1,17 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { useOrientation } from '@/stores/orientationStore';
 
 const SIZE = 56;
 const READOUT_INTERVAL_MS = 250;
+
+// Auto-calibration: when the phone has been still for this long with low
+// variance in beta/gamma, treat that as the user's natural mounted/holding
+// pose (windshield mount, hand, dash cradle, whatever) and use it as zero.
+const CALIB_WINDOW_MS = 2000;
+const CALIB_VARIANCE_MAX = 1.5; // degrees² — std dev under ~1.2° = "still"
+const CALIB_MIN_SAMPLES = 20;
 
 /**
  * DeviceOrientationEvent's beta/gamma are reported relative to the device's
@@ -63,7 +70,13 @@ export function PitchRoll() {
     typeof window === 'undefined' ? 0 : getOrientationAngle(),
   );
   useEffect(() => {
-    const handler = () => setOrientationAngle(getOrientationAngle());
+    const handler = () => {
+      setOrientationAngle(getOrientationAngle());
+      // Rotating the device invalidates any zero we captured at the
+      // previous angle — let auto-calibration re-fire.
+      setCalibration(null);
+      stillSamplesRef.current = [];
+    };
     window.addEventListener('orientationchange', handler);
     const screenOrientation = window.screen?.orientation;
     screenOrientation?.addEventListener?.('change', handler);
@@ -73,9 +86,41 @@ export function PitchRoll() {
     };
   }, []);
 
+  // Calibration: zero offset captured when phone has been still for
+  // CALIB_WINDOW_MS. Reapplied on every render so subsequent tilt is
+  // measured relative to the mount/hold pose, not flat-on-a-table.
+  const [calibration, setCalibration] = useState<{ pitch: number; roll: number } | null>(null);
+  const stillSamplesRef = useRef<{ pitch: number; roll: number; ts: number }[]>([]);
+
   const live = remapForOrientation(sample?.beta ?? null, sample?.gamma ?? null, orientationAngle);
-  const beta = live.pitch;
-  const gamma = live.roll;
+
+  useEffect(() => {
+    if (!sample || live.pitch === null || live.roll === null) return;
+    if (calibration) return; // already calibrated; tap to clear
+    const buf = stillSamplesRef.current;
+    buf.push({ pitch: live.pitch, roll: live.roll, ts: sample.ts });
+    const cutoff = sample.ts - CALIB_WINDOW_MS;
+    while (buf.length > 0 && buf[0]!.ts < cutoff) buf.shift();
+    if (buf.length < CALIB_MIN_SAMPLES) return;
+    // Variance over the rolling window
+    const meanP = buf.reduce((a, b) => a + b.pitch, 0) / buf.length;
+    const meanR = buf.reduce((a, b) => a + b.roll, 0) / buf.length;
+    const varP = buf.reduce((a, b) => a + (b.pitch - meanP) ** 2, 0) / buf.length;
+    const varR = buf.reduce((a, b) => a + (b.roll - meanR) ** 2, 0) / buf.length;
+    if (varP < CALIB_VARIANCE_MAX && varR < CALIB_VARIANCE_MAX) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCalibration({ pitch: meanP, roll: meanR });
+    }
+  }, [sample, calibration, live.pitch, live.roll]);
+
+  // Apply the calibration offset so beta=0, gamma=0 means "as mounted".
+  const beta = live.pitch === null ? null : (calibration ? live.pitch - calibration.pitch : live.pitch);
+  const gamma = live.roll === null ? null : (calibration ? live.roll - calibration.roll : live.roll);
+
+  function handleRecalibrate() {
+    setCalibration(null);
+    stillSamplesRef.current = [];
+  }
 
   // Throttled values used only for the P/R text readout — the dial itself
   // continues to update at the device's native rate.
@@ -88,11 +133,25 @@ export function PitchRoll() {
         latest?.gamma ?? null,
         getOrientationAngle(),
       );
+      // Apply calibration to the throttled readout too so the digits match
+      // whatever the dial is showing.
+      const calibratedP =
+        remapped.pitch === null
+          ? null
+          : calibration
+            ? remapped.pitch - calibration.pitch
+            : remapped.pitch;
+      const calibratedR =
+        remapped.roll === null
+          ? null
+          : calibration
+            ? remapped.roll - calibration.roll
+            : remapped.roll;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setReadout({ beta: remapped.pitch, gamma: remapped.roll });
+      setReadout({ beta: calibratedP, gamma: calibratedR });
     }, READOUT_INTERVAL_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [calibration]);
 
   const center = SIZE / 2;
   const radius = SIZE / 2 - 2;
@@ -105,8 +164,24 @@ export function PitchRoll() {
   const rollDeg = gamma ?? 0;
 
   return (
-    <div className={styles.tile}>
-      <span className={styles.label}>HORIZON</span>
+    <div
+      className={styles.tile}
+      onClick={handleRecalibrate}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') handleRecalibrate();
+      }}
+      aria-label={
+        calibration
+          ? 'Horizon calibrated. Tap to recalibrate at current orientation.'
+          : 'Horizon: hold the phone still for 2 seconds to auto-calibrate.'
+      }
+      data-calibrated={calibration ? 'true' : 'false'}
+    >
+      <span className={styles.label}>
+        HORIZON {calibration ? <span className={styles.calBadge}>★</span> : <span className={styles.calBadge} data-pending="true">…</span>}
+      </span>
       <div className={styles.body}>
       <svg
         className={styles.dial}

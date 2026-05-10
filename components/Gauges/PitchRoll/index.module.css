@@ -14,6 +14,48 @@
   box-shadow:
     0 0 10px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.tile:hover,
+.tile:focus-visible {
+  border-color: color-mix(in oklab, var(--neon-cyan) 60%, transparent);
+  outline: none;
+}
+.tile[data-calibrated='false'] {
+  /* Soft pulse while auto-calibration is searching for stillness */
+  animation: calPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes calPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 10px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+      0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 16px color-mix(in oklab, var(--neon-cyan) 45%, transparent),
+      0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.calBadge {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 8px;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 4px color-mix(in oklab, var(--neon-cyan) 60%, transparent);
+}
+.calBadge[data-pending='true'] {
+  color: var(--fg-3);
+  text-shadow: none;
+  animation: calBadgeBlink 0.8s steps(2, end) infinite;
+}
+
+@keyframes calBadgeBlink {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0.3; }
 }
 
 .label {
