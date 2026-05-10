@@ -7,16 +7,21 @@ const SIZE = 56;
 const READOUT_INTERVAL_MS = 250;
 
 // Pitch tape geometry — vertical strip beside the horizon dial that shows
-// the user's pitch as a moving scale. Visible window covers ±60° at
-// neutral so the user can read +30, +40, +60 (etc.) without having to
-// tilt that far first. Tape data still runs ±60°.
+// the user's pitch as a moving scale. Visible window at neutral covers
+// ±60°; tape data extends to ±90° so the strip never goes blank when the
+// user tilts past the visible window (otherwise the top/bottom of the
+// tape would scroll past the highest tick and just show empty bg).
 const TAPE_W = 24;
 const TAPE_H = 56;
 const TAPE_VISIBLE_DEG = 60;
 const TAPE_PIX_PER_DEG = TAPE_H / 2 / TAPE_VISIBLE_DEG;
-const TAPE_TICK_DEGS = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60];
-// Number labels render every 20°: ±20, ±40, ±60. Minor ticks every 10°
-// stay unlabeled so the tape doesn't get crowded.
+const TAPE_TICK_DEGS = [
+  -90, -80, -70, -60, -50, -40, -30, -20, -10,
+  0,
+  10, 20, 30, 40, 50, 60, 70, 80, 90,
+];
+// Number labels render every 20°: ±20, ±40, ±60, ±80. Minor ticks every
+// 10° stay unlabeled so the tape doesn't get crowded.
 const TAPE_LABEL_STEP = 20;
 
 // Auto-calibration: when the phone has been still for this long with low
@@ -293,10 +298,21 @@ export function PitchRoll() {
 
         {/* Tape group — translated vertically by current pitch.
             Positive beta (nose up) shifts the tape DOWN so the +N° label
-            slides toward the fixed center indicator. */}
+            slides toward the fixed center indicator.
+            Translate is clamped at ±90° worth of pixels so the tape can
+            never scroll past the highest/lowest tick — that's what causes
+            the empty "blackout" zones at extreme pitch. Beyond ±90° the
+            indicator pins to ±90° and the user knows they're at the max. */}
         <g
           clipPath="url(#pitchtape-clip)"
-          transform={`translate(0 ${beta === null ? 0 : Math.max(-TAPE_H, Math.min(TAPE_H, beta * TAPE_PIX_PER_DEG))})`}
+          transform={`translate(0 ${
+            beta === null
+              ? 0
+              : Math.max(
+                  -90 * TAPE_PIX_PER_DEG,
+                  Math.min(90 * TAPE_PIX_PER_DEG, beta * TAPE_PIX_PER_DEG),
+                )
+          })`}
           style={beta === null ? { opacity: 0.3 } : undefined}
         >
           {TAPE_TICK_DEGS.map((deg) => {

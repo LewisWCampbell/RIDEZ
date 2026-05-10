@@ -142,8 +142,34 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     let lastRatingPublishTs = 0;
     const RATING_PUBLISH_MS = 3000;
 
+    // Idle gate — below this GPS speed we treat the user as parked/stopped
+    // and freeze the rating + trip records. Otherwise idle vibration in
+    // a parked car (engine, dash mount, hand-held wobble) registers as
+    // "hits" and decays the score toward 0 while sitting at a light.
+    // 2 m/s ≈ 7.2 km/h ≈ 4.5 mph — slower than crawling traffic.
+    const MIN_DRIVE_SPEED_MPS = 2;
+
     const off = sensorsRef.current.motion.subscribe((m) => {
+      // Always update the live G pad — gauges should respond even when
+      // parked so the user can see their phone is alive.
       useMotion.getState().setSample(m);
+
+      const tel = useTelemetry.getState().sample;
+      // GPS may not have a fix yet (speedMps null) — in that case we
+      // assume the user is driving rather than punish them. Once GPS
+      // delivers a real speed below the threshold we freeze.
+      const movingFastEnough =
+        tel?.speedMps == null || tel.speedMps >= MIN_DRIVE_SPEED_MPS;
+
+      const nowMs = Date.now();
+
+      if (!movingFastEnough) {
+        // Frozen: don't advance the EMA, don't accumulate records,
+        // and slide lastTs forward so we don't accumulate a giant delta
+        // the moment we resume motion.
+        lastTs = nowMs;
+        return;
+      }
 
       // Driver score: derive a 0-100 "rating" from current G activity,
       // multiplied up if we're on a scored road from the road-intel layer.
@@ -170,7 +196,6 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
       // Throttle the visible rating to once every RATING_PUBLISH_MS.
       // The first sample fires immediately because lastRatingPublishTs = 0.
-      const nowMs = Date.now();
       const shouldPublish = nowMs - lastRatingPublishTs >= RATING_PUBLISH_MS;
 
       const score = Math.round(emaScore);

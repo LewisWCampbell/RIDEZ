@@ -49,22 +49,40 @@ export function RatingRecordsTile() {
       role="status"
       aria-label="Driver rating and trip records"
     >
-      {/* Records — 2x2 grid on the left, no sub-header */}
+      {/* Records — 2x2 grid on the left, no sub-header.
+       * Each cell has a `title` so tap-and-hold (or hover on desktop)
+       * shows what the tiny label is actually counting. */}
       <div className={styles.grid}>
-        <div className={styles.cell} data-color="g">
+        <div
+          className={styles.cell}
+          data-color="g"
+          title="Max G — highest single-instant lateral G this trip"
+        >
           <span className={styles.k}>MAX G</span>
           <span className={styles.v}>{maxG.toFixed(2)}</span>
         </div>
-        <div className={styles.cell} data-color="g">
-          <span className={styles.k}>TOP</span>
+        <div
+          className={styles.cell}
+          data-color="g"
+          title="Top G — best sustained (~1s) cornering G this trip"
+        >
+          <span className={styles.k}>TOP G</span>
           <span className={styles.v}>{topCornerG.toFixed(2)}</span>
         </div>
-        <div className={styles.cell} data-color="pink">
+        <div
+          className={styles.cell}
+          data-color="pink"
+          title="G hits — number of moments lateral G crossed 0.5G (hard corners + hard brakes)"
+        >
           <span className={styles.k}>HITS</span>
           <span className={styles.v}>{gEvents}</span>
         </div>
-        <div className={styles.cell} data-color="pink">
-          <span className={styles.k}>ROADS</span>
+        <div
+          className={styles.cell}
+          data-color="pink"
+          title="On-road time — total seconds spent driving on scored mapped roads"
+        >
+          <span className={styles.k}>ON RD</span>
           <span className={styles.v}>{formatSecondsCompact(secondsOnScoredRoads)}</span>
         </div>
       </div>
