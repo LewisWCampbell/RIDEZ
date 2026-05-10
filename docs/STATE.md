@@ -191,8 +191,11 @@ a070667 feat(hud): throttle readouts, accel into top bar, records as corner pane
 - Conventional commits (`feat:`, `fix:`, `ui:`, `style:`, `test:`).
 - **No `Co-Authored-By: Claude` trailer in commits** — user explicitly
   requested commits show no Claude footprint.
-- `npm run typecheck && npm test && rm -rf .next && npm run test:e2e`
-  before any commit that touches the HUD layout.
+- `npm run typecheck && npm test && rm -rf .next && npm run test:e2e && npm run build`
+  before any commit that touches the HUD layout or adds a new route.
+  **`npm run build` is required** — Vercel runs `next build` and it
+  catches Next.js 16 errors (e.g. missing `<Suspense>` around
+  `useSearchParams`, prerender bailouts) that the other checks miss.
 - Hex colors live only in `app/globals.css` and the partner-repo theming;
   components reference design tokens.
 
