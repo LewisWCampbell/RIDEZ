@@ -6,19 +6,21 @@
 }
 
 .label {
-  font-family: var(--font-sans);
-  font-size: 9px;
+  font-family: var(--font-mono);
+  font-size: 8px;
   letter-spacing: var(--tracking-wider);
-  color: var(--fg-3);
-  font-weight: 700;
+  color: var(--accent);
+  font-weight: 800;
   text-transform: uppercase;
   align-self: flex-start;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
 }
 
 .pad {
   width: 100%;
-  max-width: 140px;
+  max-width: 110px;
   height: auto;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 25%, transparent));
 }
 
 .currentDot {
@@ -27,10 +29,10 @@
 
 .readout {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   font-family: var(--font-mono);
   font-weight: 900;
-  font-size: 13px;
+  font-size: 11px;
   color: var(--fg);
 }
 

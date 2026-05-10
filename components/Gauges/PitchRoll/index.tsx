@@ -2,7 +2,7 @@
 import styles from './index.module.css';
 import { useOrientation } from '@/stores/orientationStore';
 
-const SIZE = 90;
+const SIZE = 72;
 
 /**
  * Artificial-horizon style pitch/roll indicator using DeviceOrientation

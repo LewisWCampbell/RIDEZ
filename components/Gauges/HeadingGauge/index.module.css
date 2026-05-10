@@ -23,11 +23,13 @@
 
 .label {
   font-size: 8px;
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   letter-spacing: var(--tracking-wider);
-  color: var(--fg-3);
+  color: var(--neon-cyan);
+  font-weight: 800;
   text-transform: uppercase;
   line-height: 1;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
 }
 
 .body {
@@ -42,6 +44,7 @@
 
 .compass {
   display: block;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-cyan) 30%, transparent));
 }
 
 .readout {
@@ -53,16 +56,17 @@
 
 .cardinal {
   font-family: var(--font-mono);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 900;
   line-height: 1;
-  color: var(--fg);
+  color: var(--neon-cyan);
   letter-spacing: -0.04em;
+  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
 }
 
 .degrees {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 900;
   color: var(--fg-2);
   letter-spacing: -0.02em;

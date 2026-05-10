@@ -14,8 +14,8 @@ import { useTelemetry } from '@/stores/telemetryStore';
  * right shows the current value as a wide indicator.
  */
 
-const WIDTH = 140;
-const HEIGHT = 44;
+const WIDTH = 132;
+const HEIGHT = 36;
 const WINDOW_MS = 10_000;
 // Vertical scaling: ±3 m/s² = full bar height. About 0.3G of accel/brake.
 const MAX_ACCEL = 3;
@@ -67,6 +67,11 @@ export function AccelSparkline() {
   const tier =
     lastA === null ? 'idle' : lastA > 0.5 ? 'accel' : lastA < -0.5 ? 'brake' : 'idle';
 
+  // Line + dot color follow the tier so the sparkline reads as a "live wire"
+  // that flips between cyan (accel) and red (brake).
+  const lineColor =
+    tier === 'accel' ? 'var(--neon-cyan)' : tier === 'brake' ? 'var(--accent)' : 'var(--fg-2)';
+
   return (
     <div className={styles.tile} data-tier={tier}>
       <span className={styles.label}>ACCEL</span>
@@ -77,22 +82,37 @@ export function AccelSparkline() {
         aria-hidden="true"
       >
         {/* Zero line */}
-        <line x1="0" y1={cy} x2={WIDTH} y2={cy} stroke="rgba(255,255,255,0.18)" strokeWidth="1" strokeDasharray="2 3" />
+        <line x1="0" y1={cy} x2={WIDTH} y2={cy} stroke="rgba(255,255,255,0.14)" strokeWidth="1" strokeDasharray="2 3" />
         {/* Sparkline */}
         {points.length > 1 && (
           <path
             d={path}
             fill="none"
-            stroke="var(--accent)"
-            strokeWidth="1.5"
+            stroke={lineColor}
+            strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
-            opacity="0.85"
+            style={{
+              filter:
+                tier === 'idle'
+                  ? undefined
+                  : `drop-shadow(0 0 4px ${lineColor})`,
+            }}
           />
         )}
         {/* Current dot */}
         {last && (
-          <circle cx={toX(last.ts)} cy={toY(last.aMs2)} r="2.5" fill="var(--accent)" />
+          <circle
+            cx={toX(last.ts)}
+            cy={toY(last.aMs2)}
+            r="3"
+            fill={lineColor}
+            style={
+              tier === 'idle'
+                ? undefined
+                : { filter: `drop-shadow(0 0 4px ${lineColor})` }
+            }
+          />
         )}
       </svg>
       <div className={styles.readout}>
