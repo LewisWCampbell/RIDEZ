@@ -1,0 +1,190 @@
+/* Circular rev-counter gauge.
+ *
+ * The fill arc transitions both `stroke` (color, on tier change) and
+ * `stroke-dasharray` (fill amount, on score change) so the gauge
+ * smoothly "morphs" rather than snapping.
+ */
+
+.gauge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* Outer halo — color follows the active tier so the whole gauge
+   * "lights up" when tier escalates. */
+  filter: drop-shadow(0 0 6px var(--tier-glow));
+  transition: filter 0.4s ease;
+}
+
+/* Per-tier color tokens (cascaded down via custom property so we can
+ * apply them once per tier and reuse on stroke/fill/shadow) */
+.gauge[data-tier='parked']   { --tier-color: var(--fg-3);    --tier-glow: rgba(136, 136, 136, 0.25); }
+.gauge[data-tier='cruising'] { --tier-color: var(--fg-2);    --tier-glow: rgba(170, 170, 170, 0.30); }
+.gauge[data-tier='driving']  { --tier-color: var(--neon-cyan); --tier-glow: rgba(0, 240, 255, 0.45); }
+.gauge[data-tier='in_zone']  { --tier-color: var(--neon-pink); --tier-glow: rgba(255, 0, 128, 0.55); }
+.gauge[data-tier='sending']  { --tier-color: var(--neon-red);  --tier-glow: rgba(255, 26, 53, 0.70); }
+
+/* ── Arc tracks ─────────────────────────────────────────────────────── */
+
+.bgArc {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+
+/* The fill arc — color smoothly morphs as tier changes; dasharray
+ * smoothly fills as score climbs. */
+.fillArc {
+  fill: none;
+  stroke: var(--tier-color);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  transition:
+    stroke 0.5s ease,
+    stroke-dasharray 0.6s cubic-bezier(0.2, 0.7, 0.3, 1),
+    stroke-width 0.3s ease;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--tier-color) 70%, transparent));
+}
+
+/* Permanent redline-zone hint — visible even when not active so the
+ * user can see "this is where things get sketchy." */
+.redlineHint {
+  fill: none;
+  stroke: color-mix(in oklab, var(--neon-red) 25%, transparent);
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+
+/* Tier boundary tick marks at score 30 / 65 / 85 */
+.tick {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.7;
+}
+
+/* ── Center text ────────────────────────────────────────────────────── */
+
+.scoredBadge {
+  font-family: var(--font-mono);
+  font-size: 5.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  fill: var(--fg-3);
+}
+.scoredBadge[data-on='true'] {
+  fill: var(--neon-pink);
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--neon-pink) 60%, transparent));
+}
+
+.score {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  fill: var(--neon-red);
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-red) 70%, transparent));
+}
+.gauge[data-tier='parked'] .score {
+  opacity: 0.55;
+  filter: drop-shadow(0 0 2px color-mix(in oklab, var(--neon-red) 30%, transparent));
+}
+
+.tierLabel {
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  fill: var(--tier-color);
+  transition: fill 0.4s ease;
+}
+
+/* ── Per-tier active animations ─────────────────────────────────────── */
+/*
+ * Each tier modulates the fill arc's stroke-width or stroke color so
+ * the gauge "lives" without us touching the dasharray (which is
+ * already smoothly transitioning on score changes).
+ */
+
+.gauge[data-tier='cruising'] .fillArc {
+  animation: cruiseGlow 2.4s ease-in-out infinite;
+}
+@keyframes cruiseGlow {
+  0%, 100% { stroke-width: 6.5; }
+  50%      { stroke-width: 7.2; }
+}
+
+.gauge[data-tier='driving'] .fillArc {
+  animation: drivePulse 1.4s ease-in-out infinite;
+}
+@keyframes drivePulse {
+  0%, 100% {
+    stroke-width: 6.5;
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-cyan) 70%, transparent));
+  }
+  50% {
+    stroke-width: 7.4;
+    filter: drop-shadow(0 0 9px color-mix(in oklab, var(--neon-cyan) 95%, transparent));
+  }
+}
+
+.gauge[data-tier='in_zone'] .fillArc {
+  animation: zonePulse 0.8s ease-in-out infinite;
+}
+@keyframes zonePulse {
+  0%, 100% {
+    stroke-width: 6.5;
+    filter: drop-shadow(0 0 5px color-mix(in oklab, var(--neon-pink) 75%, transparent));
+  }
+  50% {
+    stroke-width: 8;
+    filter: drop-shadow(0 0 12px color-mix(in oklab, var(--neon-pink) 100%, transparent));
+  }
+}
+
+.gauge[data-tier='sending'] .fillArc {
+  animation: sendFlash 0.4s ease-in-out infinite;
+}
+@keyframes sendFlash {
+  0%, 100% {
+    stroke: var(--neon-red);
+    stroke-width: 7;
+    filter: drop-shadow(0 0 8px color-mix(in oklab, var(--neon-red) 90%, transparent));
+  }
+  50% {
+    stroke: color-mix(in oklab, var(--neon-red) 65%, white);
+    stroke-width: 9;
+    filter:
+      drop-shadow(0 0 14px color-mix(in oklab, var(--neon-red) 100%, transparent))
+      drop-shadow(0 0 22px color-mix(in oklab, var(--neon-red) 60%, transparent));
+  }
+}
+
+/* Sending also pulses the score itself so the redline state hits hard */
+.gauge[data-tier='sending'] .score {
+  animation: scoreThrob 0.4s ease-in-out infinite;
+}
+@keyframes scoreThrob {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-red) 70%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--neon-red) 100%, transparent));
+  }
+}
+
+/* Reduced-motion users get the static lit state without animation */
+@media (prefers-reduced-motion: reduce) {
+  .fillArc,
+  .score {
+    animation: none;
+  }
+}

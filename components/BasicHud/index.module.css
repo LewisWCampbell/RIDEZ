@@ -333,11 +333,12 @@
 .bottomBar > * + * {
   border-left: 1px solid color-mix(in oklab, var(--neon-cyan) 18%, transparent);
 }
-/* Rating + records is the dominant readout — give it ~1.8× the share of
- * the other 4 sections so the score, records grid, and LED ladder all
- * fit without crowding. */
+/* Rating + records section needs more room than a single gauge —
+ * a 4-row legend plus a 76px circular rev-counter — but less than
+ * before now that the LED ladder is gone. ~1.5× share keeps things
+ * snug without crowding. */
 .bottomBar > *:last-child {
-  flex: 1.8 1 0;
+  flex: 1.5 1 0;
 }
 
 .bottomTile {

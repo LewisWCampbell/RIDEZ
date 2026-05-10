@@ -1,28 +1,23 @@
-/* Combined RATING + RECORDS tile.
+/* RATING + RECORDS tile.
  *
- * Read as ONE panel, not two:
- *   - Single border + glow around the whole tile
- *   - Continuous background gradient: black-tinted on the records side,
- *     fading into a soft red wash where the rating sits — visually
- *     anchors the score on the right while pulling the records along
- *   - No internal divider line
- *   - No sub-headers; values are self-labeling
+ * Two halves on a unified black surface:
+ *   - Left: 4-row records legend (per-stat colors)
+ *   - Right: circular rev-counter gauge (RevCounter component owns the
+ *            score number, tier color, scored-road badge, all of it)
  *
- * Sized to fit the 88px bottom bar in landscape; in portrait the bar
- * wraps and this tile flows onto its own row.
+ * No internal divider — the rev-counter's halo + the records' colored
+ * left-edges already mark the two zones distinctly.
  */
 
 .tile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px 8px 12px;
+  gap: 8px;
+  padding: 4px 8px;
   height: 100%;
-  min-width: 252px;
+  min-width: 200px;
   flex-shrink: 1;
 
-  /* Plain black — the rating's own glow + the records' per-stat colors
-   * are doing the visual work. No gradient wash. */
   background: color-mix(in oklab, #000 78%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
@@ -38,8 +33,7 @@
   transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-/* Top-edge scan line — cyan→pink gradient threads across the WHOLE tile,
- * reinforcing that records and rating are inside the same frame. */
+/* Top-edge scan line — cyan→pink→red gradient threads across the tile */
 .tile::before {
   content: '';
   position: absolute;
@@ -52,60 +46,14 @@
     transparent,
     color-mix(in oklab, var(--neon-cyan) 60%, transparent),
     color-mix(in oklab, var(--neon-pink) 50%, transparent),
-    color-mix(in oklab, var(--accent) 60%, transparent),
+    color-mix(in oklab, var(--neon-red) 60%, transparent),
     transparent
   );
   opacity: 0.8;
 }
 
-/* Bottom-edge accent line for symmetry — same gradient, dimmer */
-.tile::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklab, var(--accent) 40%, transparent),
-    transparent
-  );
-  opacity: 0.5;
-}
-
-/* Solid-bar mode — strip the per-tile shell so the rating section
- * merges into the unified bar. The internal red gradient stays
- * (it's what makes the rating zone visually "redder" than records),
- * but the outer border + box-shadow are gone since the bar handles
- * those. The 252px min-width is dropped so the bar's flex distribution
- * controls width (otherwise the tile dictates the bar's total min size
- * and pushes the leftmost gauges off-screen). */
-[data-bar-mode='solid'] .tile {
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  min-width: 0 !important;
-  width: 100%;
-  padding: 6px 8px;
-  gap: 8px;
-}
-[data-bar-mode='solid'] .tile::before,
-[data-bar-mode='solid'] .tile::after {
-  display: none;
-}
-/* Score is the focal element but at this width the 44px digit is too
- * big — drop to 36 so it fits next to the records grid + LED ladder. */
-[data-bar-mode='solid'] .score {
-  font-size: 36px;
-}
-[data-bar-mode='solid'] .v {
-  font-size: 12px;
-}
-
-/* Tier-driven edge intensity — the score itself is always red, the tier
- * just punches up the surrounding glow. */
+/* Tier-driven outer edge intensity. The rev-counter inside has its
+ * own per-tier glow; the tile border just amplifies it. */
 .tile[data-tier='parked'] {
   border-color: color-mix(in oklab, var(--fg-3) 50%, transparent);
   box-shadow:
@@ -114,41 +62,27 @@
 }
 .tile[data-tier='cruising'] {
   border-color: color-mix(in oklab, var(--accent) 35%, transparent);
-  box-shadow:
-    0 0 8px color-mix(in oklab, var(--accent) 18%, transparent),
-    0 4px 14px rgba(0, 0, 0, 0.5);
 }
 .tile[data-tier='driving'] {
-  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+  border-color: color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  box-shadow:
+    0 0 12px color-mix(in oklab, var(--neon-cyan) 30%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
 }
 .tile[data-tier='in_zone'] {
-  border-color: color-mix(in oklab, var(--accent) 75%, transparent);
+  border-color: color-mix(in oklab, var(--neon-pink) 75%, transparent);
   box-shadow:
-    0 0 16px color-mix(in oklab, var(--accent) 50%, transparent),
+    0 0 16px color-mix(in oklab, var(--neon-pink) 50%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 .tile[data-tier='sending'] {
-  border-color: var(--accent);
+  border-color: var(--neon-red);
   box-shadow:
-    0 0 20px color-mix(in oklab, var(--accent) 75%, transparent),
+    0 0 22px color-mix(in oklab, var(--neon-red) 80%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
 /* ── Records — vertical stack of 4 stats ───────────────────────────── */
-/*
- * Each stat sits on its own row with a colored left edge, label on the
- * left, value on the right. The 4 hues are deliberately distinct so the
- * stat identity reads at a glance:
- *
- *   MAX G  → red   (intensity / peak)
- *   TOP G  → amber (sustained / achievement)
- *   HITS   → pink  (event count)
- *   ON RD  → cyan  (location / path)
- *
- * `currentColor` on the cell cascades to the value's text + glow + the
- * left-edge hairline; the label is desaturated against fg-2 so the
- * value pops as the focal element.
- */
 
 .grid {
   display: flex;
@@ -164,12 +98,11 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  padding: 1px 6px 1px 6px;
+  padding: 1px 6px;
   border-left: 2px solid color-mix(in oklab, currentColor 70%, transparent);
   font-family: var(--font-mono);
 }
 
-/* Per-stat color — cascades to value + left-edge */
 .cell[data-color='red']    { color: var(--neon-red); }
 .cell[data-color='amber']  { color: var(--warn); }
 .cell[data-color='pink']   { color: var(--neon-pink); }
@@ -194,102 +127,27 @@
   text-shadow: 0 0 6px color-mix(in oklab, currentColor 55%, transparent);
 }
 
-/* ── Rating (right, dominant) ──────────────────────────────────────── */
+/* ── Solid-bar mode — frame goes away, the bar's outer shell takes over ── */
 
-.rating {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  flex-shrink: 0;
-  min-width: 78px;
+[data-bar-mode='solid'] .tile {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  min-width: 0 !important;
+  width: 100%;
+  padding: 4px 6px;
+  gap: 6px;
 }
-
-.scoredBadge {
-  font-family: var(--font-mono);
-  font-size: 7px;
-  letter-spacing: var(--tracking-wide);
-  font-weight: 800;
-  color: var(--fg-3);
-  text-transform: uppercase;
-  line-height: 1;
-}
-.scoredBadge[data-on='true'] {
-  color: var(--neon-pink);
-  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 60%, transparent);
-}
-
-/* The hero — bright neon red, always. Uses --neon-red (a punchier
- * #ff1a35) instead of the muted brand --accent so it actually pops
- * against the map. Tier modulates intensity via animation/glow, not hue. */
-.score {
-  font-family: var(--font-mono);
-  font-size: 44px;
-  font-weight: 900;
-  letter-spacing: -0.05em;
-  line-height: 1;
-  color: var(--neon-red);
-  text-shadow:
-    0 0 12px color-mix(in oklab, var(--neon-red) 90%, transparent),
-    0 0 24px color-mix(in oklab, var(--neon-red) 55%, transparent);
-  transition: text-shadow 0.3s ease;
-}
-.tile[data-tier='in_zone'] .score {
-  text-shadow:
-    0 0 18px color-mix(in oklab, var(--neon-red) 100%, transparent),
-    0 0 32px color-mix(in oklab, var(--neon-red) 65%, transparent);
-}
-.tile[data-tier='sending'] .score {
-  animation: sendingPulse 1.4s ease-in-out infinite;
-}
-@keyframes sendingPulse {
-  0%, 100% {
-    text-shadow:
-      0 0 18px color-mix(in oklab, var(--neon-red) 95%, transparent),
-      0 0 30px color-mix(in oklab, var(--neon-red) 60%, transparent);
-  }
-  50% {
-    text-shadow:
-      0 0 28px color-mix(in oklab, var(--neon-red) 100%, transparent),
-      0 0 44px color-mix(in oklab, var(--neon-red) 80%, transparent);
-  }
-}
-
-.tierLabel {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: var(--tracking-wide);
-  font-weight: 800;
-  color: var(--fg-2);
-  text-transform: uppercase;
-  line-height: 1;
-}
-.tile[data-tier='parked']   .tierLabel {
-  color: var(--fg-3);
-  text-shadow: 0 0 4px color-mix(in oklab, var(--fg-3) 50%, transparent);
-}
-.tile[data-tier='cruising'] .tierLabel { color: var(--fg-3); }
-.tile[data-tier='driving']  .tierLabel { color: var(--neon-cyan); }
-.tile[data-tier='in_zone']  .tierLabel { color: var(--neon-pink); }
-.tile[data-tier='sending']  .tierLabel { color: var(--neon-red); }
-
-/* When parked, dim the big red number a touch so the user understands
- * the score is FROZEN and the active state is the parked indicator. */
-.tile[data-tier='parked'] .score {
-  opacity: 0.55;
-  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-red) 50%, transparent);
+[data-bar-mode='solid'] .tile::before {
+  display: none;
 }
 
 /* ── Portrait ──────────────────────────────────────────────────────── */
 
 @media (orientation: portrait) {
   .tile {
-    min-width: 220px;
-    padding: 6px 10px;
-    gap: 12px;
-  }
-  .score {
-    font-size: 40px;
+    min-width: 200px;
+    padding: 4px 8px;
+    gap: 8px;
   }
 }

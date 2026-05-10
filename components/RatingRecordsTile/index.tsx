@@ -1,7 +1,7 @@
 'use client';
 import styles from './index.module.css';
 import { useDriverScore } from '@/stores/driverScoreStore';
-import { TierIndicator } from '@/components/TierIndicator';
+import { RevCounter } from '@/components/RevCounter';
 
 function formatSecondsCompact(total: number): string {
   if (total < 60) return `${Math.floor(total)}s`;
@@ -36,14 +36,6 @@ export function RatingRecordsTile() {
   const gEvents = useDriverScore((s) => s.gEvents);
   const secondsOnScoredRoads = useDriverScore((s) => s.secondsOnScoredRoads);
 
-  const labelByTier = {
-    parked: 'PARKED',
-    cruising: 'CRUISING',
-    driving: 'DRIVING',
-    in_zone: 'IN THE ZONE',
-    sending: 'SENDING IT',
-  } as const;
-
   return (
     <div
       className={styles.tile}
@@ -55,7 +47,7 @@ export function RatingRecordsTile() {
        * the rating + records read as one legend. The 4 hues — red,
        * amber, pink, cyan — give each stat its own visual identity at
        * a glance, and the unified black tile background ties them to
-       * the bright-red rating. */}
+       * the rev-counter on the right. */}
       <div className={styles.grid}>
         <div
           className={styles.cell}
@@ -91,18 +83,9 @@ export function RatingRecordsTile() {
         </div>
       </div>
 
-      {/* Rating — big red number on the right, tier + scored badge framed
-       * around it. The 5-segment LED ladder on the far right "lights up"
-       * a different tier indicator with its own animation, like a tach
-       * redline / dashboard idiot light. */}
-      <div className={styles.rating}>
-        <span className={styles.scoredBadge} data-on={onScoredRoad}>
-          {onScoredRoad ? '★ ON ROAD' : '— FREE'}
-        </span>
-        <div className={styles.score}>{score}</div>
-        <span className={styles.tierLabel}>{labelByTier[tier]}</span>
-      </div>
-      <TierIndicator tier={tier} />
+      {/* Rev-counter score gauge — circular tach with redline at 85+,
+       * fill color morphs by tier, score in the dial center. */}
+      <RevCounter tier={tier} score={score} onScoredRoad={onScoredRoad} />
     </div>
   );
 }
