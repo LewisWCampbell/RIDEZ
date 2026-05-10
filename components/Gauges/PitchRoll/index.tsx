@@ -165,11 +165,8 @@ export function PitchRoll() {
   const center = SIZE / 2;
   const radius = SIZE / 2 - 2;
 
-  // Pitch shifts the horizon line up/down. Map ±45° → ±18px (about half
-  // the radius), clamped so extreme tilt doesn't push it off the viewport.
-  const pitchShiftPx = beta === null ? 0 : Math.max(-radius, Math.min(radius, (beta / 45) * 18));
-
-  // Roll rotates the horizon line. gamma in [-90, 90].
+  // The dial only reacts to roll now; pitch lives entirely in the
+  // separate pitch tape on the right side of the tile.
   const rollDeg = gamma ?? 0;
 
   return (
@@ -214,11 +211,12 @@ export function PitchRoll() {
           strokeWidth="1"
         />
 
-        {/* Sky / ground horizon plane — clipped to circle, rotated by roll,
-            translated by pitch */}
+        {/* Sky / ground horizon plane — clipped to circle, rotated by roll
+            only. Pitch is shown by the pitch tape, not by translating the
+            horizon line up/down. */}
         <g
           clipPath="url(#pitchroll-clip)"
-          transform={`rotate(${-rollDeg} ${center} ${center}) translate(0 ${pitchShiftPx})`}
+          transform={`rotate(${-rollDeg} ${center} ${center})`}
         >
           {/* Sky */}
           <rect
