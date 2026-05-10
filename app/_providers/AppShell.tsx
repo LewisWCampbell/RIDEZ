@@ -12,7 +12,12 @@ import { useSettings } from '@/stores/settingsStore';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useTripmeter } from '@/stores/tripmeterStore';
 import { useMotion } from '@/stores/motionStore';
+import { useOrientation } from '@/stores/orientationStore';
+import { useDriverScore } from '@/stores/driverScoreStore';
+import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { haversine } from '@/lib/geo';
+import { snapToRoad } from '@/lib/snapToRoad';
+import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import type { CameraRecord } from '@/db/schema';
 import type { TelemetrySample } from '@/services/SensorService';
 
@@ -109,6 +114,16 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         // heading unknown — clear stale alert so it doesn't linger
         setCameraDist(null);
       }
+
+      // Snap to nearest scored road (no backend round-trip — uses the
+      // routes the map already fetched).
+      const routes = useRoadIntelRoutes.getState().routes;
+      if (routes.length > 0) {
+        const snap = snapToRoad(s.lat, s.lon, routes);
+        useCurrentRoad.getState().set(snap?.road ?? null);
+      } else {
+        useCurrentRoad.getState().set(null);
+      }
     });
     return off;
   }, [setSample]);
@@ -117,8 +132,58 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
   // the lateral-G pad updates at the device's native rate (~30Hz on iOS)
   // instead of being throttled to GPS's 1Hz.
   useEffect(() => {
+    let lastTs = Date.now();
+    let emaScore = 0; // exponentially smoothed live rating
+    const ALPHA = 0.15; // EMA weight on each new sample (~7-sample half-life)
+
     const off = sensorsRef.current.motion.subscribe((m) => {
       useMotion.getState().setSample(m);
+
+      // Driver score: derive a 0-100 "rating" from current G activity,
+      // multiplied up if we're on a scored road from the road-intel layer.
+      const gx = m.gx ?? 0;
+      const gy = m.gy ?? 0;
+      const gMag = Math.hypot(gx, gy);
+      const onRoad = useCurrentRoad.getState().road;
+
+      // Base "engagement" 0-1: linear with G magnitude, capped at 1.0G.
+      const engagement = Math.max(0, Math.min(gMag / 1.0, 1));
+
+      let target: number;
+      if (onRoad) {
+        // The road's total_score caps the max rating you can earn on it.
+        // Multiply engagement by the road's quality.
+        target = engagement * onRoad.total_score;
+      } else {
+        // Off scored road: hard ceiling at 50 ("you're driving but not on
+        // a curated road, can't earn the big points").
+        target = engagement * 50;
+      }
+
+      emaScore = emaScore * (1 - ALPHA) + target * ALPHA;
+      const score = Math.round(emaScore);
+
+      let tier: 'cruising' | 'driving' | 'in_zone' | 'sending';
+      if (score >= 85) tier = 'sending';
+      else if (score >= 65) tier = 'in_zone';
+      else if (score >= 30) tier = 'driving';
+      else tier = 'cruising';
+
+      useDriverScore.getState().setLive(score, tier, !!onRoad);
+
+      // Records: max G, sustained corner, G events, time on scored roads.
+      const now = Date.now();
+      const dt = Math.min((now - lastTs) / 1000, 1); // cap delta to avoid huge jumps after sleep
+      lastTs = now;
+      useDriverScore.getState().recordSample(gMag, !!onRoad, dt);
+    });
+    return off;
+  }, []);
+
+  // Device orientation → orientationStore (artificial-horizon gauge).
+  useEffect(() => {
+    const off = sensorsRef.current.orientation.subscribe((o) => {
+      useOrientation.getState().setSample(o);
     });
     return off;
   }, []);

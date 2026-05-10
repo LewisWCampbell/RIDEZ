@@ -21,6 +21,23 @@ export type MotionSample = {
   gz: number | null;
 };
 
+/**
+ * Device orientation sample emitted on every DeviceOrientationEvent.
+ * Used by the artificial-horizon gauge.
+ *
+ * - alpha: rotation around z-axis (compass), degrees [0, 360). North = 0.
+ * - beta:  rotation around x-axis (front-back tilt), degrees [-180, 180].
+ *          0 = phone face-up flat. +90 = upright. -90 = upside down.
+ * - gamma: rotation around y-axis (left-right tilt), degrees [-90, 90].
+ *          0 = level. + = tilted right. - = tilted left.
+ */
+export type OrientationSample = {
+  ts: number;
+  alpha: number | null;
+  beta: number | null;
+  gamma: number | null;
+};
+
 export type MotionPermission = 'granted' | 'denied' | 'prompt';
 
 type DeviceMotionWithPermission = typeof DeviceMotionEvent & {
@@ -36,10 +53,16 @@ export class SensorService {
    * without waiting for the 1Hz GPS tick.
    */
   readonly motion: Observable<MotionSample> = createObservable<MotionSample>();
+  /**
+   * Device orientation stream — fires on every DeviceOrientationEvent.
+   * Pitch (beta) + roll (gamma) drive the artificial horizon gauge.
+   */
+  readonly orientation: Observable<OrientationSample> = createObservable<OrientationSample>();
   /** Notifies subscribers when wake lock state flips (true = held). */
   readonly wakeLockState: Observable<boolean> = createObservable<boolean>();
   private watchId: number | null = null;
   private motionHandler: ((e: DeviceMotionEvent) => void) | null = null;
+  private orientationHandler: ((e: DeviceOrientationEvent) => void) | null = null;
   private wakeLock: WakeLockSentinel | null = null;
   private wakeLockWanted = false;
   private visibilityHandler: (() => void) | null = null;
@@ -62,6 +85,10 @@ export class SensorService {
       this.motionHandler = (e) => this.onMotion(e);
       window.addEventListener('devicemotion', this.motionHandler);
     }
+    if (typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && !this.orientationHandler) {
+      this.orientationHandler = (e) => this.onOrientation(e);
+      window.addEventListener('deviceorientation', this.orientationHandler);
+    }
   }
 
   stop(): void {
@@ -72,6 +99,10 @@ export class SensorService {
     if (this.motionHandler) {
       window.removeEventListener('devicemotion', this.motionHandler);
       this.motionHandler = null;
+    }
+    if (this.orientationHandler) {
+      window.removeEventListener('deviceorientation', this.orientationHandler);
+      this.orientationHandler = null;
     }
     this.wakeLockWanted = false;
     if (this.visibilityHandler && typeof document !== 'undefined') {
@@ -153,6 +184,15 @@ export class SensorService {
   injectMotion(m: { x: number | null; y: number | null; z: number | null }): void {
     this.latestMotion = { gx: m.x, gy: m.y, gz: m.z };
     this.motion.emit({ ts: Date.now(), gx: m.x, gy: m.y, gz: m.z });
+  }
+
+  private onOrientation(e: DeviceOrientationEvent): void {
+    this.orientation.emit({
+      ts: Date.now(),
+      alpha: e.alpha,
+      beta: e.beta,
+      gamma: e.gamma,
+    });
   }
 
   private onMotion(e: DeviceMotionEvent): void {

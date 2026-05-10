@@ -6,134 +6,85 @@
   overflow: hidden;
 }
 
-/* Map: full background */
+/* Map fills the entire HUD area minus the tripmeter strip. */
 .mapContainer {
   position: absolute;
   inset: 0;
   top: var(--tripmeter-h);
 }
 
-/* Gauge overlay: floats on top of the map */
-.overlay {
+/* ── Corner gauge containers ────────────────────────────────────────── */
+/*
+ * Each corner is positioned absolutely on top of the map. Inner gauges
+ * stack via flex. pointer-events:none on the corner wrapper so empty
+ * space passes clicks through to the map; individual gauges/tiles
+ * re-enable pointer-events on themselves.
+ */
+
+.corner {
   position: absolute;
-  top: calc(var(--tripmeter-h) + 12px);
-  left: 12px;
-  width: min(42%, 380px);
-  max-height: calc(100vh - var(--tripmeter-h) - 24px);
-  overflow-y: auto;
-  pointer-events: auto;
-  z-index: 10;
-}
-
-.overlay::-webkit-scrollbar { width: 0; }
-
-/* ── Unified instrument cluster ─────────────────────────────────────── */
-
-.cluster {
   display: flex;
   flex-direction: column;
-  /* Glass: barely-tinted backdrop so the map shows through clearly */
-  background: color-mix(in oklab, var(--bg-2) 38%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
-  /* Bright edge — looks like light catching the rim of a glass panel */
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  overflow: hidden;
-  /* Layered: bright inner top highlight (glass bevel) + drop shadow.
-     Removed the cyan inner outline + accent halo — they were combining
-     with the per-numeric glows to wash text out. */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
-    0 8px 24px rgba(0, 0, 0, 0.5);
-  position: relative;
-}
-
-/* Subtle reflective gradient overlay — simulates light hitting the glass
-   from above-left. Runs above the section content but below the scan line. */
-.cluster::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.02) 22%,
-    transparent 50%,
-    rgba(0, 0, 0, 0.04) 100%
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-.cluster > * { position: relative; z-index: 1; }
-
-.cluster::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -50%;
-  width: 200%;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    color-mix(in oklab, var(--accent) 80%, transparent) 30%,
-    color-mix(in oklab, var(--neon-cyan) 80%, transparent) 50%,
-    color-mix(in oklab, var(--accent) 80%, transparent) 70%,
-    transparent 100%);
-  animation: clusterScan 4s linear infinite;
-  pointer-events: none;
-  z-index: 2;
-}
-
-@keyframes clusterScan {
-  from { transform: translateX(-25%); }
-  to   { transform: translateX(25%); }
-}
-
-.section {
-  padding: 12px;
-  border-top: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
-  border-radius: 0;
-}
-.section:first-child {
-  border-top: 0;
-}
-
-/* ── Header section ─────────────────────────────────────────────────── */
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg,
-    color-mix(in oklab, var(--accent) 24%, transparent),
-    color-mix(in oklab, var(--bg-3) 60%, transparent)
-  );
-  padding: 8px 12px;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  pointer-events: none;
+  z-index: 5;
+}
+.corner > * {
+  pointer-events: auto;
 }
 
-.modeLabel {
-  font-family: var(--font-sans);
-  font-size: 10px;
-  letter-spacing: var(--tracking-wider);
-  font-weight: 800;
-  color: var(--accent);
-  text-transform: uppercase;
+.topLeft {
+  top: calc(var(--tripmeter-h) + 12px);
+  left: 12px;
+  align-items: flex-start;
+  max-width: calc(100% - 200px); /* leave room for top-right tile */
 }
 
-.headerRight {
+.topRight {
+  top: calc(var(--tripmeter-h) + 12px);
+  right: 12px;
+  align-items: flex-end;
+}
+
+.bottomLeft {
+  bottom: 80px; /* leave space for action bar + tripmeter padding */
+  left: 12px;
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.bottomRight {
+  bottom: 80px;
+  right: 12px;
+  align-items: flex-end;
+}
+
+/* ── Status bar (top-left first child) ──────────────────────────────── */
+
+.statusBar {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 6px 10px;
+  background: color-mix(in oklab, var(--bg-2) 60%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
-/* ── Sensor pills ───────────────────────────────────────────────────── */
+.modeLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  color: var(--accent);
+  text-transform: uppercase;
+  padding-right: 4px;
+}
 
 @keyframes pillDotPulse {
   0%, 100% { transform: scale(1); opacity: 1; }
@@ -155,7 +106,6 @@
   color: var(--fg-3);
   text-transform: uppercase;
 }
-
 .pill[data-active='true'] {
   color: var(--neon-cyan);
   border-color: var(--neon-cyan);
@@ -163,144 +113,167 @@
 }
 
 .pillDot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--fg-3);
   flex-shrink: 0;
 }
-
 .pill[data-active='true'] .pillDot {
   background: var(--neon-cyan);
   box-shadow: 0 0 6px var(--neon-cyan);
   animation: pillDotPulse 1.6s ease-in-out infinite;
 }
 
-/* ── Retry button ───────────────────────────────────────────────────── */
-
 .retryBtn {
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--fg-3);
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
-
 .retryBtn:hover {
   color: var(--accent);
   border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 8%, var(--bg));
 }
 
-/* ── Side-by-side row (heading + lateral G) ─────────────────────────── */
+/* ── Road banner (under status bar when on a scored road) ──────────── */
 
-.row {
+.roadBanner {
   display: flex;
-  padding: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  min-width: 180px;
+  background: color-mix(in oklab, var(--bg-2) 70%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
-.col {
+.roadName {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   flex: 1;
-  padding: 12px;
   min-width: 0;
 }
 
-.divider {
-  width: 1px;
-  background: color-mix(in oklab, var(--border) 60%, transparent);
-  align-self: stretch;
+.roadScore {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: var(--tracking-tight);
+  flex-shrink: 0;
+}
+.roadScore[data-tier='good']  { color: var(--good); }
+.roadScore[data-tier='great'] { color: var(--warn); }
+.roadScore[data-tier='epic']  { color: var(--accent); }
+
+/* ── Bottom-left tile shells (heading + lateral G) ─────────────────── */
+
+.tile {
+  display: flex;
+  padding: 10px 12px;
+  background: color-mix(in oklab, var(--bg-2) 60%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Hazard button ──────────────────────────────────────────────────── */
+/* ── Action bar (bottom-center: alerts + records + hazard) ─────────── */
 
+.actionBar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.actionBar > * {
+  pointer-events: auto;
+}
+
+.recordsBtn,
 .hazardBtn {
-  width: 100%;
-  background: transparent;
-  color: var(--fg-3);
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  padding: 12px;
-  font-family: var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: color-mix(in oklab, var(--bg-2) 65%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: var(--tracking-wide);
-  font-weight: 700;
-  cursor: not-allowed;
-  text-align: center;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
+  color: var(--fg);
+  cursor: pointer;
 }
-
+.recordsBtn:hover {
+  border-color: color-mix(in oklab, var(--accent) 60%, rgba(255, 255, 255, 0.18));
+}
+.hazardBtn {
+  cursor: not-allowed;
+  color: var(--fg-3);
+  border-style: dashed;
+}
 .hazardSoon {
   color: var(--fg-3);
   opacity: 0.6;
+  font-weight: 700;
 }
 
 /* ── Portrait orientation ──────────────────────────────────────────── */
 /*
- * In portrait the screen is tall and narrow. We switch from the floating
- * top-left overlay to a stacked layout: tripmeter (fixed) → cluster docked
- * at the top below it, full width → map fills the remaining bottom half.
- *
- * The cluster keeps its existing internal vertical layout (header, speed,
- * heading+G, camera, hazard), just spans full width and is capped so the
- * map gets at least 50vh.
+ * In portrait the screen is narrow. Keep the same corner placement but
+ * tighten gauge sizes so they don't overflow.
  */
 
 @media (orientation: portrait) {
-  /* Root becomes a flex column so cluster and map stack naturally.
-   * Tripmeter is position:fixed; padding-top reserves space for it. */
-  .root {
-    display: flex;
+  .topLeft {
+    max-width: calc(60% - 12px);
+  }
+  /* Stack bottom-left vertically in portrait so they fit */
+  .bottomLeft {
     flex-direction: column;
-    padding-top: var(--tripmeter-h);
+    align-items: flex-start;
   }
-
-  /* Cluster overlay docks at the top, full width minus 8px gutters */
-  .overlay {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: auto;
-    max-width: none;
-    max-height: 50vh;
-    margin: 8px 8px 0;
-    order: 1;
-    overflow-y: auto;
-  }
-
-  /* Map takes all remaining space below the cluster */
-  .mapContainer {
-    position: relative;
-    inset: auto;
-    flex: 1;
-    min-height: 45vh;
-    order: 2;
-  }
-
-  /* Tighten internal padding so the cluster fits more in less vertical space */
-  .section {
-    padding: 10px;
-  }
-  .header {
-    padding: 8px 10px;
-  }
-  .col {
-    padding: 8px 10px;
-  }
-
-  /* Speed gauge: tach arc unchanged; just keep it readable */
-  /* (No size override needed — full-width cluster gives the arc room) */
-
-  /* Hazard button: tighter padding in portrait */
-  .hazardBtn {
-    padding: 9px 12px;
+  /* Action bar wraps if too wide */
+  .actionBar {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100% - 24px);
   }
 }
-

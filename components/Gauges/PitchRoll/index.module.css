@@ -1,0 +1,40 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+
+  background: color-mix(in oklab, var(--bg-2) 60%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 18px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-sans);
+}
+
+.label {
+  font-size: 9px;
+  letter-spacing: var(--tracking-wider);
+  font-weight: 700;
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+.dial {
+  width: 90px;
+  height: 90px;
+}
+
+.readout {
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--fg-2);
+  letter-spacing: var(--tracking-tight);
+}

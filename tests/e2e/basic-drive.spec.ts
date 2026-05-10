@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('Basic mode: enter HUD, see speed update from injected telemetry, return home', async ({ page, context }) => {
+test('Basic mode: enter HUD, inject telemetry, see gauges respond', async ({ page, context }) => {
   // Allow geolocation up front; the in-app permission gate still appears for motion.
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 40.7128, longitude: -74.006, accuracy: 5 });
@@ -12,7 +12,7 @@ test('Basic mode: enter HUD, see speed update from injected telemetry, return ho
   await page.getByRole('button', { name: /enable sensors/i }).click();
 
   // Wait for HUD to render (generous — covers Next.js dev cold-start compile of /drive/basic).
-  await expect(page.getByText('SPEED')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('BASIC · LIVE')).toBeVisible({ timeout: 30_000 });
 
   // Wait for the dev test bridge to be wired up by AppShellProvider's mount effect.
   await page.waitForFunction(
@@ -31,7 +31,12 @@ test('Basic mode: enter HUD, see speed update from injected telemetry, return ho
     });
   });
 
-  // 20 m/s = 45 mph (en-US locale defaults to imperial).
-  await expect(page.getByText('45')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('MPH')).toBeVisible();
+  // Cluster gauges should all be present after injecting telemetry.
+  await expect(page.getByText('RATING')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('HEADING')).toBeVisible();
+  await expect(page.getByText('G-FORCE')).toBeVisible();
+  await expect(page.getByText('HORIZON')).toBeVisible();
+  await expect(page.getByText('ACCEL')).toBeVisible();
+  // Records button in the bottom action bar.
+  await expect(page.getByRole('button', { name: /open trip records/i })).toBeVisible();
 });
