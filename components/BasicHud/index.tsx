@@ -10,6 +10,7 @@ import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
 import { PitchRoll } from '@/components/Gauges/PitchRoll';
 import { RatingRecordsTile } from '@/components/RatingRecordsTile';
 import { ScanButton } from '@/components/ScanButton';
+import { SpotifyBar } from '@/components/SpotifyBar';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
@@ -68,24 +69,28 @@ export function BasicHud({
 
       {/* Top-left: status pills, optional road banner, big hazard button */}
       <div className={`${styles.corner} ${styles.topLeft}`}>
-        <div className={styles.statusBar}>
-          <span className={styles.modeLabel}>BASIC · LIVE</span>
-          <span className={styles.pill} data-active={gpsActive}>
-            <span className={styles.pillDot} /> GPS
-          </span>
-          <span className={styles.pill} data-active={motionActive}>
-            <span className={styles.pillDot} /> MOTION
-          </span>
-          <span className={styles.pill} data-active={wakeHeld}>
-            <span className={styles.pillDot} /> WAKE
-          </span>
-          <button
-            className={styles.retryBtn}
-            onClick={() => window.location.reload()}
-            aria-label="Retry sensors"
-          >
-            ⟳
-          </button>
+        {/* Top row — status bar + Spotify pill, side-by-side, same height */}
+        <div className={styles.topRow}>
+          <div className={styles.statusBar}>
+            <span className={styles.modeLabel}>BASIC · LIVE</span>
+            <span className={styles.pill} data-active={gpsActive}>
+              <span className={styles.pillDot} /> GPS
+            </span>
+            <span className={styles.pill} data-active={motionActive}>
+              <span className={styles.pillDot} /> MOTION
+            </span>
+            <span className={styles.pill} data-active={wakeHeld}>
+              <span className={styles.pillDot} /> WAKE
+            </span>
+            <button
+              className={styles.retryBtn}
+              onClick={() => window.location.reload()}
+              aria-label="Retry sensors"
+            >
+              ⟳
+            </button>
+          </div>
+          <SpotifyBar />
         </div>
         {currentRoad && (
           <div className={styles.roadBanner}>
@@ -128,8 +133,12 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Bottom bar: heading | g-force | scan | horizon | rating+records */}
-      <div className={styles.bottomBar}>
+      {/* Bottom bar: heading | g-force | scan | horizon | rating+records.
+       * `data-bar-mode="solid"` flips the bar from "5 floating tiles" to
+       * "one continuous bar with internal dividers" — each gauge's CSS
+       * module reacts to that ancestor attribute and drops its own
+       * frame so only the bar's outer shell shows. */}
+      <div className={styles.bottomBar} data-bar-mode="solid">
         <div className={styles.bottomTile}>
           <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
         </div>

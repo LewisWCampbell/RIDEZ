@@ -14,6 +14,17 @@
   height: 100%;
 }
 
+/* When this gauge sits inside a "solid bar" container (the bottom bar),
+ * drop the per-tile frame so only the bar's outer shell shows. */
+[data-bar-mode='solid'] .card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 0;
+}
+
 .accentBar { display: none; }
 
 .inner {

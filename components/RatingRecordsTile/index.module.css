@@ -82,6 +82,23 @@
   opacity: 0.5;
 }
 
+/* Solid-bar mode — strip the per-tile shell so the rating section
+ * merges into the unified bar. The internal red gradient stays
+ * (it's what makes the rating zone visually "redder" than records),
+ * but the outer border + box-shadow are gone since the bar handles
+ * those. The top/bottom accent lines also go away. */
+[data-bar-mode='solid'] .tile {
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  /* Keep the horizontal red-wash gradient — it's what differentiates
+   * the rating side of the bar from the records side. */
+}
+[data-bar-mode='solid'] .tile::before,
+[data-bar-mode='solid'] .tile::after {
+  display: none;
+}
+
 /* Tier-driven edge intensity — the score itself is always red, the tier
  * just punches up the surrounding glow. */
 .tile[data-tier='parked'] {

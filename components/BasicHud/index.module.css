@@ -36,6 +36,15 @@
   max-width: calc(100% - 24px);
 }
 
+/* Horizontal row that holds the status bar + Spotify pill side-by-side.
+ * Both pills are sized identically so the row reads as a paired unit. */
+.topRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ── Status bar (top-left) ─────────────────────────────────────────── */
 
 .statusBar {
@@ -244,11 +253,13 @@
   pointer-events: auto;
 }
 
-/* ── Bottom bar — heading | g-force | scan | horizon ───────────────── */
-/*
- * A real bar: fixed height, single row, anchored to the bottom edge.
- * Each child gauge is sized to fit the bar's internal height; nothing
- * overflows into the map area.
+/* ── Bottom bar — heading | g-force | scan | horizon | rating+records ─
+ *
+ * One solid bar, anchored to the bottom edge. Each section is separated
+ * by a thin neon divider (border-left on every section but the first),
+ * not a gap. Each gauge component reacts to the parent's
+ * `data-bar-mode="solid"` attribute by dropping its own frame — see
+ * each gauge's *.module.css for the override block.
  */
 
 .bottomBar {
@@ -260,13 +271,56 @@
   z-index: 5;
 
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  align-items: stretch;
+  justify-content: stretch;
+  pointer-events: none;
+
+  /* The whole bar is now ONE glass shell with one outer border. */
+  background: color-mix(in oklab, #000 62%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 30%, transparent);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+/* Top edge accent line — cyan→pink gradient threading the whole bar */
+.bottomBar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--neon-cyan) 60%, transparent) 25%,
+    color-mix(in oklab, var(--neon-pink) 50%, transparent) 60%,
+    color-mix(in oklab, var(--neon-red) 60%, transparent) 90%,
+    transparent
+  );
+  opacity: 0.7;
+  z-index: 1;
   pointer-events: none;
 }
+
 .bottomBar > * {
   pointer-events: auto;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+/* Internal dividers — every section after the first gets a thin neon
+ * left edge, so the bar reads as 5 partitions inside one shell. */
+.bottomBar > * + * {
+  border-left: 1px solid color-mix(in oklab, var(--neon-cyan) 18%, transparent);
 }
 
 .bottomTile {
@@ -288,15 +342,16 @@
     width: 100%;
     max-width: calc(100vw - 24px);
   }
-  /* Tighten bar gap on narrow portrait screens; allow the bar to wrap
-     when 6 tiles can't fit one-row on a phone */
+  /* On narrow portrait screens the 5 sections can't fit in one row;
+   * allow wrap and let the outer shell expand vertically.  Internal
+   * dividers stay between adjacent sections — when an item wraps to a
+   * new row its left-divider still reads correctly relative to its row. */
   .bottomBar {
-    gap: 5px;
     left: 6px;
     right: 6px;
     flex-wrap: wrap;
     height: auto;
     min-height: var(--bottom-bar-h);
-    padding: 4px 0;
+    padding: 0;
   }
 }

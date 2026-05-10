@@ -1,0 +1,74 @@
+/* Spotify pill — matches the .statusBar rounded pill exactly so they sit
+ * side-by-side with the same vertical rhythm. Spotify green takes the
+ * place of accent-red on the status bar's edge. */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 6px;
+
+  background: color-mix(in oklab, #000 65%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, #1ed760 60%, transparent);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 12px color-mix(in oklab, #1ed760 30%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+
+  color: #1ed760;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.pill:hover:not(:disabled) {
+  border-color: #1ed760;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 16px color-mix(in oklab, #1ed760 55%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.pill:disabled,
+.pill[data-state='no-config'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, #1ed760 60%, transparent));
+}
+
+.label {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  color: #1ed760;
+  text-shadow: 0 0 6px color-mix(in oklab, #1ed760 50%, transparent);
+}
+
+.subLabel {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fg-3);
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+.pill[data-state='authorizing'] .subLabel,
+.pill[data-state='connected']   .subLabel {
+  color: #1ed760;
+  text-shadow: 0 0 6px color-mix(in oklab, #1ed760 50%, transparent);
+}
+.pill[data-state='authorizing'] .subLabel {
+  animation: spotifyPulse 0.8s steps(2, end) infinite;
+}
+
+@keyframes spotifyPulse {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0.35; }
+}

@@ -38,6 +38,29 @@
   cursor: not-allowed;
 }
 
+/* Solid-bar mode — drop the frame; the bar provides the outer shell.
+ * Color cues now come through the icon + label text only. */
+[data-bar-mode='solid'] .btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 0;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+}
+[data-bar-mode='solid'] .btn:hover:not(:disabled),
+[data-bar-mode='solid'] .btn[data-state='scanning'] {
+  background: color-mix(in oklab, var(--neon-cyan) 8%, transparent);
+  border: none;
+  box-shadow: none;
+}
+[data-bar-mode='solid'] .btn[data-state='scanning'] {
+  background: color-mix(in oklab, var(--neon-pink) 10%, transparent);
+}
+
 .btn[data-state='scanning'] {
   border-color: color-mix(in oklab, var(--neon-pink) 60%, transparent);
   box-shadow:

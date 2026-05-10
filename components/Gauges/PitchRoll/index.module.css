@@ -27,6 +27,21 @@
   animation: calPulse 1.6s ease-in-out infinite;
 }
 
+/* Solid-bar mode — frame goes away; the bar provides the outer shell.
+ * Calibration-pulse animation also disabled because there's nothing to
+ * pulse against. */
+[data-bar-mode='solid'] .tile {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 0;
+}
+[data-bar-mode='solid'] .tile[data-calibrated='false'] {
+  animation: none;
+}
+
 @keyframes calPulse {
   0%, 100% {
     box-shadow:
