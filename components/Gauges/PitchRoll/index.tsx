@@ -7,14 +7,75 @@ const SIZE = 56;
 const READOUT_INTERVAL_MS = 250;
 
 /**
+ * DeviceOrientationEvent's beta/gamma are reported relative to the device's
+ * hardware reference frame, not the user-visible screen orientation. When
+ * the phone is rotated to landscape the user expects "tilt forward" to
+ * still pitch the horizon, but the sensor axis they're now tilting around
+ * has changed. Remap so pitch/roll always match the screen's "up" axis.
+ */
+function remapForOrientation(
+  beta: number | null,
+  gamma: number | null,
+  angle: number,
+): { pitch: number | null; roll: number | null } {
+  if (beta === null || gamma === null) return { pitch: beta, roll: gamma };
+  switch (angle) {
+    case 90:
+      // Landscape, rotated counter-clockwise (top-of-phone is now to the right)
+      return { pitch: gamma, roll: -beta };
+    case -90:
+    case 270:
+      // Landscape, rotated clockwise (top-of-phone is now to the left)
+      return { pitch: -gamma, roll: beta };
+    case 180:
+      // Upside-down portrait
+      return { pitch: -beta, roll: -gamma };
+    case 0:
+    default:
+      return { pitch: beta, roll: gamma };
+  }
+}
+
+function getOrientationAngle(): number {
+  if (typeof window === 'undefined') return 0;
+  const screenOrientation = window.screen?.orientation;
+  if (screenOrientation && typeof screenOrientation.angle === 'number') {
+    return screenOrientation.angle;
+  }
+  // iOS Safari legacy fallback (deprecated but still emitted)
+  const legacy = (window as unknown as { orientation?: number }).orientation;
+  if (typeof legacy === 'number') return legacy;
+  return 0;
+}
+
+/**
  * Artificial-horizon style pitch/roll indicator using DeviceOrientation
  * data. Reads beta (pitch) + gamma (roll), draws a horizon line that
  * tilts and shifts within a fixed circular viewport.
  */
 export function PitchRoll() {
   const sample = useOrientation((s) => s.sample);
-  const beta = sample?.beta ?? null; // pitch, [-180, 180]
-  const gamma = sample?.gamma ?? null; // roll, [-90, 90]
+
+  // Track screen orientation so beta/gamma get remapped when the user
+  // rotates the device. screen.orientation fires `change` events when
+  // available; orientationchange is the legacy iOS event.
+  const [orientationAngle, setOrientationAngle] = useState(() =>
+    typeof window === 'undefined' ? 0 : getOrientationAngle(),
+  );
+  useEffect(() => {
+    const handler = () => setOrientationAngle(getOrientationAngle());
+    window.addEventListener('orientationchange', handler);
+    const screenOrientation = window.screen?.orientation;
+    screenOrientation?.addEventListener?.('change', handler);
+    return () => {
+      window.removeEventListener('orientationchange', handler);
+      screenOrientation?.removeEventListener?.('change', handler);
+    };
+  }, []);
+
+  const live = remapForOrientation(sample?.beta ?? null, sample?.gamma ?? null, orientationAngle);
+  const beta = live.pitch;
+  const gamma = live.roll;
 
   // Throttled values used only for the P/R text readout — the dial itself
   // continues to update at the device's native rate.
@@ -22,8 +83,13 @@ export function PitchRoll() {
   useEffect(() => {
     const id = setInterval(() => {
       const latest = useOrientation.getState().sample;
+      const remapped = remapForOrientation(
+        latest?.beta ?? null,
+        latest?.gamma ?? null,
+        getOrientationAngle(),
+      );
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setReadout({ beta: latest?.beta ?? null, gamma: latest?.gamma ?? null });
+      setReadout({ beta: remapped.pitch, gamma: remapped.roll });
     }, READOUT_INTERVAL_MS);
     return () => clearInterval(id);
   }, []);
