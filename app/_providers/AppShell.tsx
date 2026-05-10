@@ -142,12 +142,14 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     let lastRatingPublishTs = 0;
     const RATING_PUBLISH_MS = 3000;
 
-    // Idle gate — below this GPS speed we treat the user as parked/stopped
-    // and freeze the rating + trip records. Otherwise idle vibration in
-    // a parked car (engine, dash mount, hand-held wobble) registers as
+    // Idle gate — below this GPS speed we treat the user as PARKED and
+    // freeze the rating + trip records. Otherwise idle vibration in a
+    // parked car (engine, dash mount, hand-held wobble) registers as
     // "hits" and decays the score toward 0 while sitting at a light.
-    // 2 m/s ≈ 7.2 km/h ≈ 4.5 mph — slower than crawling traffic.
-    const MIN_DRIVE_SPEED_MPS = 2;
+    // 5 m/s ≈ 18 km/h ≈ 11 mph — well above stop-and-go crawl, so the
+    // gate is also active in heavy traffic where you really aren't
+    // earning a "drive" score.
+    const MIN_DRIVE_SPEED_MPS = 5;
 
     const off = sensorsRef.current.motion.subscribe((m) => {
       // Always update the live G pad — gauges should respond even when
@@ -166,8 +168,15 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
       if (!movingFastEnough) {
         // Frozen: don't advance the EMA, don't accumulate records,
         // and slide lastTs forward so we don't accumulate a giant delta
-        // the moment we resume motion.
+        // the moment we resume motion. Flip the tier indicator to
+        // 'parked' immediately on transition so the user sees feedback
+        // (vs. waiting up to 3s for the next throttled publish).
         lastTs = nowMs;
+        const ds = useDriverScore.getState();
+        if (ds.tier !== 'parked') {
+          ds.setLive(ds.score, 'parked', ds.onScoredRoad);
+          lastRatingPublishTs = nowMs;
+        }
         return;
       }
 
@@ -196,7 +205,13 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
       // Throttle the visible rating to once every RATING_PUBLISH_MS.
       // The first sample fires immediately because lastRatingPublishTs = 0.
-      const shouldPublish = nowMs - lastRatingPublishTs >= RATING_PUBLISH_MS;
+      // We also force-publish if the current tier is 'parked' — that
+      // means we just resumed motion and the user is seeing a stale
+      // PARKED indicator that needs to flip immediately.
+      const ds = useDriverScore.getState();
+      const justResumedFromParked = ds.tier === 'parked';
+      const shouldPublish =
+        justResumedFromParked || nowMs - lastRatingPublishTs >= RATING_PUBLISH_MS;
 
       const score = Math.round(emaScore);
 
@@ -206,7 +221,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         else if (score >= 65) tier = 'in_zone';
         else if (score >= 30) tier = 'driving';
         else tier = 'cruising';
-        useDriverScore.getState().setLive(score, tier, !!onRoad);
+        ds.setLive(score, tier, !!onRoad);
         lastRatingPublishTs = nowMs;
       }
 

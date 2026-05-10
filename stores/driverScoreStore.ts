@@ -18,11 +18,18 @@ import { create } from 'zustand';
  *    the tripmeter.
  */
 
+export type DriverScoreTier =
+  | 'parked'    // GPS speed below idle threshold; score frozen
+  | 'cruising'  // 0-29
+  | 'driving'   // 30-64
+  | 'in_zone'   // 65-84
+  | 'sending';  // 85+
+
 export type DriverScoreState = {
   /** 0-100, smoothed via EMA so the gauge doesn't twitch. */
   score: number;
   /** Tier driving the gauge color. */
-  tier: 'cruising' | 'driving' | 'in_zone' | 'sending';
+  tier: DriverScoreTier;
   /** Whether the current value is being earned on a scored road. */
   onScoredRoad: boolean;
 
@@ -38,7 +45,7 @@ export type DriverScoreState = {
   /** Cumulative wall-clock seconds spent on scored roads this trip. */
   secondsOnScoredRoads: number;
 
-  setLive: (score: number, tier: DriverScoreState['tier'], onScoredRoad: boolean) => void;
+  setLive: (score: number, tier: DriverScoreTier, onScoredRoad: boolean) => void;
   recordSample: (gMagnitude: number, onScoredRoad: boolean, deltaSeconds: number) => void;
   resetTrip: () => void;
 };

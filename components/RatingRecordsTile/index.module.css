@@ -15,10 +15,10 @@
 .tile {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 12px;
+  gap: 12px;
+  padding: 8px 10px 8px 12px;
   height: 100%;
-  min-width: 220px;
+  min-width: 252px;
   flex-shrink: 1;
 
   /* Continuous gradient — black on the left where records live, fading
@@ -84,6 +84,12 @@
 
 /* Tier-driven edge intensity — the score itself is always red, the tier
  * just punches up the surrounding glow. */
+.tile[data-tier='parked'] {
+  border-color: color-mix(in oklab, var(--fg-3) 50%, transparent);
+  box-shadow:
+    0 0 6px color-mix(in oklab, var(--fg-3) 25%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+}
 .tile[data-tier='cruising'] {
   border-color: color-mix(in oklab, var(--accent) 35%, transparent);
   box-shadow:
@@ -223,10 +229,21 @@
   text-transform: uppercase;
   line-height: 1;
 }
+.tile[data-tier='parked']   .tierLabel {
+  color: var(--fg-3);
+  text-shadow: 0 0 4px color-mix(in oklab, var(--fg-3) 50%, transparent);
+}
 .tile[data-tier='cruising'] .tierLabel { color: var(--fg-3); }
 .tile[data-tier='driving']  .tierLabel { color: var(--neon-cyan); }
 .tile[data-tier='in_zone']  .tierLabel { color: var(--neon-pink); }
-.tile[data-tier='sending']  .tierLabel { color: var(--accent); }
+.tile[data-tier='sending']  .tierLabel { color: var(--neon-red); }
+
+/* When parked, dim the big red number a touch so the user understands
+ * the score is FROZEN and the active state is the parked indicator. */
+.tile[data-tier='parked'] .score {
+  opacity: 0.55;
+  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-red) 50%, transparent);
+}
 
 /* ── Portrait ──────────────────────────────────────────────────────── */
 

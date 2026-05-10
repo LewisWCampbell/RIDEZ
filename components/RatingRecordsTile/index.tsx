@@ -1,6 +1,7 @@
 'use client';
 import styles from './index.module.css';
 import { useDriverScore } from '@/stores/driverScoreStore';
+import { TierIndicator } from '@/components/TierIndicator';
 
 function formatSecondsCompact(total: number): string {
   if (total < 60) return `${Math.floor(total)}s`;
@@ -36,6 +37,7 @@ export function RatingRecordsTile() {
   const secondsOnScoredRoads = useDriverScore((s) => s.secondsOnScoredRoads);
 
   const labelByTier = {
+    parked: 'PARKED',
     cruising: 'CRUISING',
     driving: 'DRIVING',
     in_zone: 'IN THE ZONE',
@@ -88,7 +90,9 @@ export function RatingRecordsTile() {
       </div>
 
       {/* Rating — big red number on the right, tier + scored badge framed
-       * around it. No divider line — just the background gradient. */}
+       * around it. The 5-segment LED ladder on the far right "lights up"
+       * a different tier indicator with its own animation, like a tach
+       * redline / dashboard idiot light. */}
       <div className={styles.rating}>
         <span className={styles.scoredBadge} data-on={onScoredRoad}>
           {onScoredRoad ? '★ ON ROAD' : '— FREE'}
@@ -96,6 +100,7 @@ export function RatingRecordsTile() {
         <div className={styles.score}>{score}</div>
         <span className={styles.tierLabel}>{labelByTier[tier]}</span>
       </div>
+      <TierIndicator tier={tier} />
     </div>
   );
 }
