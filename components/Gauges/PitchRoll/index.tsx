@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { useOrientation } from '@/stores/orientationStore';
 
-const SIZE = 72;
+const SIZE = 56;
 const READOUT_INTERVAL_MS = 250;
 
 /**
@@ -41,6 +41,7 @@ export function PitchRoll() {
   return (
     <div className={styles.tile}>
       <span className={styles.label}>HORIZON</span>
+      <div className={styles.body}>
       <svg
         className={styles.dial}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -122,6 +123,7 @@ export function PitchRoll() {
       <div className={styles.readout}>
         <span>P {readout.beta !== null ? Math.round(readout.beta) : '—'}°</span>
         <span>R {readout.gamma !== null ? Math.round(readout.gamma) : '—'}°</span>
+      </div>
       </div>
     </div>
   );

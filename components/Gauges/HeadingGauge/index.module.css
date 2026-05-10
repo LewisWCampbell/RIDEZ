@@ -1,23 +1,26 @@
 .card {
-  /* Outer card shell removed — cluster provides the border/bg */
-  background: transparent;
-  border: 0;
-  padding: 0;
+  /* Glass shell — black tint + cyan neon edge */
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  background: color-mix(in oklab, #000 60%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
+  border-radius: 8px;
+  box-shadow:
+    0 0 10px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+  height: 100%;
 }
 
-.accentBar {
-  /* Accent stripe lives on the cluster now */
-  display: none;
-}
+.accentBar { display: none; }
 
 .inner {
   flex: 1;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -35,7 +38,7 @@
 .body {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .compassWrap {
@@ -50,13 +53,14 @@
 .readout {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
+  line-height: 1;
 }
 
 .cardinal {
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 900;
   line-height: 1;
   color: var(--neon-cyan);
@@ -66,21 +70,21 @@
 
 .degrees {
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 900;
+  font-size: 10px;
+  font-weight: 800;
   color: var(--fg-2);
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .hintSlot {
-  min-height: 11px;
-  margin-top: 2px;
+  min-height: 9px;
+  margin-top: 1px;
 }
 
 .hint {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 8px;
   font-style: italic;
   color: var(--fg-3);
   text-transform: lowercase;

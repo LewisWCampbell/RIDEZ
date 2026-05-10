@@ -69,41 +69,43 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
   return (
     <div className={styles.wrap}>
       <span className={styles.label}>G-FORCE</span>
-      <svg className={styles.pad} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
-        {/* Concentric rings */}
-        <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (0.5 / MAX_G)} fill="none" stroke="var(--border)" strokeWidth="1" />
-        <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (1 / MAX_G)} fill="none" stroke="var(--border)" strokeWidth="1" />
-        <circle cx={cx} cy={cy} r={SIZE / 2 - 8} fill="none" stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
-        {/* Crosshair */}
-        <line x1={cx} y1={8} x2={cx} y2={SIZE - 8} stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
-        <line x1={8} y1={cy} x2={SIZE - 8} y2={cy} stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
-        {/* Trail (older = more transparent) */}
-        {trail.map((p, i) => (
-          <circle
-            key={p.ts}
-            cx={toX(p.x)}
-            cy={toY(p.y)}
-            r="2"
-            fill="var(--accent)"
-            opacity={((i + 1) / trailLen) * 0.4}
-          />
-        ))}
-        {/* Current dot */}
-        {gx !== null && gy !== null && (
-          <circle
-            cx={toX(gx)}
-            cy={toY(gy)}
-            r="5"
-            fill="var(--accent)"
-            className={styles.currentDot}
-          />
-        )}
-      </svg>
-      <div className={styles.readout}>
-        <span className={styles.coord}>X {readout.gx !== null ? readout.gx.toFixed(2) : '—'}</span>
-        <span className={styles.coord}>Y {readout.gy !== null ? readout.gy.toFixed(2) : '—'}</span>
+      <div className={styles.body}>
+        <svg className={styles.pad} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+          {/* Concentric rings */}
+          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (0.5 / MAX_G)} fill="none" stroke="var(--border)" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (1 / MAX_G)} fill="none" stroke="var(--border)" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={SIZE / 2 - 8} fill="none" stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
+          {/* Crosshair */}
+          <line x1={cx} y1={8} x2={cx} y2={SIZE - 8} stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
+          <line x1={8} y1={cy} x2={SIZE - 8} y2={cy} stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
+          {/* Trail (older = more transparent) */}
+          {trail.map((p, i) => (
+            <circle
+              key={p.ts}
+              cx={toX(p.x)}
+              cy={toY(p.y)}
+              r="2"
+              fill="var(--accent)"
+              opacity={((i + 1) / trailLen) * 0.4}
+            />
+          ))}
+          {/* Current dot */}
+          {gx !== null && gy !== null && (
+            <circle
+              cx={toX(gx)}
+              cy={toY(gy)}
+              r="5"
+              fill="var(--accent)"
+              className={styles.currentDot}
+            />
+          )}
+        </svg>
+        <div className={styles.readout}>
+          <span className={styles.coord}>X {readout.gx !== null ? readout.gx.toFixed(2) : '—'}</span>
+          <span className={styles.coord}>Y {readout.gy !== null ? readout.gy.toFixed(2) : '—'}</span>
+          {!motionActive && <span className={styles.hint}>motion off</span>}
+        </div>
       </div>
-      {!motionActive && <span className={styles.hint}>motion off</span>}
     </div>
   );
 }

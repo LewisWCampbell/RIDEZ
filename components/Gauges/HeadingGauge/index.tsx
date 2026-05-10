@@ -35,8 +35,8 @@ export function HeadingGauge({ headingDeg, gpsActive }: HeadingGaugeProps) {
             <svg
               className={styles.compass}
               viewBox="0 0 64 64"
-              width="64"
-              height="64"
+              width="44"
+              height="44"
               aria-hidden="true"
             >
               <defs>

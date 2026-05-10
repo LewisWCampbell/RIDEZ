@@ -250,35 +250,38 @@
   pointer-events: auto;
 }
 
-/* ── Bottom bar — heading | g-force | scan | horizon | records ─────── */
+/* ── Bottom bar — heading | g-force | scan | horizon ───────────────── */
+/*
+ * A real bar: fixed height, single row, anchored to the bottom edge.
+ * Each child gauge is sized to fit the bar's internal height; nothing
+ * overflows into the map area.
+ */
 
 .bottomBar {
   position: absolute;
-  bottom: 12px;
-  left: 12px;
-  right: 12px;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  height: var(--bottom-bar-h);
   z-index: 5;
 
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
   gap: 8px;
-  flex-wrap: wrap;
   pointer-events: none;
 }
 .bottomBar > * {
   pointer-events: auto;
 }
 
-/* Wrapper for HEADING + G-FORCE so they share the same chrome as
- * the existing tile-shell helpers. PitchRoll + TripRecordsPanel +
- * ScanButton render their own glass shells, so they don't need a wrapper. */
 .bottomTile {
   display: flex;
+  height: 100%;
 }
 
 .root {
-  --bottom-bar-h: 130px;
+  --bottom-bar-h: 88px;
 }
 
 /* ── Portrait orientation ──────────────────────────────────────────── */
@@ -297,8 +300,10 @@
     flex-direction: column;
     align-items: flex-end;
   }
-  /* Bottom bar already wraps via flex-wrap; just give it a touch more room */
+  /* Tighten bar gap on narrow portrait screens */
   .bottomBar {
-    gap: 6px;
+    gap: 5px;
+    left: 6px;
+    right: 6px;
   }
 }

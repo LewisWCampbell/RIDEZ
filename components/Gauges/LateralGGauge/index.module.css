@@ -1,8 +1,19 @@
 .wrap {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 10px;
+  height: 100%;
+
+  background: color-mix(in oklab, #000 60%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+  border-radius: 8px;
+  box-shadow:
+    0 0 10px color-mix(in oklab, var(--accent) 18%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
 .label {
@@ -12,14 +23,22 @@
   color: var(--accent);
   font-weight: 800;
   text-transform: uppercase;
-  align-self: flex-start;
   text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
+  line-height: 1;
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
 }
 
 .pad {
-  width: 100%;
-  max-width: 110px;
-  height: auto;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
   filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 25%, transparent));
 }
 
@@ -29,11 +48,13 @@
 
 .readout {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 1px;
   font-family: var(--font-mono);
   font-weight: 900;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--fg);
+  line-height: 1.15;
 }
 
 .coord {
@@ -42,7 +63,8 @@
 
 .hint {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 8px;
   color: var(--fg-3);
   font-style: italic;
+  margin-top: 1px;
 }
