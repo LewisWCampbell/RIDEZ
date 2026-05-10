@@ -136,6 +136,12 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     let emaScore = 0; // exponentially smoothed live rating
     const ALPHA = 0.15; // EMA weight on each new sample (~7-sample half-life)
 
+    // The EMA runs on every motion sample (~30Hz) so it's always current,
+    // but we only publish to the driver-score store every 3 seconds so
+    // the visible rating doesn't jitter every frame.
+    let lastRatingPublishTs = 0;
+    const RATING_PUBLISH_MS = 3000;
+
     const off = sensorsRef.current.motion.subscribe((m) => {
       useMotion.getState().setSample(m);
 
@@ -161,20 +167,29 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
       }
 
       emaScore = emaScore * (1 - ALPHA) + target * ALPHA;
+
+      // Throttle the visible rating to once every RATING_PUBLISH_MS.
+      // The first sample fires immediately because lastRatingPublishTs = 0.
+      const nowMs = Date.now();
+      const shouldPublish = nowMs - lastRatingPublishTs >= RATING_PUBLISH_MS;
+
       const score = Math.round(emaScore);
 
-      let tier: 'cruising' | 'driving' | 'in_zone' | 'sending';
-      if (score >= 85) tier = 'sending';
-      else if (score >= 65) tier = 'in_zone';
-      else if (score >= 30) tier = 'driving';
-      else tier = 'cruising';
-
-      useDriverScore.getState().setLive(score, tier, !!onRoad);
+      if (shouldPublish) {
+        let tier: 'cruising' | 'driving' | 'in_zone' | 'sending';
+        if (score >= 85) tier = 'sending';
+        else if (score >= 65) tier = 'in_zone';
+        else if (score >= 30) tier = 'driving';
+        else tier = 'cruising';
+        useDriverScore.getState().setLive(score, tier, !!onRoad);
+        lastRatingPublishTs = nowMs;
+      }
 
       // Records: max G, sustained corner, G events, time on scored roads.
-      const now = Date.now();
-      const dt = Math.min((now - lastTs) / 1000, 1); // cap delta to avoid huge jumps after sleep
-      lastTs = now;
+      // These keep updating on every sample so the trip records react in
+      // real-time even though the visible rating is throttled.
+      const dt = Math.min((nowMs - lastTs) / 1000, 1); // cap delta after sleep
+      lastTs = nowMs;
       useDriverScore.getState().recordSample(gMag, !!onRoad, dt);
     });
     return off;
