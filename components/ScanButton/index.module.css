@@ -50,15 +50,30 @@
   text-shadow: 0 0 6px color-mix(in oklab, currentColor 40%, transparent);
 }
 
-.spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid color-mix(in oklab, var(--neon-pink) 35%, transparent);
-  border-top-color: var(--neon-pink);
-  border-radius: 50%;
-  animation: scanSpin 0.9s linear infinite;
+/* Radar icon — always visible. Sweep line rotates slowly while idle and
+ * speeds up while a scan is in flight. Inherits color from the button so
+ * cyan (idle) and pink (scanning) come through automatically. */
+.radar {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, currentColor 50%, transparent));
 }
 
-@keyframes scanSpin {
+.radarSweep {
+  transform-origin: 12px 12px;
+  animation: radarSweep 4s linear infinite;
+}
+
+.btn[data-state='scanning'] .radarSweep {
+  animation-duration: 1s;
+}
+
+.btn:disabled .radarSweep {
+  animation: none;
+  opacity: 0.4;
+}
+
+@keyframes radarSweep {
   to { transform: rotate(360deg); }
 }
