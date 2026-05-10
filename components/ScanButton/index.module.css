@@ -1,0 +1,64 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  min-width: 110px;
+  height: 100%;
+
+  background: color-mix(in oklab, #000 60%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  border-radius: 8px;
+  box-shadow:
+    0 0 10px color-mix(in oklab, var(--neon-cyan) 22%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--neon-cyan);
+  box-shadow:
+    0 0 16px color-mix(in oklab, var(--neon-cyan) 60%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn[data-state='scanning'] {
+  border-color: color-mix(in oklab, var(--neon-pink) 60%, transparent);
+  box-shadow:
+    0 0 14px color-mix(in oklab, var(--neon-pink) 50%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+  color: var(--neon-pink);
+}
+
+.label {
+  text-shadow: 0 0 6px color-mix(in oklab, currentColor 40%, transparent);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid color-mix(in oklab, var(--neon-pink) 35%, transparent);
+  border-top-color: var(--neon-pink);
+  border-radius: 50%;
+  animation: scanSpin 0.9s linear infinite;
+}
+
+@keyframes scanSpin {
+  to { transform: rotate(360deg); }
+}

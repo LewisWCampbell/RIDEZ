@@ -13,13 +13,7 @@
   top: var(--tripmeter-h);
 }
 
-/* ── Corner gauge containers ────────────────────────────────────────── */
-/*
- * Each corner is positioned absolutely on top of the map. Inner gauges
- * stack via flex. pointer-events:none on the corner wrapper so empty
- * space passes clicks through to the map; individual gauges/tiles
- * re-enable pointer-events on themselves.
- */
+/* ── Corner containers (top-left + top-right only now) ──────────────── */
 
 .corner {
   position: absolute;
@@ -37,7 +31,7 @@
   top: calc(var(--tripmeter-h) + 12px);
   left: 12px;
   align-items: flex-start;
-  max-width: calc(100% - 200px); /* leave room for top-right tile */
+  max-width: calc(100% - 130px);
 }
 
 .topRight {
@@ -46,20 +40,7 @@
   align-items: flex-end;
 }
 
-.bottomLeft {
-  bottom: 80px; /* leave space for action bar + tripmeter padding */
-  left: 12px;
-  flex-direction: row;
-  align-items: flex-end;
-}
-
-.bottomRight {
-  bottom: 80px;
-  right: 12px;
-  align-items: flex-end;
-}
-
-/* ── Status bar (top-left first child) ──────────────────────────────── */
+/* ── Status bar (top-left) ─────────────────────────────────────────── */
 
 .statusBar {
   display: flex;
@@ -193,82 +174,123 @@
 .roadScore[data-tier='great'] { color: var(--neon-pink); text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 60%, transparent); }
 .roadScore[data-tier='epic']  { color: var(--accent);    text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 70%, transparent); }
 
-/* ── Bottom-left tile shells (heading + lateral G) ─────────────────── */
+/* ── Big hazard button (under the status bar) ──────────────────────── */
+/*
+ * Larger touch target sized to be glanceable + thumb-pressable. Disabled
+ * for now ("coming soon"); when it's wired up the active state will keep
+ * the same red color but lose the muted opacity.
+ */
 
-.tile {
+.hazardBtn {
   display: flex;
-  padding: 7px 9px;
-  background: color-mix(in oklab, #000 60%, transparent);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  width: 200px;
+  padding: 12px 14px;
+
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklab, var(--accent) 28%, transparent),
+      color-mix(in oklab, #000 50%, transparent) 70%
+    );
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
-  border-radius: 8px;
+  border: 2px solid color-mix(in oklab, var(--accent) 75%, transparent);
+  border-radius: 10px;
   box-shadow:
-    0 0 10px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
-    0 4px 14px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 color-mix(in oklab, var(--accent) 20%, transparent),
+    0 0 14px color-mix(in oklab, var(--accent) 35%, transparent),
+    0 4px 16px rgba(0, 0, 0, 0.55);
+
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: not-allowed;
+  opacity: 0.7;
+  transition: all 0.2s ease;
+  position: relative;
 }
 
-/* ── Action bar (bottom-center: alerts + records + hazard) ─────────── */
+.hazardIcon {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 80%, transparent);
+}
 
-.actionBar {
+.hazardLabel {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  color: var(--fg);
+  text-transform: uppercase;
+  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 50%, transparent);
+}
+
+.hazardSoon {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  color: var(--fg-3);
+  text-transform: uppercase;
+}
+
+/* ── Camera alert (floats above bottom bar when active) ────────────── */
+
+.cameraAlertSlot {
   position: absolute;
-  bottom: 16px;
+  bottom: calc(var(--bottom-bar-h) + 12px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: none;
-}
-.actionBar > * {
+  z-index: 6;
   pointer-events: auto;
 }
 
-.hazardBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  background: color-mix(in oklab, #000 60%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px dashed var(--border);
-  border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--fg-3);
-  cursor: not-allowed;
+/* ── Bottom bar — heading | g-force | scan | horizon | records ─────── */
+
+.bottomBar {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
 }
-.hazardSoon {
-  color: var(--fg-3);
-  opacity: 0.6;
-  font-weight: 700;
+.bottomBar > * {
+  pointer-events: auto;
+}
+
+/* Wrapper for HEADING + G-FORCE so they share the same chrome as
+ * the existing tile-shell helpers. PitchRoll + TripRecordsPanel +
+ * ScanButton render their own glass shells, so they don't need a wrapper. */
+.bottomTile {
+  display: flex;
+}
+
+.root {
+  --bottom-bar-h: 130px;
 }
 
 /* ── Portrait orientation ──────────────────────────────────────────── */
-/*
- * In portrait the screen is narrow. Keep the same corner placement but
- * tighten gauge sizes so they don't overflow.
- */
 
 @media (orientation: portrait) {
   .topLeft {
     max-width: calc(60% - 12px);
   }
-  /* Stack bottom-left vertically in portrait so they fit */
-  .bottomLeft {
-    flex-direction: column;
-    align-items: flex-start;
+  .hazardBtn {
+    width: 100%;
+    max-width: calc(100vw - 24px);
   }
-  /* Action bar wraps if too wide */
-  .actionBar {
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: calc(100% - 24px);
+  /* Bottom bar already wraps via flex-wrap; just give it a touch more room */
+  .bottomBar {
+    gap: 6px;
   }
 }

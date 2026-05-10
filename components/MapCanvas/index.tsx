@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import mapboxgl, { type Map as MBMap } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import styles from './index.module.css';
@@ -8,8 +8,10 @@ import {
   routesToGeoJson,
   type RoadIntelClient,
   type RouteFeatureCollection,
+  type SyncResult,
 } from '@/services/RoadIntelService';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
+import { useMapControl } from '@/stores/mapControlStore';
 
 const TOKEN = process.env['NEXT_PUBLIC_MAPBOX_TOKEN'] ?? '';
 if (TOKEN) mapboxgl.accessToken = TOKEN;
@@ -33,16 +35,6 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   // Flips off when the user pans/zooms manually; flips back on when they
   // tap the GeolocateControl button (top-right of the map).
   const followingRef = useRef(true);
-  // Allows the scan button (rendered outside the load handler closure) to
-  // re-trigger the road-intel layer fetch after a successful sync.
-  const refreshLayerRef = useRef<() => void>(() => {});
-  // Holds the road intel client so the scan button can call syncArea.
-  const roadIntelClientRef = useRef<RoadIntelClient | null>(null);
-
-  // Scan button state — local to MapCanvas, not lifted to a store since
-  // nothing else needs it.
-  const [scanning, setScanning] = useState(false);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -65,29 +57,20 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     map.addControl(geolocate, 'top-right');
 
     // Break auto-follow when the user pans/zooms by hand.
-    // Mapbox's `movestart` event has `originalEvent` set only for user-driven
-    // motion (drag, scroll-zoom, pinch); programmatic moves like our easeTo
-    // leave it undefined, so we don't accidentally lock ourselves out.
     map.on('movestart', (e) => {
       if (e.originalEvent) followingRef.current = false;
     });
-
-    // Re-engage following only when the user explicitly taps the
-    // GeolocateControl button (or on the very first successful fix).
-    // We can NOT listen to 'geolocate' here — that fires on every GPS
-    // sample, which would immediately undo the user's pan one tick later.
     geolocate.on('trackuserlocationstart', () => {
       followingRef.current = true;
     });
 
-    // Road Intelligence layer — only set up if the backend URL is configured.
+    // Road Intelligence layer setup ──────────────────────────────────
     let roadIntel: RoadIntelClient | null = null;
     let fetchTimer: ReturnType<typeof setTimeout> | null = null;
     let inFlight: AbortController | null = null;
 
     if (ROAD_INTEL_URL) {
       roadIntel = createRoadIntelClient(ROAD_INTEL_URL);
-      roadIntelClientRef.current = roadIntel;
     }
 
     const fetchAndRender = async (): Promise<void> => {
@@ -96,11 +79,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       if (!m) return;
       const bounds = m.getBounds();
       if (!bounds) return;
-
-      // Cancel any previous in-flight fetch
       inFlight?.abort();
       inFlight = new AbortController();
-
       const routes = await roadIntel.fetchInBbox(
         {
           min_lon: bounds.getWest(),
@@ -110,12 +90,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         },
         inFlight.signal,
       );
-
       const src = m.getSource(ROAD_INTEL_SOURCE) as mapboxgl.GeoJSONSource | undefined;
       src?.setData(routesToGeoJson(routes));
-
-      // Share the parsed routes with AppShell so it can snap the live GPS
-      // sample to the nearest road and unlock the on-road score multiplier.
       useRoadIntelRoutes.getState().setRoutes(routes);
     };
 
@@ -125,6 +101,24 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         void fetchAndRender();
       }, FETCH_DEBOUNCE_MS);
     };
+
+    // Register the scan handler with the shared store so the bottom-bar
+    // SCAN button (rendered elsewhere) can trigger a sync without holding
+    // a ref to MapCanvas.
+    if (roadIntel) {
+      const scanHandler = async (radiusM = 3000): Promise<SyncResult | null> => {
+        const m = mapRef.current;
+        if (!m || !roadIntel) return null;
+        const center = m.getCenter();
+        const result = await roadIntel.syncArea(center.lat, center.lng, radiusM);
+        if (result.status === 'ok' && result.synced > 0) {
+          // Refresh the map's road overlay layer to show the newly-added roads.
+          scheduleFetch();
+        }
+        return result;
+      };
+      useMapControl.getState().setScan(scanHandler);
+    }
 
     const popup = new mapboxgl.Popup({
       closeButton: true,
@@ -137,10 +131,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       geolocate.trigger();
 
       if (roadIntel) {
-        // Empty source; populated on first moveend.
         map.addSource(ROAD_INTEL_SOURCE, { type: 'geojson', data: EMPTY_FC });
 
-        // Line layer: width scales with zoom, color interpolates green→amber→red on score.
         map.addLayer({
           id: ROAD_INTEL_LAYER,
           type: 'line',
@@ -172,15 +164,9 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
         });
 
-        // Initial fetch + on every settled view change
         scheduleFetch();
         map.on('moveend', scheduleFetch);
 
-        // Expose the fetch trigger so the scan button can refresh after
-        // a successful sync.
-        refreshLayerRef.current = scheduleFetch;
-
-        // Click → popup with scores
         map.on('click', ROAD_INTEL_LAYER, (e) => {
           const feature = e.features?.[0];
           if (!feature) return;
@@ -210,7 +196,6 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
             .addTo(map);
         });
 
-        // Cursor affordance
         map.on('mouseenter', ROAD_INTEL_LAYER, () => {
           map.getCanvas().style.cursor = 'pointer';
         });
@@ -223,6 +208,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     return () => {
       if (fetchTimer) clearTimeout(fetchTimer);
       inFlight?.abort();
+      // Clear the scan handler so a stale closure can't be invoked after unmount.
+      useMapControl.getState().setScan(null);
       map.remove();
       mapRef.current = null;
     };
@@ -240,46 +227,9 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lon, position?.headingDeg]);
 
-  async function handleScan(): Promise<void> {
-    const m = mapRef.current;
-    const client = roadIntelClientRef.current;
-    if (!m || !client || scanning) return;
-    const center = m.getCenter();
-    setScanning(true);
-    setScanMessage('SCANNING…');
-    const result = await client.syncArea(center.lat, center.lng, 3000);
-    if (result.status === 'ok' && result.synced > 0) {
-      setScanMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
-      refreshLayerRef.current();
-    } else if (result.status === 'ok') {
-      setScanMessage('NO FUN ROADS HERE');
-    } else if (result.status === 'skipped') {
-      setScanMessage('AREA ALREADY COVERED');
-    } else {
-      setScanMessage('SCAN FAILED');
-    }
-    setScanning(false);
-    // Auto-clear the toast after a few seconds so the button label resets.
-    window.setTimeout(() => setScanMessage(null), 5000);
-  }
-
   return (
     <div className={styles.wrap}>
       <div ref={containerRef} className={styles.map} />
-      {ROAD_INTEL_URL && (
-        <button
-          type="button"
-          className={styles.scanBtn}
-          onClick={handleScan}
-          disabled={scanning}
-          aria-label="Scan this area for fun roads"
-        >
-          {scanning && <span className={styles.scanSpinner} aria-hidden="true" />}
-          <span className={styles.scanLabel}>
-            {scanMessage ?? 'SCAN THIS AREA'}
-          </span>
-        </button>
-      )}
     </div>
   );
 }

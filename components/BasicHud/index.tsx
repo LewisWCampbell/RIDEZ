@@ -10,6 +10,7 @@ import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
 import { DriverRating } from '@/components/Gauges/DriverRating';
 import { PitchRoll } from '@/components/Gauges/PitchRoll';
 import { TripRecordsPanel } from '@/components/TripRecordsPanel';
+import { ScanButton } from '@/components/ScanButton';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
@@ -20,9 +21,7 @@ export type BasicHudProps = {
   mapStyleUrl: string;
   cameraDistanceMeters: number | null;
   cameraType: 'speed' | 'red_light';
-  /** SensorService instance, for surfacing wake-lock state. */
   sensors?: SensorService;
-  /** Map renderer override. See components/MapCanvas/CONTRACT.md */
   MapComponent?: React.ComponentType<MapCanvasProps>;
 };
 
@@ -57,7 +56,6 @@ export function BasicHud({
 
   return (
     <div className={styles.root}>
-      {/* Full-bleed map background */}
       <div className={styles.mapContainer}>
         <MapComponent
           position={
@@ -69,7 +67,7 @@ export function BasicHud({
         />
       </div>
 
-      {/* Top-left: status pills + mode label */}
+      {/* Top-left: status pills, optional road banner, big hazard button */}
       <div className={`${styles.corner} ${styles.topLeft}`}>
         <div className={styles.statusBar}>
           <span className={styles.modeLabel}>BASIC · LIVE</span>
@@ -109,45 +107,46 @@ export function BasicHud({
             </span>
           </div>
         )}
-      </div>
-
-      {/* Top-right: driver rating (the new hero) */}
-      <div className={`${styles.corner} ${styles.topRight}`}>
-        <DriverRating />
-      </div>
-
-      {/* Bottom-left: heading + lateral G */}
-      <div className={`${styles.corner} ${styles.bottomLeft}`}>
-        <div className={styles.tile}>
-          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
-        </div>
-        <div className={styles.tile}>
-          <LateralGGauge motionActive={motionActive} />
-        </div>
-      </div>
-
-      {/* Bottom-right: pitch/roll + records panel */}
-      <div className={`${styles.corner} ${styles.bottomRight}`}>
-        <PitchRoll />
-        <TripRecordsPanel />
-      </div>
-
-      {/* Bottom-center: camera alert + hazard placeholder */}
-      <div className={styles.actionBar}>
-        {cameraDistanceMeters !== null && (
-          <CameraAlert
-            distanceMeters={cameraDistanceMeters}
-            unitSystem={unitSystem}
-            type={cameraType}
-          />
-        )}
         <button
           className={styles.hazardBtn}
           disabled
           aria-label="Report hazard (coming soon)"
         >
-          ⚠ HAZARD <span className={styles.hazardSoon}>(soon)</span>
+          <span className={styles.hazardIcon}>⚠</span>
+          <span className={styles.hazardLabel}>REPORT HAZARD</span>
+          <span className={styles.hazardSoon}>coming soon</span>
         </button>
+      </div>
+
+      {/* Top-right: driver rating */}
+      <div className={`${styles.corner} ${styles.topRight}`}>
+        <DriverRating />
+      </div>
+
+      {/* Camera alert floats just above the bottom bar when active */}
+      {cameraDistanceMeters !== null && (
+        <div className={styles.cameraAlertSlot}>
+          <CameraAlert
+            distanceMeters={cameraDistanceMeters}
+            unitSystem={unitSystem}
+            type={cameraType}
+          />
+        </div>
+      )}
+
+      {/* Bottom bar: heading | g-force | scan | horizon | records */}
+      <div className={styles.bottomBar}>
+        <div className={styles.bottomTile}>
+          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
+        </div>
+        <div className={styles.bottomTile}>
+          <LateralGGauge motionActive={motionActive} />
+        </div>
+        <ScanButton />
+        <div className={styles.bottomTile}>
+          <PitchRoll />
+        </div>
+        <TripRecordsPanel />
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
