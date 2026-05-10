@@ -6,6 +6,15 @@ import { useOrientation } from '@/stores/orientationStore';
 const SIZE = 56;
 const READOUT_INTERVAL_MS = 250;
 
+// Pitch tape geometry — vertical strip beside the horizon dial that shows
+// the user's pitch as a moving scale. Visible window covers ±30°; values
+// beyond that are clipped (the tape itself runs from ±60°).
+const TAPE_W = 24;
+const TAPE_H = 56;
+const TAPE_VISIBLE_DEG = 30;
+const TAPE_PIX_PER_DEG = TAPE_H / 2 / TAPE_VISIBLE_DEG;
+const TAPE_TICK_DEGS = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60];
+
 // Auto-calibration: when the phone has been still for this long with low
 // variance in beta/gamma, treat that as the user's natural mounted/holding
 // pose (windshield mount, hand, dash cradle, whatever) and use it as zero.
@@ -261,6 +270,79 @@ export function PitchRoll() {
           );
         })}
       </svg>
+
+      {/* Vertical pitch tape — second gauge in the same tile.
+          Shows the calibrated pitch as a moving ladder; the center
+          arrows are fixed and the numbered ticks scroll past them. */}
+      <svg
+        className={styles.pitchTape}
+        viewBox={`0 0 ${TAPE_W} ${TAPE_H}`}
+        aria-hidden="true"
+        role="presentation"
+      >
+        <defs>
+          <clipPath id="pitchtape-clip">
+            <rect x={0} y={0} width={TAPE_W} height={TAPE_H} rx={2} />
+          </clipPath>
+        </defs>
+
+        {/* Background */}
+        <rect width={TAPE_W} height={TAPE_H} rx={2} fill="var(--bg-3)" />
+
+        {/* Tape group — translated vertically by current pitch.
+            Positive beta (nose up) shifts the tape DOWN so the +N° label
+            slides toward the fixed center indicator. */}
+        <g
+          clipPath="url(#pitchtape-clip)"
+          transform={`translate(0 ${beta === null ? 0 : Math.max(-TAPE_H, Math.min(TAPE_H, beta * TAPE_PIX_PER_DEG))})`}
+          style={beta === null ? { opacity: 0.3 } : undefined}
+        >
+          {TAPE_TICK_DEGS.map((deg) => {
+            const y = TAPE_H / 2 - deg * TAPE_PIX_PER_DEG;
+            const isMajor = deg % 30 === 0;
+            const isPositive = deg > 0;
+            return (
+              <g key={deg}>
+                <line
+                  x1={isMajor ? 2 : 4}
+                  x2={isMajor ? 14 : 9}
+                  y1={y}
+                  y2={y}
+                  stroke="var(--neon-cyan)"
+                  strokeWidth={isMajor ? 1 : 0.6}
+                  opacity={isMajor ? 0.85 : 0.45}
+                />
+                {isMajor && deg !== 0 && (
+                  <text
+                    x={TAPE_W - 2}
+                    y={y + 2.2}
+                    fontSize="5.5"
+                    fill="var(--neon-cyan)"
+                    textAnchor="end"
+                    fontFamily="var(--font-mono)"
+                    fontWeight={800}
+                  >
+                    {isPositive ? `+${deg}` : `${deg}`}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Fixed center indicator — accent-red arrows pointing at the
+            current pitch value on the moving tape */}
+        <line x1={0} x2={TAPE_W} y1={TAPE_H / 2} y2={TAPE_H / 2} stroke="var(--accent)" strokeWidth={1.2} />
+        <polygon
+          points={`0,${TAPE_H / 2 - 3} 4,${TAPE_H / 2} 0,${TAPE_H / 2 + 3}`}
+          fill="var(--accent)"
+        />
+        <polygon
+          points={`${TAPE_W},${TAPE_H / 2 - 3} ${TAPE_W - 4},${TAPE_H / 2} ${TAPE_W},${TAPE_H / 2 + 3}`}
+          fill="var(--accent)"
+        />
+      </svg>
+
       <div className={styles.readout}>
         <span>P {readout.beta !== null ? Math.round(readout.beta) : '—'}°</span>
         <span>R {readout.gamma !== null ? Math.round(readout.gamma) : '—'}°</span>

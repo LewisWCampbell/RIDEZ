@@ -84,6 +84,13 @@
   filter: drop-shadow(0 0 6px color-mix(in oklab, var(--neon-cyan) 30%, transparent));
 }
 
+.pitchTape {
+  width: 24px;
+  height: 56px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--neon-cyan) 25%, transparent));
+}
+
 .readout {
   display: flex;
   flex-direction: column;
