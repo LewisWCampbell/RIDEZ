@@ -7,9 +7,8 @@ import type { MapCanvasProps } from '@/components/MapCanvas';
 import { MapCanvas } from '@/components/MapCanvas';
 import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
 import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
-import { DriverRating } from '@/components/Gauges/DriverRating';
 import { PitchRoll } from '@/components/Gauges/PitchRoll';
-import { TripRecordsPanel } from '@/components/TripRecordsPanel';
+import { RatingRecordsTile } from '@/components/RatingRecordsTile';
 import { ScanButton } from '@/components/ScanButton';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
@@ -129,7 +128,7 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Bottom bar: heading | g-force | scan | horizon | records | rating */}
+      {/* Bottom bar: heading | g-force | scan | horizon | rating+records */}
       <div className={styles.bottomBar}>
         <div className={styles.bottomTile}>
           <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
@@ -141,8 +140,9 @@ export function BasicHud({
         <div className={styles.bottomTile}>
           <PitchRoll />
         </div>
-        <TripRecordsPanel />
-        <DriverRating />
+        <div className={styles.bottomTile}>
+          <RatingRecordsTile />
+        </div>
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
