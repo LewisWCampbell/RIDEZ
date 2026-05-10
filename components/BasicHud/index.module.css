@@ -31,15 +31,9 @@
   top: calc(var(--tripmeter-h) + 12px);
   left: 12px;
   align-items: flex-start;
-  max-width: calc(100% - 130px);
-}
-
-.topRight {
-  top: calc(var(--tripmeter-h) + 12px);
-  right: 12px;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 8px;
+  /* Top-right is gone now — rating + records moved into the bottom bar
+     — so the top-left can take more horizontal room for the hazard button. */
+  max-width: calc(100% - 24px);
 }
 
 /* ── Status bar (top-left) ─────────────────────────────────────────── */
@@ -288,22 +282,21 @@
 
 @media (orientation: portrait) {
   .topLeft {
-    max-width: calc(55% - 12px);
+    max-width: calc(100% - 24px);
   }
   .hazardBtn {
     width: 100%;
     max-width: calc(100vw - 24px);
   }
-  /* Stack rating + records vertically in portrait — side-by-side eats too
-     much horizontal real estate on phones */
-  .topRight {
-    flex-direction: column;
-    align-items: flex-end;
-  }
-  /* Tighten bar gap on narrow portrait screens */
+  /* Tighten bar gap on narrow portrait screens; allow the bar to wrap
+     when 6 tiles can't fit one-row on a phone */
   .bottomBar {
     gap: 5px;
     left: 6px;
     right: 6px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--bottom-bar-h);
+    padding: 4px 0;
   }
 }

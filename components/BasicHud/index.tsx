@@ -118,12 +118,6 @@ export function BasicHud({
         </button>
       </div>
 
-      {/* Top-right: driver rating + records panel side by side */}
-      <div className={`${styles.corner} ${styles.topRight}`}>
-        <DriverRating />
-        <TripRecordsPanel />
-      </div>
-
       {/* Camera alert floats just above the bottom bar when active */}
       {cameraDistanceMeters !== null && (
         <div className={styles.cameraAlertSlot}>
@@ -135,7 +129,7 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Bottom bar: heading | g-force | scan | horizon */}
+      {/* Bottom bar: heading | g-force | scan | horizon | records | rating */}
       <div className={styles.bottomBar}>
         <div className={styles.bottomTile}>
           <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
@@ -147,6 +141,8 @@ export function BasicHud({
         <div className={styles.bottomTile}>
           <PitchRoll />
         </div>
+        <TripRecordsPanel />
+        <DriverRating />
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
