@@ -22,14 +22,14 @@
   flex-shrink: 1;
 
   /* Continuous gradient — black on the left where records live, fading
-   * into a faint red wash on the right where the score sits. This single
-   * background spans the whole tile so it reads as one container. */
+   * into a bright neon-red wash on the right where the score sits. This
+   * single background spans the whole tile so it reads as one container. */
   background:
     linear-gradient(
       90deg,
       color-mix(in oklab, #000 70%, transparent) 0%,
       color-mix(in oklab, #000 65%, transparent) 55%,
-      color-mix(in oklab, var(--accent) 22%, color-mix(in oklab, #000 60%, transparent)) 100%
+      color-mix(in oklab, var(--neon-red) 28%, color-mix(in oklab, #000 60%, transparent)) 100%
     );
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
@@ -178,24 +178,25 @@
   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 60%, transparent);
 }
 
-/* The hero — big bright red number, always. Tier modulates intensity
- * via animation/glow, not hue. */
+/* The hero — bright neon red, always. Uses --neon-red (a punchier
+ * #ff1a35) instead of the muted brand --accent so it actually pops
+ * against the map. Tier modulates intensity via animation/glow, not hue. */
 .score {
   font-family: var(--font-mono);
   font-size: 44px;
   font-weight: 900;
   letter-spacing: -0.05em;
   line-height: 1;
-  color: var(--accent);
+  color: var(--neon-red);
   text-shadow:
-    0 0 12px color-mix(in oklab, var(--accent) 80%, transparent),
-    0 0 24px color-mix(in oklab, var(--accent) 40%, transparent);
+    0 0 12px color-mix(in oklab, var(--neon-red) 90%, transparent),
+    0 0 24px color-mix(in oklab, var(--neon-red) 55%, transparent);
   transition: text-shadow 0.3s ease;
 }
 .tile[data-tier='in_zone'] .score {
   text-shadow:
-    0 0 16px color-mix(in oklab, var(--accent) 90%, transparent),
-    0 0 28px color-mix(in oklab, var(--accent) 50%, transparent);
+    0 0 18px color-mix(in oklab, var(--neon-red) 100%, transparent),
+    0 0 32px color-mix(in oklab, var(--neon-red) 65%, transparent);
 }
 .tile[data-tier='sending'] .score {
   animation: sendingPulse 1.4s ease-in-out infinite;
@@ -203,13 +204,13 @@
 @keyframes sendingPulse {
   0%, 100% {
     text-shadow:
-      0 0 16px color-mix(in oklab, var(--accent) 85%, transparent),
-      0 0 28px color-mix(in oklab, var(--accent) 50%, transparent);
+      0 0 18px color-mix(in oklab, var(--neon-red) 95%, transparent),
+      0 0 30px color-mix(in oklab, var(--neon-red) 60%, transparent);
   }
   50% {
     text-shadow:
-      0 0 26px color-mix(in oklab, var(--accent) 100%, transparent),
-      0 0 40px color-mix(in oklab, var(--accent) 65%, transparent);
+      0 0 28px color-mix(in oklab, var(--neon-red) 100%, transparent),
+      0 0 44px color-mix(in oklab, var(--neon-red) 80%, transparent);
   }
 }
 

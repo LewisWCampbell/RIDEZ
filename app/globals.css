@@ -8,6 +8,9 @@
   /* Neon accents */
   --neon-cyan: #00f0ff;
   --neon-pink: #ff0080;
+  /* Bright neon red for the dominant rating digit — punchier than the
+   * brand `--accent` (#e10600) so it pops against the map background. */
+  --neon-red: #ff1a35;
 
   /* Sizing */
   --tripmeter-h: 44px;

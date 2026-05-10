@@ -7,13 +7,17 @@ const SIZE = 56;
 const READOUT_INTERVAL_MS = 250;
 
 // Pitch tape geometry — vertical strip beside the horizon dial that shows
-// the user's pitch as a moving scale. Visible window covers ±30°; values
-// beyond that are clipped (the tape itself runs from ±60°).
+// the user's pitch as a moving scale. Visible window covers ±60° at
+// neutral so the user can read +30, +40, +60 (etc.) without having to
+// tilt that far first. Tape data still runs ±60°.
 const TAPE_W = 24;
 const TAPE_H = 56;
-const TAPE_VISIBLE_DEG = 30;
+const TAPE_VISIBLE_DEG = 60;
 const TAPE_PIX_PER_DEG = TAPE_H / 2 / TAPE_VISIBLE_DEG;
 const TAPE_TICK_DEGS = [-60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60];
+// Number labels render every 20°: ±20, ±40, ±60. Minor ticks every 10°
+// stay unlabeled so the tape doesn't get crowded.
+const TAPE_LABEL_STEP = 20;
 
 // Auto-calibration: when the phone has been still for this long with low
 // variance in beta/gamma, treat that as the user's natural mounted/holding
@@ -297,23 +301,24 @@ export function PitchRoll() {
         >
           {TAPE_TICK_DEGS.map((deg) => {
             const y = TAPE_H / 2 - deg * TAPE_PIX_PER_DEG;
-            const isMajor = deg % 30 === 0;
+            const isLabeled = deg !== 0 && deg % TAPE_LABEL_STEP === 0;
+            const isMajor = isLabeled;
             const isPositive = deg > 0;
             return (
               <g key={deg}>
                 <line
                   x1={isMajor ? 2 : 4}
-                  x2={isMajor ? 14 : 9}
+                  x2={isMajor ? 12 : 8}
                   y1={y}
                   y2={y}
                   stroke="var(--neon-cyan)"
                   strokeWidth={isMajor ? 1 : 0.6}
-                  opacity={isMajor ? 0.85 : 0.45}
+                  opacity={isMajor ? 0.85 : 0.4}
                 />
-                {isMajor && deg !== 0 && (
+                {isLabeled && (
                   <text
                     x={TAPE_W - 2}
-                    y={y + 2.2}
+                    y={y + 2}
                     fontSize="5.5"
                     fill="var(--neon-cyan)"
                     textAnchor="end"
