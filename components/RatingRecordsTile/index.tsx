@@ -45,19 +45,7 @@ export function RatingRecordsTile() {
       role="status"
       aria-label="Driver rating and trip records"
     >
-      {/* Left column — big red rating dominates */}
-      <div className={styles.ratingCol}>
-        <div className={styles.ratingHead}>
-          <span className={styles.label}>RATING</span>
-          <span className={styles.scoredBadge} data-on={onScoredRoad}>
-            {onScoredRoad ? '★ ON' : '— FREE'}
-          </span>
-        </div>
-        <div className={styles.score}>{score}</div>
-        <span className={styles.tierLabel}>{labelByTier[tier]}</span>
-      </div>
-
-      {/* Right column — records 2x2 grid */}
+      {/* Left column — records 2x2 grid */}
       <div className={styles.recordsCol}>
         <span className={styles.recordsHead}>RECORDS</span>
         <div className={styles.grid}>
@@ -78,6 +66,18 @@ export function RatingRecordsTile() {
             <span className={styles.v}>{formatSecondsCompact(secondsOnScoredRoads)}</span>
           </div>
         </div>
+      </div>
+
+      {/* Right column — big red rating dominates */}
+      <div className={styles.ratingCol}>
+        <div className={styles.ratingHead}>
+          <span className={styles.label}>RATING</span>
+          <span className={styles.scoredBadge} data-on={onScoredRoad}>
+            {onScoredRoad ? '★ ON' : '— FREE'}
+          </span>
+        </div>
+        <div className={styles.score}>{score}</div>
+        <span className={styles.tierLabel}>{labelByTier[tier]}</span>
       </div>
     </div>
   );
