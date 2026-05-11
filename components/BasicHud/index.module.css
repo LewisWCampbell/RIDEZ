@@ -475,14 +475,13 @@
   /* Each cluster is a full-width row, fixed compact height. The
    * asymmetric "wing" radius from landscape doesn't make sense when
    * stacked — drop to symmetric, slightly chunky corners.
-   * 68px gives the right cluster's rating-tile content (4-row records
-   * stacked next to a 36px score + tier label) room to breathe; 60
-   * was just barely too tight. */
+   * 84px gives the right cluster's rating tile room for the portrait
+   * layout: 2×2 records grid stacked above the 50px rev-counter. */
   .gaugeCluster,
   .gaugeClusterRight {
     flex: 0 0 auto;
     width: 100%;
-    height: 68px;
+    height: 84px;
     border-radius: 14px;
   }
 
@@ -493,8 +492,8 @@
   }
 
   /* Camera alert sits ABOVE the now-much-taller stacked dock.
-   * Three 68px rows + two 6px gaps + 6px bottom padding = 222px. */
+   * Three 84px rows + two 6px gaps + 6px bottom padding = 270px. */
   .cameraAlertSlot {
-    bottom: 228px;
+    bottom: 276px;
   }
 }

@@ -188,3 +188,14 @@
     animation: none;
   }
 }
+
+/* Portrait — the rating tile flips to a vertical layout (records on
+ * top, gauge below), so the rev-counter shrinks to fit the bottom
+ * half of the cluster row without crowding the records grid. */
+@media (orientation: portrait) {
+  .gauge {
+    width: 50px;
+    height: 50px;
+    align-self: center;
+  }
+}

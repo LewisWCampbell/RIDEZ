@@ -143,11 +143,37 @@
 }
 
 /* ── Portrait ──────────────────────────────────────────────────────── */
-
+/*
+ * In portrait, flip the tile to a vertical layout: records ABOVE the
+ * rev-counter (legend on top, rating below). The 4 record cells
+ * collapse into a 2×2 grid so they fit in the top half of the tile,
+ * with the rev-counter centered in the bottom half. The rev-counter
+ * itself shrinks via its own portrait override so the whole stack
+ * fits in the cluster's portrait height.
+ */
 @media (orientation: portrait) {
   .tile {
-    min-width: 200px;
-    padding: 4px 8px;
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    min-width: 0;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+  .grid {
+    /* 2x2 grid in portrait — half as tall as the 4-stack, leaves room
+     * for the rev-counter below. */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 1px;
+    flex-shrink: 0;
+  }
+  .cell {
+    padding: 0 4px;
+  }
+  .v {
+    font-size: 11px;
   }
 }

@@ -169,7 +169,7 @@
      * content stacked in the middle. Match the cluster row height
      * (60px) for visual balance. */
     width: 100%;
-    height: 68px;
+    height: 84px;
     flex-direction: row;
     gap: 10px;
     padding: 6px 14px;
