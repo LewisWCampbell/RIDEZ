@@ -28,7 +28,9 @@
   backdrop-filter: blur(14px) saturate(180%);
   /* Thicker border for "physical" feel — twice the gauge cluster border. */
   border: 2px solid color-mix(in oklab, var(--neon-green) 75%, transparent);
-  border-radius: 14px;
+  /* Heavily rounded — pairs with the curvy gauge clusters and reads as
+   * a chunky arcade dome. */
+  border-radius: 22px;
 
   /* Depth stack: inset highlight on top + inset shadow on bottom for
    * the dome, plus outer halo + drop shadow for the raised effect. */

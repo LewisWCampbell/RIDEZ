@@ -295,7 +295,9 @@
   min-width: 0;
 }
 .labelClusterRight {
-  flex: 1.6 1 0;
+  /* Match the right gauge cluster's flex below so labels line up over
+   * their gauges (clusterRight is 1.3, not 1.6 anymore). */
+  flex: 1.3 1 0;
 }
 .labelCell {
   flex: 1 1 0;
@@ -362,17 +364,26 @@
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid color-mix(in oklab, var(--neon-cyan) 30%, transparent);
-  border-radius: 12px;
+  /* Asymmetric radius — outer edge curves out like an arcade instrument
+   * cluster "wing", inner edge (facing the SCAN button) is tighter so
+   * the dock channel reads as a continuous shape. Elliptical curve
+   * gives an extra-curvy "swoop" rather than a flat quarter-circle. */
+  border-radius: 26px 8px 8px 26px / 32px 8px 8px 32px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 12px color-mix(in oklab, var(--neon-cyan) 16%, transparent),
-    0 6px 16px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+    0 8px 20px rgba(0, 0, 0, 0.6);
   overflow: hidden;
 }
 
-/* Right cluster carries the wider RATING+RECORDS tile — extra share. */
+/* Right cluster — mirrored radius (curves out to the right). Modest
+ * flex bump (1 → 1.3) since the RATING+RECORDS tile is wider than a
+ * single gauge — but nowhere near the previous 1.6× share, so the
+ * two sides feel more balanced. */
 .gaugeClusterRight {
-  flex: 1.6 1 0;
+  flex: 1.3 1 0;
+  border-radius: 8px 26px 26px 8px / 8px 32px 32px 8px;
 }
 
 /* Cluster top-edge accent — cyan→pink gradient threading the panel. */
