@@ -11,6 +11,7 @@ import { PitchRoll } from '@/components/Gauges/PitchRoll';
 import { RatingRecordsTile } from '@/components/RatingRecordsTile';
 import { ScanButton } from '@/components/ScanButton';
 import { SpotifyBar } from '@/components/SpotifyBar';
+import { FollowButton } from '@/components/FollowButton';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
@@ -65,6 +66,14 @@ export function BasicHud({
           }
           styleUrl={mapStyleUrl}
         />
+      </div>
+
+      {/* FOLLOW button — overlays the map's top-right. Replaces the
+       * default Mapbox GeolocateControl icon (which we hide via CSS in
+       * MapCanvas) with a labeled, color-coded pill. Blinks blue when
+       * auto-following the user dot, greys out when broken. */}
+      <div className={styles.followSlot}>
+        <FollowButton />
       </div>
 
       {/* Top-left: status pills, optional road banner, big hazard button */}

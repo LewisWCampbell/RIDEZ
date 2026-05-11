@@ -9,6 +9,38 @@
   height: 100%;
 }
 
+/* Hide the default Mapbox GeolocateControl button — we replace it with
+ * the custom FOLLOW button rendered elsewhere in the HUD. The control
+ * itself is still active (handles location permission + user dot +
+ * accuracy circle); only its UI button is hidden. */
+.wrap :global(.mapboxgl-ctrl-top-right .mapboxgl-ctrl-group) {
+  display: none;
+}
+
+/* Custom heading arrow — sits on top of the user-location dot and
+ * rotates to GPS heading. `rotationAlignment: 'map'` (set in TSX) means
+ * the rotation is in WORLD coordinates, so the arrow always points to
+ * its real-world bearing regardless of the map's rotation or the
+ * device's screen orientation. */
+.headingArrow {
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Sit just above the user-location dot. The dot itself is rendered
+   * by Mapbox at its own marker layer; this overlay is offset upward
+   * a touch so it reads as the dot's "front." */
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--neon-cyan) 70%, transparent));
+}
+.headingArrow svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--neon-cyan);
+}
+
 /* ── Scan This Area button ──────────────────────────────────────────── */
 /*
  * Floating button to trigger an on-demand sync of scored roads for the

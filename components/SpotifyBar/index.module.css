@@ -1,6 +1,16 @@
-/* Spotify pill — matches the .statusBar rounded pill exactly so they sit
- * side-by-side with the same vertical rhythm. Spotify green takes the
- * place of accent-red on the status bar's edge. */
+/* Spotify pill + playback-controls panel.
+ *
+ * The pill itself matches the .statusBar rounded pill exactly so they
+ * sit side-by-side with the same vertical rhythm. Spotify green takes
+ * the place of accent-red on the status bar's edge.
+ *
+ * Tapping the pill while connected reveals the .controls panel below
+ * (prev/play-pause/next). Auto-dismisses 10s after last interaction. */
+
+.wrapper {
+  position: relative;
+  display: inline-flex;
+}
 
 .pill {
   display: inline-flex;
@@ -81,4 +91,117 @@
 @keyframes spotifyPulse {
   0%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0.35; }
+}
+
+/* ── Playback controls panel ──────────────────────────────────────── */
+/*
+ * Sits below the pill, opens on tap when connected. Auto-dismisses 10s
+ * after the last interaction (handled in TSX). Glass shell echoes the
+ * pill's styling. */
+
+.controls {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+
+  background: color-mix(in oklab, #000 75%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid color-mix(in oklab, #1ed760 60%, transparent);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 18px color-mix(in oklab, #1ed760 35%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.6);
+
+  animation: controlsIn 0.18s ease-out;
+}
+
+@keyframes controlsIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.trackMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.trackName {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #1ed760;
+  text-shadow: 0 0 6px color-mix(in oklab, #1ed760 45%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trackArtist {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.controlsRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ctrlBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+
+  background: color-mix(in oklab, #000 60%, transparent);
+  border: 1px solid color-mix(in oklab, #1ed760 50%, transparent);
+  color: #1ed760;
+  cursor: pointer;
+
+  transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ctrlBtn:hover {
+  background: color-mix(in oklab, #1ed760 12%, transparent);
+  box-shadow: 0 0 10px color-mix(in oklab, #1ed760 45%, transparent);
+}
+.ctrlBtn:active {
+  transform: scale(0.92);
+}
+
+/* The big play/pause button — visually dominant in the trio. */
+.ctrlPrimary {
+  width: 48px;
+  height: 48px;
+  background: color-mix(in oklab, #1ed760 22%, #000);
+  border-color: #1ed760;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.2),
+    0 0 14px color-mix(in oklab, #1ed760 60%, transparent),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  color: #fff;
+}
+.ctrlPrimary:hover {
+  background: color-mix(in oklab, #1ed760 35%, #000);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    0 0 20px color-mix(in oklab, #1ed760 80%, transparent),
+    0 4px 10px rgba(0, 0, 0, 0.5);
 }

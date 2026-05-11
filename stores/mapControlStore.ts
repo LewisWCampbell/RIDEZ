@@ -4,25 +4,47 @@ import type { SyncResult } from '@/services/RoadIntelService';
 /**
  * Bridge between MapCanvas (which owns the live Mapbox instance + the road
  * intel client) and any external UI that wants to trigger map actions
- * — most notably the SCAN button living in the bottom bar.
+ * — most notably the SCAN button living in the bottom bar and the
+ * FOLLOW button overlaying the map's top-right.
  *
- * MapCanvas registers a `scan` handler in its mount effect and clears it
- * on unmount. Buttons elsewhere in the tree call `useMapControl.getState().scan?.()`
- * without needing a ref to MapCanvas itself. Keeps the swappable
- * MapComponent prop contract simple — alternate implementations just
- * leave `scan` null and the button degrades to disabled.
+ * MapCanvas registers `scan` + `triggerFollow` handlers in its mount
+ * effect and clears them on unmount. Buttons elsewhere in the tree call
+ * `useMapControl.getState().scan?.()` / `triggerFollow?.()` without
+ * needing a ref to MapCanvas. Keeps the swappable MapComponent prop
+ * contract simple — alternate implementations just leave the handlers
+ * null and the buttons degrade to disabled.
  */
 
 export type ScanHandler = (radiusM?: number) => Promise<SyncResult | null>;
+export type FollowTriggerHandler = () => void;
 
 type State = {
   scan: ScanHandler | null;
   setScan: (handler: ScanHandler | null) => void;
+
+  /** Whether the map is currently auto-following the user's GPS dot. */
+  isFollowing: boolean;
+  setFollowing: (b: boolean) => void;
+
+  /** Tell the map to re-engage follow mode (re-centers + flips on the
+   *  GeolocateControl). MapCanvas registers this on mount. */
+  triggerFollow: FollowTriggerHandler | null;
+  setTriggerFollow: (handler: FollowTriggerHandler | null) => void;
 };
 
 export const useMapControl = create<State>((set) => ({
   scan: null,
   setScan(handler) {
     set({ scan: handler });
+  },
+
+  isFollowing: true,
+  setFollowing(b) {
+    set({ isFollowing: b });
+  },
+
+  triggerFollow: null,
+  setTriggerFollow(handler) {
+    set({ triggerFollow: handler });
   },
 }));

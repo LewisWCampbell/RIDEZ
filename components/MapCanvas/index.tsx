@@ -35,6 +35,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   // Flips off when the user pans/zooms manually; flips back on when they
   // tap the GeolocateControl button (top-right of the map).
   const followingRef = useRef(true);
+  // Custom heading marker that we control directly so we can use GPS
+  // heading (reliable + orientation-independent) instead of Mapbox's
+  // built-in compass-based heading display.
+  const headingMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -51,17 +55,36 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     const geolocate = new mapboxgl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true, timeout: 10_000 },
       trackUserLocation: true,
-      showUserHeading: true,
+      // Disabled — Mapbox's built-in heading display uses raw
+      // DeviceOrientationEvent.alpha (or webkitCompassHeading on iOS)
+      // without remapping for screen orientation, so the arrow points
+      // the wrong way in landscape and is unreliable on iOS. We render
+      // our own heading marker below that uses GPS heading +
+      // rotationAlignment:'map' for correctness.
+      showUserHeading: false,
       showAccuracyCircle: true,
     });
     map.addControl(geolocate, 'top-right');
 
     // Break auto-follow when the user pans/zooms by hand.
     map.on('movestart', (e) => {
-      if (e.originalEvent) followingRef.current = false;
+      if (e.originalEvent) {
+        followingRef.current = false;
+        useMapControl.getState().setFollowing(false);
+      }
     });
     geolocate.on('trackuserlocationstart', () => {
       followingRef.current = true;
+      useMapControl.getState().setFollowing(true);
+    });
+    geolocate.on('trackuserlocationend', () => {
+      followingRef.current = false;
+      useMapControl.getState().setFollowing(false);
+    });
+
+    // External FOLLOW button calls this to re-engage tracking.
+    useMapControl.getState().setTriggerFollow(() => {
+      geolocate.trigger();
     });
 
     // Road Intelligence layer setup ──────────────────────────────────
@@ -126,6 +149,27 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       maxWidth: '280px',
       className: 'ridez-road-popup',
     });
+
+    // Custom heading marker — a triangular arrow rendered on top of the
+    // Mapbox user-location dot. We control rotation ourselves using GPS
+    // heading (direction of travel), which is reliable across iOS/Android
+    // and unaffected by how the user is holding their phone.
+    // `rotationAlignment: 'map'` ties the arrow to world coordinates: 0°
+    // is true north regardless of the map's bearing or the device's
+    // screen orientation. The marker only appears once we have a heading
+    // (i.e. the user is moving).
+    const headingEl = document.createElement('div');
+    headingEl.className = styles['headingArrow'] ?? '';
+    headingEl.setAttribute('aria-hidden', 'true');
+    headingEl.innerHTML =
+      '<svg viewBox="0 0 24 24"><path d="M12 2 L18 14 L12 11 L6 14 Z" /></svg>';
+    const headingMarker = new mapboxgl.Marker({
+      element: headingEl,
+      anchor: 'center',
+      rotationAlignment: 'map',
+      pitchAlignment: 'map',
+    });
+    // Don't add to the map until we have both a position AND a heading.
 
     map.on('load', () => {
       geolocate.trigger();
@@ -205,16 +249,40 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       }
     });
 
+    headingMarkerRef.current = headingMarker;
+
     return () => {
       if (fetchTimer) clearTimeout(fetchTimer);
       inFlight?.abort();
-      // Clear the scan handler so a stale closure can't be invoked after unmount.
+      // Clear the scan + follow handlers so a stale closure can't be
+      // invoked after unmount.
       useMapControl.getState().setScan(null);
+      useMapControl.getState().setTriggerFollow(null);
+      headingMarker.remove();
+      headingMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleUrl]);
+
+  // Drive the custom heading marker from the position prop. Add it to
+  // the map when we have a heading (moving); remove when heading is null
+  // (stationary) so we don't show a stale arrow.
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = headingMarkerRef.current;
+    if (!map || !marker || !position) return;
+    marker.setLngLat([position.lon, position.lat]);
+    if (position.headingDeg !== null) {
+      marker.setRotation(position.headingDeg);
+      // addTo() is idempotent — calling it on an already-attached marker
+      // is a no-op, so we don't need to track "is attached" state.
+      marker.addTo(map);
+    } else {
+      marker.remove();
+    }
+  }, [position]);
 
   useEffect(() => {
     if (!mapRef.current || !position || !followingRef.current) return;

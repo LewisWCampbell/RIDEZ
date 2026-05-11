@@ -246,6 +246,19 @@
   line-height: 1;
 }
 
+/* ── FOLLOW button slot (top-right of the map area) ────────────────── */
+/*
+ * Replaces the Mapbox GeolocateControl icon (which we hide via CSS in
+ * MapCanvas). Floats above the map at the top-right; same vertical
+ * position as the Mapbox icon used to occupy. */
+.followSlot {
+  position: absolute;
+  top: calc(var(--tripmeter-h) + 12px);
+  right: 12px;
+  z-index: 6;
+  pointer-events: auto;
+}
+
 /* ── Camera alert (floats above bottom bar when active) ────────────── */
 
 .cameraAlertSlot {

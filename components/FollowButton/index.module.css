@@ -1,0 +1,82 @@
+/* FOLLOW pill — pulses neon-blue when active (auto-following the user
+ * dot), greys out when the user has broken follow by panning. The same
+ * pill shape as the status bar / Spotify pill so the HUD's pill
+ * vocabulary stays consistent. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 8px;
+
+  background: color-mix(in oklab, #000 65%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Greyed-out (disengaged) state — user has panned by hand. */
+.btn[data-enabled='false'] {
+  color: var(--fg-3);
+  border: 1px solid color-mix(in oklab, var(--fg-3) 35%, transparent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  opacity: 0.75;
+}
+.btn[data-enabled='false']:hover {
+  color: var(--fg-2);
+  border-color: color-mix(in oklab, var(--fg-2) 60%, transparent);
+  opacity: 1;
+}
+
+/* Active (following) state — blue, pulses softly so the user can see
+ * at a glance that auto-follow is on. The neon-cyan token doubles as
+ * "navigation blue" in this palette. */
+.btn[data-enabled='true'] {
+  color: var(--neon-cyan);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 70%, transparent);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  box-shadow:
+    0 0 12px color-mix(in oklab, var(--neon-cyan) 45%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+  animation: followBlink 1.6s ease-in-out infinite;
+}
+
+@keyframes followBlink {
+  0%, 100% {
+    box-shadow:
+      0 0 10px color-mix(in oklab, var(--neon-cyan) 40%, transparent),
+      0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 18px color-mix(in oklab, var(--neon-cyan) 75%, transparent),
+      0 0 28px color-mix(in oklab, var(--neon-cyan) 35%, transparent),
+      0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, currentColor 60%, transparent));
+}
+
+.label {
+  line-height: 1;
+}
+
+/* Honor reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .btn[data-enabled='true'] {
+    animation: none;
+  }
+}
