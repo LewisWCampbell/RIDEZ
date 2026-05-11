@@ -267,7 +267,7 @@
 
 .cameraAlertSlot {
   position: absolute;
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--bottom-bar-h) + 12px);
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px + var(--bottom-bar-h) + 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
@@ -288,10 +288,11 @@
  * over its gauge / button. */
 .labelStrip {
   position: absolute;
-  /* Respect iOS home-indicator safe-area when present. */
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--bottom-bar-h) + 4px);
-  left: 10px;
-  right: 10px;
+  /* Sits directly above the bar — same horizontal extent so labels
+   * align with the wells inside the bar. */
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px + var(--bottom-bar-h) + 4px);
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
   height: 14px;
   z-index: 5;
 
@@ -345,9 +346,14 @@
  */
 .bottomBar {
   position: absolute;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  left: 10px;
-  right: 10px;
+  /* Raised a touch more from the bottom + spans edge-to-edge across
+   * the full screen width (only the iOS landscape side-notch insets
+   * pull it inward). The old 10px left/right margins were cropping
+   * the bar visually — now the panel feels like a proper dashboard
+   * tray instead of a centered floating widget. */
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px);
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
   height: var(--bottom-bar-h);
   z-index: 5;
 
@@ -360,7 +366,8 @@
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  /* Rounded tray that floats above the bottom edge. */
+  border-radius: 16px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 -1px 0 rgba(0, 0, 0, 0.4),
@@ -446,12 +453,14 @@
     max-width: calc(100vw - 24px);
   }
 
-  /* Bottom bar in portrait — a 3-row CSS grid so we can put SCAN at the
-   * top (full width) and pair the gauges into 2 rows of 2 below it. */
+  /* Bottom bar in portrait — a 3-row CSS grid so we can put SCAN at
+   * the top (full width) and pair the gauges into 2 rows of 2 below
+   * it. Same edge-to-edge treatment as landscape; only the iOS
+   * side-safe-area insets pull it inward. */
   .bottomBar {
-    left: 6px;
-    right: 6px;
-    bottom: max(6px, env(safe-area-inset-bottom));
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 6px);
     height: auto;
     min-height: auto;
     padding: 6px;
@@ -499,8 +508,8 @@
 
   /* Camera alert sits ABOVE the now-much-taller stacked dock.
    * Three 84px rows + two 6px gaps + 6px bottom padding = 270px,
-   * plus the iOS home-indicator inset. */
+   * plus the iOS home-indicator inset + the 6px raise. */
   .cameraAlertSlot {
-    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 276px);
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 6px + 276px);
   }
 }
