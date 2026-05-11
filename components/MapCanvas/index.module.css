@@ -17,20 +17,19 @@
   display: none;
 }
 
-/* Custom heading wedge — a wide, semi-transparent fan that fades from
- * the user-location dot outward. Same visual style as Mapbox's default
- * heading display, but red instead of blue, and driven by our own
- * rotation logic (`rotationAlignment: 'map'`, set in TSX) so it always
- * points to its real-world bearing — independent of map rotation or
- * device screen orientation. The gradient + soft red drop-shadow give
- * it the "glow" feel without a hard outline. */
+/* Custom heading wedge — Apple-Compass-style circular sector that fades
+ * radially from opaque red at the user-location dot to transparent at
+ * the outer arc. Driven by our own rotation logic
+ * (`rotationAlignment: 'map'`, set in TSX) so it always points to its
+ * real-world bearing — independent of map rotation or device screen
+ * orientation. The radial gradient does all the visual work — no
+ * sharp outline, no glow filter fighting the fade. */
 .headingArrow {
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
   pointer-events: none;
   display: block;
   transform-origin: 50% 50%;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-red) 55%, transparent));
 }
 .headingArrow svg {
   width: 100%;

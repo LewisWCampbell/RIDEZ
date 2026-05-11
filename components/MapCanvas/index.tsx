@@ -150,26 +150,34 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       className: 'ridez-road-popup',
     });
 
-    // Custom heading marker — a wide fan-shaped wedge rendered on top of
-    // the Mapbox user-location dot. Same visual style as Mapbox's
-    // default heading display (semi-transparent wedge fading outward
-    // from the dot) but in the brand red and using GPS heading +
-    // `rotationAlignment: 'map'` so it always points to its real-world
-    // bearing regardless of map rotation or phone screen orientation.
-    // The marker only appears once we have a heading (i.e. moving).
+    // Custom heading marker — Apple-Compass-style "spotlight cone": a
+    // circular sector emanating from the user-location dot with a
+    // radial gradient that fades smoothly from opaque red at the dot
+    // to fully transparent at the outer arc. ~80° spread, curved outer
+    // edge (no hard triangle apex). GPS heading + `rotationAlignment:
+    // 'map'` keep it pointing to its real-world bearing regardless of
+    // map rotation or phone screen orientation. The marker only
+    // appears once we have a heading (i.e. moving).
+    //
+    // Geometry: viewBox 60×60, center = (30, 30) = where Mapbox's
+    // user-location dot sits. The sector sweeps from
+    // (30 + 28·sin40°, 30 − 28·cos40°) ≈ (48, 8.6) counter-clockwise
+    // to (12, 8.6), passing through the topmost point (30, 2). Radial
+    // gradient origin is at the dot — light "flashlight beam" feel.
     const headingEl = document.createElement('div');
     headingEl.className = styles['headingArrow'] ?? '';
     headingEl.setAttribute('aria-hidden', 'true');
     headingEl.innerHTML = `
-      <svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid meet">
+      <svg viewBox="0 0 60 60" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <linearGradient id="ridez-hdg-fade" x1="50%" y1="100%" x2="50%" y2="0%">
-            <stop offset="0%" stop-color="#ff1a35" stop-opacity="0.85"/>
-            <stop offset="65%" stop-color="#ff1a35" stop-opacity="0.35"/>
+          <radialGradient id="ridez-hdg-fade" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+            <stop offset="0%"   stop-color="#ff1a35" stop-opacity="0.9"/>
+            <stop offset="40%"  stop-color="#ff1a35" stop-opacity="0.55"/>
+            <stop offset="80%"  stop-color="#ff1a35" stop-opacity="0.15"/>
             <stop offset="100%" stop-color="#ff1a35" stop-opacity="0"/>
-          </linearGradient>
+          </radialGradient>
         </defs>
-        <path d="M 20 20 L 34 2 L 20 0 L 6 2 Z" fill="url(#ridez-hdg-fade)" />
+        <path d="M 30 30 L 48 8.6 A 28 28 0 0 1 12 8.6 Z" fill="url(#ridez-hdg-fade)" />
       </svg>
     `;
     const headingMarker = new mapboxgl.Marker({
