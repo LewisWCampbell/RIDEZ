@@ -31,10 +31,17 @@ export function RatingRecordsTile() {
   const score = useDriverScore((s) => s.score);
   const tier = useDriverScore((s) => s.tier);
   const onScoredRoad = useDriverScore((s) => s.onScoredRoad);
-  const maxG = useDriverScore((s) => s.maxG);
   const topCornerG = useDriverScore((s) => s.topCornerG);
-  const gEvents = useDriverScore((s) => s.gEvents);
   const secondsOnScoredRoads = useDriverScore((s) => s.secondsOnScoredRoads);
+  const scoreSeconds = useDriverScore((s) => s.scoreSeconds);
+  const totalTripSeconds = useDriverScore((s) => s.totalTripSeconds);
+  const bestSendStreakSec = useDriverScore((s) => s.bestSendStreakSec);
+
+  // Time-weighted average score over the trip. Bail to "—" until there's
+  // at least a second of data — otherwise the divide gives a noisy
+  // value from the first few motion samples.
+  const scoreAvg =
+    totalTripSeconds >= 1 ? Math.round(scoreSeconds / totalTripSeconds) : null;
 
   return (
     <div
@@ -52,10 +59,10 @@ export function RatingRecordsTile() {
         <div
           className={styles.cell}
           data-color="red"
-          title="Max G — highest single-instant lateral G this trip"
+          title="Average driver score over this trip (time-weighted across the whole drive)"
         >
-          <span className={styles.k}>MAX G</span>
-          <span className={styles.v}>{maxG.toFixed(2)}</span>
+          <span className={styles.k}>AVG</span>
+          <span className={styles.v}>{scoreAvg ?? '—'}</span>
         </div>
         <div
           className={styles.cell}
@@ -68,10 +75,10 @@ export function RatingRecordsTile() {
         <div
           className={styles.cell}
           data-color="pink"
-          title="G hits — number of moments lateral G crossed 0.5G (hard corners + hard brakes)"
+          title="Send streak — longest sustained run in IN ZONE or SENDING tier this trip"
         >
-          <span className={styles.k}>HITS</span>
-          <span className={styles.v}>{gEvents}</span>
+          <span className={styles.k}>SEND</span>
+          <span className={styles.v}>{formatSecondsCompact(bestSendStreakSec)}</span>
         </div>
         <div
           className={styles.cell}

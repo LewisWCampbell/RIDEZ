@@ -215,22 +215,27 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
       const score = Math.round(emaScore);
 
+      // Compute the tier once — used for both the throttled publish AND
+      // the unthrottled record-sample call (so SEND STREAK + SCORE AVG
+      // track the live tier at full motion rate, not the published one).
+      let tier: 'cruising' | 'driving' | 'in_zone' | 'sending';
+      if (score >= 85) tier = 'sending';
+      else if (score >= 65) tier = 'in_zone';
+      else if (score >= 30) tier = 'driving';
+      else tier = 'cruising';
+
       if (shouldPublish) {
-        let tier: 'cruising' | 'driving' | 'in_zone' | 'sending';
-        if (score >= 85) tier = 'sending';
-        else if (score >= 65) tier = 'in_zone';
-        else if (score >= 30) tier = 'driving';
-        else tier = 'cruising';
         ds.setLive(score, tier, !!onRoad);
         lastRatingPublishTs = nowMs;
       }
 
-      // Records: max G, sustained corner, G events, time on scored roads.
-      // These keep updating on every sample so the trip records react in
-      // real-time even though the visible rating is throttled.
+      // Records: TOP G, time on scored roads, SCORE AVG accumulator,
+      // SEND STREAK. These keep updating on every sample so the trip
+      // records react in real-time even though the visible rating is
+      // throttled.
       const dt = Math.min((nowMs - lastTs) / 1000, 1); // cap delta after sleep
       lastTs = nowMs;
-      useDriverScore.getState().recordSample(gMag, !!onRoad, dt);
+      ds.recordSample(gMag, !!onRoad, dt, score, tier);
     });
     return off;
   }, []);

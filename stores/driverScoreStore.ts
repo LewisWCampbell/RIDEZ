@@ -13,9 +13,11 @@ import { create } from 'zustand';
  *    full road-quality score (up to 100). Off-road or unmatched effort
  *    caps out lower.
  *
- *  - Trip records (max G, top corner, scored-road time) accumulate over
- *    the duration of the current drive and reset when the user resets
- *    the tripmeter.
+ *  - Trip records accumulate over the duration of the current drive
+ *    and reset when the user resets the tripmeter.
+ *
+ * The displayed records (TOP G, AVG, SEND streak, ON RD time) are
+ * intentionally light — at-a-glance bragging numbers, not telemetry.
  */
 
 export type DriverScoreTier =
@@ -33,66 +35,105 @@ export type DriverScoreState = {
   /** Whether the current value is being earned on a scored road. */
   onScoredRoad: boolean;
 
-  // Trip records
-  /** Highest single-sample lateral G magnitude this trip. */
-  maxG: number;
+  // Trip records ─────────────────────────────────────────────────────────
   /** Highest sustained ~1-second lateral G this trip. */
   topCornerG: number;
-  /** Number of moments where lateral G crossed 0.5G threshold. */
-  gEvents: number;
-  /** Timestamp at which the trip records started. */
-  tripStartTs: number;
   /** Cumulative wall-clock seconds spent on scored roads this trip. */
   secondsOnScoredRoads: number;
+  /** Cumulative `score * dt` and `dt` over the trip — divide them to
+   *  get a time-weighted average score. Kept as two raw accumulators
+   *  rather than a running average so RESET is a single zero-out. */
+  scoreSeconds: number;
+  totalTripSeconds: number;
+  /** Length of the *current* unbroken stretch where tier is in_zone or
+   *  sending (i.e. score ≥ 65). Reset to 0 the moment tier drops below. */
+  currentSendStreakSec: number;
+  /** Longest such stretch observed this trip. */
+  bestSendStreakSec: number;
+  /** Timestamp at which the trip records started. */
+  tripStartTs: number;
 
   setLive: (score: number, tier: DriverScoreTier, onScoredRoad: boolean) => void;
-  recordSample: (gMagnitude: number, onScoredRoad: boolean, deltaSeconds: number) => void;
+  recordSample: (
+    gMagnitude: number,
+    onScoredRoad: boolean,
+    deltaSeconds: number,
+    currentScore: number,
+    currentTier: DriverScoreTier,
+  ) => void;
   resetTrip: () => void;
 };
 
 const SUSTAINED_G_WINDOW_MS = 1000;
 
+function isHighTier(t: DriverScoreTier): boolean {
+  return t === 'in_zone' || t === 'sending';
+}
+
 export const useDriverScore = create<DriverScoreState>((set, get) => ({
   score: 0,
   tier: 'cruising',
   onScoredRoad: false,
-  maxG: 0,
   topCornerG: 0,
-  gEvents: 0,
-  tripStartTs: Date.now(),
   secondsOnScoredRoads: 0,
+  scoreSeconds: 0,
+  totalTripSeconds: 0,
+  currentSendStreakSec: 0,
+  bestSendStreakSec: 0,
+  tripStartTs: Date.now(),
 
   setLive(score, tier, onScoredRoad) {
     set({ score, tier, onScoredRoad });
   },
 
-  recordSample(gMagnitude, onScoredRoad, deltaSeconds) {
+  recordSample(gMagnitude, onScoredRoad, deltaSeconds, currentScore, currentTier) {
     const s = get();
-    const newMaxG = Math.max(s.maxG, gMagnitude);
-    // Top corner = a sustained-G heuristic. We use a simple "max G that
-    // also exceeds 0.4G for some duration" — implemented here as a moving
-    // baseline of half-second peaks.
-    const newTopCorner = gMagnitude > 0.4 ? Math.max(s.topCornerG, gMagnitude * 0.95) : s.topCornerG;
-    const crossedThreshold = gMagnitude >= 0.5;
-    const newGEvents = crossedThreshold ? s.gEvents + 1 : s.gEvents;
+
+    // Top corner = a sustained-G heuristic — "max G that also exceeds
+    // 0.4G for some duration" implemented as a moving baseline of
+    // half-second peaks (0.95× discount keeps spikes from winning).
+    const newTopCorner =
+      gMagnitude > 0.4 ? Math.max(s.topCornerG, gMagnitude * 0.95) : s.topCornerG;
+
     const newSecondsOnScoredRoads = onScoredRoad
       ? s.secondsOnScoredRoads + deltaSeconds
       : s.secondsOnScoredRoads;
+
+    // Time-weighted score average: integrate score × dt across the trip.
+    const newScoreSeconds = s.scoreSeconds + currentScore * deltaSeconds;
+    const newTotalTripSeconds = s.totalTripSeconds + deltaSeconds;
+
+    // Send streak: extend while in a high tier, break + bank the
+    // length when the tier drops below in_zone.
+    let newCurrentStreak: number;
+    let newBestStreak: number;
+    if (isHighTier(currentTier)) {
+      newCurrentStreak = s.currentSendStreakSec + deltaSeconds;
+      newBestStreak = Math.max(s.bestSendStreakSec, newCurrentStreak);
+    } else {
+      newCurrentStreak = 0;
+      newBestStreak = s.bestSendStreakSec;
+    }
+
     set({
-      maxG: newMaxG,
       topCornerG: newTopCorner,
-      gEvents: newGEvents,
       secondsOnScoredRoads: newSecondsOnScoredRoads,
+      scoreSeconds: newScoreSeconds,
+      totalTripSeconds: newTotalTripSeconds,
+      currentSendStreakSec: newCurrentStreak,
+      bestSendStreakSec: newBestStreak,
     });
   },
 
   resetTrip() {
     set({
-      maxG: 0,
       topCornerG: 0,
-      gEvents: 0,
-      tripStartTs: Date.now(),
       secondsOnScoredRoads: 0,
+      scoreSeconds: 0,
+      totalTripSeconds: 0,
+      currentSendStreakSec: 0,
+      bestSendStreakSec: 0,
+      tripStartTs: Date.now(),
     });
   },
 }));

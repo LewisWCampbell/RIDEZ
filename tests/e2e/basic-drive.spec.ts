@@ -42,5 +42,5 @@ test('Basic mode: enter HUD, inject telemetry, see gauges respond', async ({ pag
   // a single unified panel — identify it by the tier label (initial
   // state is "cruising") and a representative record cell.
   await expect(page.getByText('CRUISING')).toBeVisible();
-  await expect(page.getByText('MAX G')).toBeVisible();
+  await expect(page.getByText('TOP G')).toBeVisible();
 });
