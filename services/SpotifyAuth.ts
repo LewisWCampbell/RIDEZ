@@ -32,6 +32,7 @@ export const SPOTIFY_SCOPES = [
 
 const PKCE_VERIFIER_KEY = 'ridez-spotify-pkce-verifier';
 const PKCE_RETURN_TO_KEY = 'ridez-spotify-return-to';
+const PKCE_STATE_KEY = 'ridez-spotify-state';
 
 /** Pull the Client ID at call time so the test bridge can stub it. */
 function getClientId(): string | undefined {
@@ -95,11 +96,23 @@ export async function startSpotifyLogin(returnTo = '/'): Promise<void> {
 
   const verifier = randomString(64);
   const challenge = await deriveCodeChallenge(verifier);
+  // CSRF defense — random `state` value that Spotify will echo back
+  // verbatim on the callback. The callback handler compares this
+  // against the stored value before accepting the auth code. Without
+  // it, an attacker who tricks the user into clicking a crafted
+  // callback URL could potentially graft a different account's auth
+  // code onto the user's session.
+  const state = randomString(32);
 
-  // Stash verifier + the page to bounce back to once auth completes.
-  // sessionStorage survives the round-trip but clears on tab close.
+  // Stash verifier + state + the page to bounce back to once auth
+  // completes. sessionStorage survives the round-trip but clears on
+  // tab close.
   sessionStorage.setItem(PKCE_VERIFIER_KEY, verifier);
-  sessionStorage.setItem(PKCE_RETURN_TO_KEY, returnTo);
+  sessionStorage.setItem(PKCE_STATE_KEY, state);
+  // Open-redirect defense — only same-origin paths are allowed.
+  // Anything that isn't a leading-slash path falls back to "/".
+  const safeReturnTo = /^\/[^/\\]/.test(returnTo) || returnTo === '/' ? returnTo : '/';
+  sessionStorage.setItem(PKCE_RETURN_TO_KEY, safeReturnTo);
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -108,6 +121,7 @@ export async function startSpotifyLogin(returnTo = '/'): Promise<void> {
     code_challenge_method: 'S256',
     code_challenge: challenge,
     scope: SPOTIFY_SCOPES,
+    state,
   });
 
   window.location.href = `${SPOTIFY_AUTH_BASE}?${params.toString()}`;
@@ -123,15 +137,30 @@ export type ExchangeResult = {
 /**
  * Exchange the auth code (received on /spotify/callback) for the actual
  * tokens. Reads the verifier from sessionStorage where startSpotifyLogin
- * stashed it. Throws if anything is missing or Spotify rejects the code.
+ * stashed it, and validates the `state` echoed back by Spotify to
+ * prevent CSRF. Throws if anything is missing, the state doesn't match,
+ * or Spotify rejects the code.
  */
-export async function exchangeCodeForTokens(code: string): Promise<ExchangeResult> {
+export async function exchangeCodeForTokens(
+  code: string,
+  returnedState: string | null,
+): Promise<ExchangeResult> {
   const clientId = getClientId();
   if (!clientId) throw new Error('NEXT_PUBLIC_SPOTIFY_CLIENT_ID missing');
 
   const verifier = sessionStorage.getItem(PKCE_VERIFIER_KEY);
   if (!verifier) {
     throw new Error('PKCE verifier missing — did the auth flow start in this tab?');
+  }
+
+  const expectedState = sessionStorage.getItem(PKCE_STATE_KEY);
+  // Always clear the state, regardless of validation outcome — it's
+  // single-use. Validation happens against the snapshot we took above.
+  sessionStorage.removeItem(PKCE_STATE_KEY);
+  if (!expectedState || !returnedState || expectedState !== returnedState) {
+    throw new Error(
+      'OAuth state mismatch — possible CSRF. Restart the link from RIDEZ.',
+    );
   }
 
   const body = new URLSearchParams({
@@ -213,5 +242,10 @@ export async function refreshAccessToken(
 export function popReturnTo(): string {
   const v = sessionStorage.getItem(PKCE_RETURN_TO_KEY) ?? '/';
   sessionStorage.removeItem(PKCE_RETURN_TO_KEY);
-  return v;
+  // Defense-in-depth: even though startSpotifyLogin already filters
+  // returnTo at write-time, re-validate at read-time. Only same-origin
+  // path-style values pass; anything else (full URLs, protocol-relative
+  // URLs, encoded redirects) falls back to "/".
+  if (v === '/' || /^\/[^/\\]/.test(v)) return v;
+  return '/';
 }

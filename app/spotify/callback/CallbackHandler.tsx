@@ -19,6 +19,7 @@ export function CallbackHandler() {
   const params = useSearchParams();
   const code = params.get('code');
   const errorParam = params.get('error');
+  const stateParam = params.get('state');
 
   // Initial status + message derive from URL params during render — no
   // synchronous setState in the effect, just the async exchange.
@@ -37,7 +38,7 @@ export function CallbackHandler() {
     let cancelled = false;
     (async () => {
       try {
-        const tokens = await exchangeCodeForTokens(code);
+        const tokens = await exchangeCodeForTokens(code, stateParam);
         if (cancelled) return;
         await db.spotifyTokens.put({
           id: 'singleton',
@@ -62,7 +63,7 @@ export function CallbackHandler() {
     return () => {
       cancelled = true;
     };
-  }, [code, errorParam, router]);
+  }, [code, errorParam, router, stateParam]);
 
   return (
     <div>
