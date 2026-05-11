@@ -182,6 +182,19 @@ export function PitchRoll() {
   // separate pitch tape on the right side of the tile.
   const rollDeg = gamma ?? 0;
 
+  // Keep the last non-null beta/gamma so the visuals "freeze" rather
+  // than snap-to-center + dim when the orientation event briefly
+  // emits null (iOS does this during screen rotations and when the
+  // sensor briefly drops out). Without this hold, the user perceives
+  // a "blackout flash" — the tape's translate resets to 0 + opacity
+  // drops to 30% — every time beta is momentarily unavailable. */
+  const lastBetaRef = useRef<number | null>(null);
+  const lastGammaRef = useRef<number | null>(null);
+  if (beta !== null) lastBetaRef.current = beta;
+  if (gamma !== null) lastGammaRef.current = gamma;
+  const effectiveBeta = beta ?? lastBetaRef.current;
+  const effectiveRoll = gamma ?? lastGammaRef.current ?? 0;
+
   return (
     <div
       className={styles.tile}
@@ -226,10 +239,11 @@ export function PitchRoll() {
 
         {/* Sky / ground horizon plane — clipped to circle, rotated by roll
             only. Pitch is shown by the pitch tape, not by translating the
-            horizon line up/down. */}
+            horizon line up/down. Uses effectiveRoll so the dial holds
+            its last position during transient sensor null states. */}
         <g
           clipPath="url(#pitchroll-clip)"
-          transform={`rotate(${-rollDeg} ${center} ${center})`}
+          transform={`rotate(${-effectiveRoll} ${center} ${center})`}
         >
           {/* Sky */}
           <rect
@@ -306,18 +320,22 @@ export function PitchRoll() {
             Translate is clamped at ±TAPE_H so that combined with ticks
             running ±180° the visible window always has ticks (no blank
             "blackout" zones past extreme rotation). At pitch ≳ ±120°
-            the tape simply pegs at its visual limit. */}
+            the tape simply pegs at its visual limit.
+            Uses effectiveBeta (cached last-good value) so a transient
+            null from the iOS sensor stream doesn't snap the tape to
+            center + drop it to 30% opacity — that snap/dim was the
+            "blackout flash" the user was seeing. */}
         <g
           clipPath="url(#pitchtape-clip)"
           transform={`translate(0 ${
-            beta === null
+            effectiveBeta === null
               ? 0
               : Math.max(
                   -TAPE_H,
-                  Math.min(TAPE_H, beta * TAPE_PIX_PER_DEG),
+                  Math.min(TAPE_H, effectiveBeta * TAPE_PIX_PER_DEG),
                 )
           })`}
-          style={beta === null ? { opacity: 0.3 } : undefined}
+          style={effectiveBeta === null ? { opacity: 0.3 } : undefined}
         >
           {TAPE_TICK_DEGS.map((deg) => {
             const y = TAPE_H / 2 - deg * TAPE_PIX_PER_DEG;
