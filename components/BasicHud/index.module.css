@@ -283,10 +283,9 @@
  * each gauge's *.module.css for the override block.
  */
 
-/* Label strip — column headers, three zones that mirror the dock below.
- *   [ HEADING | G-FORCE ]   [ SCAN ]   [ HORIZON | RATING·RECORDS ]
- * Same flex math + gap as the dock so labels sit directly over their
- * matching gauge / button. */
+/* Label strip — 5 cells aligned to the bar's 5 partitions below. Same
+ * flex weights as the bar (1·1·SCAN·1·1.5) so each label sits directly
+ * over its gauge / button. */
 .labelStrip {
   position: absolute;
   /* Respect iOS home-indicator safe-area when present. */
@@ -298,26 +297,14 @@
 
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   pointer-events: none;
   font-family: var(--font-mono);
-  /* Bumped 9→11px — game-UI skill flags <14px as a sharp edge, and 9px
-   * was on the squinty side at arm's length on a mounted phone. */
   font-size: 11px;
   font-weight: 800;
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
   line-height: 1;
-}
-.labelCluster {
-  display: flex;
-  flex: 1 1 0;
-  min-width: 0;
-}
-.labelClusterRight {
-  /* Match the right gauge cluster's flex below so labels line up over
-   * their gauges (clusterRight is 1.3, not 1.6 anymore). */
-  flex: 1.3 1 0;
 }
 .labelCell {
   flex: 1 1 0;
@@ -328,16 +315,13 @@
   text-overflow: ellipsis;
   padding: 0 4px;
 }
-.labelClusterRight .labelCell:last-child {
-  /* RATING+RECORDS partition in the right cluster is wider. */
-  flex: 1.8 1 0;
-}
-.labelScanZone {
+/* Match the bar's flex weights below: SCAN cell is fixed width to the
+ * button width; RATING cell gets ~1.5× share. */
+.labelCell.labelScan {
   flex: 0 0 var(--scan-btn-w);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.labelCell.labelRating {
+  flex: 1.5 1 0;
 }
 
 .labelHeading { color: var(--neon-cyan);  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan)  50%, transparent); }
@@ -346,18 +330,21 @@
 .labelHorizon { color: var(--warn);       text-shadow: 0 0 6px color-mix(in oklab, var(--warn)       50%, transparent); }
 .labelRating  { color: var(--neon-red);   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-red)   55%, transparent); }
 
-/* Bottom dock — three flex children, each with its own visual treatment:
- *   1. Left gauge cluster  (HEADING + G-FORCE)
- *   2. SCAN button         (pressable arcade button — own shell)
- *   3. Right gauge cluster (HORIZON + RATING+RECORDS)
+/* ── Bottom bar — ONE unified surface ─────────────────────────────────
  *
- * The dock itself has no shell; it's just the layout. Each gauge
- * cluster is a flat readout panel. The SCAN button is the raised,
- * tactile element in between, intentionally visually distinct. */
-.bottomDock {
+ * Single glass panel with NEUTRAL chrome (no cyan/pink halo that
+ * previously fought the sunken-well illusion). Inside the bar:
+ *   - 4 gauges sit in SUNKEN wells (.bottomTile) — dark inset, deep
+ *     inner shadow, slightly higher contrast than the bar surface.
+ *   - SCAN button (direct child) stays RAISED — its own arcade-dome
+ *     shell breaks above the surface.
+ *
+ * The depth differential is the whole point: gauges read DOWN, button
+ * reads UP, the bar is the level reference. The bar chrome itself is
+ * intentionally subdued so the wells/button do the visual heavy lifting.
+ */
+.bottomBar {
   position: absolute;
-  /* Respect iOS home-indicator safe-area when present — without this
-   * the rightmost cluster sits behind the home pill on iPhones. */
   bottom: max(10px, env(safe-area-inset-bottom));
   left: 10px;
   right: 10px;
@@ -366,105 +353,70 @@
 
   display: flex;
   align-items: stretch;
-  gap: 10px;
   pointer-events: none;
-}
-.bottomDock > * {
-  pointer-events: auto;
-}
 
-/* Gauge cluster — flat glass readout panel containing 2 gauges. */
-.gaugeCluster {
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
-  flex: 1 1 0;
-  min-width: 0;
-  position: relative;
-
-  background: color-mix(in oklab, #000 62%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--neon-cyan) 30%, transparent);
-  /* Asymmetric radius — outer edge curves out like an arcade instrument
-   * cluster "wing", inner edge (facing the SCAN button) is tighter so
-   * the dock channel reads as a continuous shape. Elliptical curve
-   * gives an extra-curvy "swoop" rather than a flat quarter-circle. */
-  border-radius: 26px 8px 8px 26px / 32px 8px 8px 32px;
+  /* Subdued panel — black tint, hairline white edge, no cyan halo. */
+  background: color-mix(in oklab, #000 68%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
-    0 8px 20px rgba(0, 0, 0, 0.6);
-  overflow: hidden;
+    0 10px 28px rgba(0, 0, 0, 0.68);
+}
+.bottomBar > * {
+  pointer-events: auto;
 }
 
-/* Right cluster — mirrored radius (curves out to the right). Modest
- * flex bump (1 → 1.3) since the RATING+RECORDS tile is wider than a
- * single gauge — but nowhere near the previous 1.6× share, so the
- * two sides feel more balanced. */
-.gaugeClusterRight {
-  flex: 1.3 1 0;
-  border-radius: 8px 26px 26px 8px / 8px 32px 32px 8px;
-}
-
-/* Cluster top-edge accent — cyan→pink gradient threading the panel. */
-.gaugeCluster::before {
+/* Soft top-edge accent — neutral white sheen, not a colored glow, so
+ * it reads as a "panel surface" highlight rather than a UI accent. */
+.bottomBar::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 12%;
+  right: 12%;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in oklab, var(--neon-cyan) 60%, transparent) 25%,
-    color-mix(in oklab, var(--neon-pink) 50%, transparent) 75%,
+    rgba(255, 255, 255, 0.22) 50%,
     transparent
   );
-  opacity: 0.7;
+  opacity: 0.85;
   z-index: 1;
   pointer-events: none;
 }
 
-/* Each gauge sits in a "well" — sunken into the cluster panel with an
- * inset shadow + tinted background. Arcade dashboard look: panel with
- * discrete instruments embedded in it, not a flat surface split by
- * lines. The cluster shell is the dashboard chassis; each well holds
- * one instrument. */
-.gaugeCluster > * {
+/* Each gauge well — sunken into the bar surface. Strong inset shadow
+ * at the top makes the bar appear to "lip over" the well; darker
+ * background than the bar accentuates the depth. */
+.bottomTile {
   flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
+  margin: 8px 4px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   padding: 0 4px;
-  position: relative;
 
-  /* Well treatment */
-  margin: 6px 4px;
-  border-radius: 9px;
-  background: color-mix(in oklab, #000 35%, transparent);
+  background: color-mix(in oklab, #000 55%, transparent);
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.55),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 2px 4px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(0, 0, 0, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
 }
-.gaugeCluster > *:first-child {
-  margin-left: 6px;
+.bottomBar > .bottomTile:first-child {
+  margin-left: 8px;
 }
-.gaugeCluster > *:last-child {
-  margin-right: 6px;
-}
-/* RATING+RECORDS tile takes ~1.8× the partition share in its cluster. */
-.gaugeClusterRight > *:last-child {
-  flex: 1.8 1 0;
-}
-
-.bottomTile {
-  display: flex;
-  height: 100%;
+.bottomBar > .bottomTile:last-child {
+  margin-right: 8px;
+  /* RATING+RECORDS is the densest tile — give it a bit more share. */
+  flex: 1.5 1 0;
 }
 
 .root {
@@ -494,32 +446,49 @@
     max-width: calc(100vw - 24px);
   }
 
-  /* Bottom dock — vertical stack, three rows. */
-  .bottomDock {
-    flex-direction: column;
+  /* Bottom bar in portrait — a 3-row CSS grid so we can put SCAN at the
+   * top (full width) and pair the gauges into 2 rows of 2 below it. */
+  .bottomBar {
     left: 6px;
     right: 6px;
     bottom: max(6px, env(safe-area-inset-bottom));
     height: auto;
     min-height: auto;
+    padding: 6px;
     gap: 6px;
-  }
-  .bottomDock > * {
-    width: 100%;
-    flex: 0 0 auto;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
   }
 
-  /* Each cluster is a full-width row, fixed compact height. The
-   * asymmetric "wing" radius from landscape doesn't make sense when
-   * stacked — drop to symmetric, slightly chunky corners.
-   * 84px gives the right cluster's rating tile room for the portrait
-   * layout: 2×2 records grid stacked above the 50px rev-counter. */
-  .gaugeCluster,
-  .gaugeClusterRight {
-    flex: 0 0 auto;
+  /* Children, in source order:
+   *   1: HEADING tile  → row 2, col 1
+   *   2: G-FORCE tile  → row 2, col 2
+   *   3: SCAN button   → row 1, span both cols (top)
+   *   4: HORIZON tile  → row 3, col 1
+   *   5: RATING tile   → row 3, col 2
+   * SCAN comes FIRST visually even though it's 3rd in the DOM. */
+  .bottomBar > :nth-child(1) { grid-row: 2; grid-column: 1; }
+  .bottomBar > :nth-child(2) { grid-row: 2; grid-column: 2; }
+  .bottomBar > :nth-child(3) { grid-row: 1; grid-column: 1 / -1; }
+  .bottomBar > :nth-child(4) { grid-row: 3; grid-column: 1; }
+  .bottomBar > :nth-child(5) { grid-row: 3; grid-column: 2; }
+
+  /* Each well is a fixed-height tile inside the grid cell, no flex
+   * sizing applies in grid mode. The asymmetric margin from landscape
+   * doesn't apply — wells fill their grid cell. */
+  .bottomBar > .bottomTile {
+    flex: none;
+    margin: 0;
     width: 100%;
     height: 84px;
-    border-radius: 14px;
+  }
+  /* Override the landscape "last-child gets 1.5x" rule — in grid each
+   * cell is the same size. */
+  .bottomBar > .bottomTile:last-child {
+    flex: none;
+    margin: 0;
   }
 
   /* Label strip is hidden in portrait — each gauge shows its own

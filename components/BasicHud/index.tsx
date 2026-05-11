@@ -142,49 +142,37 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Label strip — three zones mirroring the bottom dock below:
-       *   [ HEADING · G-FORCE ]   [ SCAN ]   [ HORIZON · RATING·RECORDS ]
-       * Each zone's flex distribution matches the dock so labels line
-       * up directly over their gauges / button. */}
+      {/* Label strip — 5 cells aligned to the 5 sections of the bottom
+       * bar below. Each label sits directly over its gauge / button. */}
       <div className={styles.labelStrip} aria-hidden="true">
-        <div className={styles.labelCluster}>
-          <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
-          <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
-        </div>
-        <span className={`${styles.labelScanZone} ${styles.labelScan}`}>SCAN</span>
-        <div className={`${styles.labelCluster} ${styles.labelClusterRight}`}>
-          <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
-          <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
-        </div>
+        <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
+        <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
+        <span className={`${styles.labelCell} ${styles.labelScan}`}>SCAN</span>
+        <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
+        <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
       </div>
 
-      {/* Bottom dock — three elements:
-       *   - Left gauge cluster:  HEADING + G-FORCE   (arcade readout)
-       *   - SCAN button:         standalone, raised, tactile
-       *   - Right gauge cluster: HORIZON + RATING+RECORDS  (arcade readout)
-       *
-       * Each gauge cluster carries `data-bar-mode="solid"` so its inner
-       * gauges drop their own frames (the cluster provides the glass
-       * shell). The SCAN button sits OUTSIDE either cluster — it
-       * intentionally keeps its own arcade-button shell so it reads as
-       * a physical, pressable control distinct from the readouts. */}
-      <div className={styles.bottomDock}>
-        <div className={styles.gaugeCluster} data-bar-mode="solid">
-          <div className={styles.bottomTile}>
-            <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
-          </div>
-          <div className={styles.bottomTile}>
-            <LateralGGauge motionActive={motionActive} />
-          </div>
+      {/* Bottom bar — ONE unified glass shell. Each gauge sits in a
+       * SUNKEN well (inset shadow + darker background) inside the bar,
+       * while the SCAN button is the RAISED arcade dome that breaks
+       * above the surface. The bar itself is neutral-toned (no cyan
+       * glow that fought the well effect before) so the surface depth
+       * differential reads correctly. `data-bar-mode="solid"` flips
+       * each gauge component to drop its own frame and use the bar's
+       * shell instead. */}
+      <div className={styles.bottomBar} data-bar-mode="solid">
+        <div className={styles.bottomTile}>
+          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
+        </div>
+        <div className={styles.bottomTile}>
+          <LateralGGauge motionActive={motionActive} />
         </div>
         <ScanButton />
-        <div className={`${styles.gaugeCluster} ${styles.gaugeClusterRight}`} data-bar-mode="solid">
-          <div className={styles.bottomTile}>
-            <PitchRoll />
-          </div>
-          <div className={styles.bottomTile}>
-            <RatingRecordsTile />
-          </div>
+        <div className={styles.bottomTile}>
+          <PitchRoll />
+        </div>
+        <div className={styles.bottomTile}>
+          <RatingRecordsTile />
         </div>
       </div>
 
