@@ -12,12 +12,14 @@
   background: color-mix(in oklab, #000 38%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(160%);
-  /* Bright top edge highlight + subtle accent rim at bottom */
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  /* Bright top edge highlight, soft orange-toned glow underneath. The
+   * old hard hairline + red rim + animated rainbow scan-stripe felt
+   * too "graphic" — this is a single warm halo that reads like the
+   * bar is lit from inside. */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 color-mix(in oklab, var(--accent) 22%, transparent),
-    0 6px 22px rgba(0, 0, 0, 0.5);
+    0 6px 18px color-mix(in oklab, var(--warn) 30%, transparent),
+    0 10px 28px rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -41,29 +43,6 @@
 }
 
 .bar > * { position: relative; z-index: 1; }
-
-.scanStripe {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  width: 100%;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    var(--accent) 35%,
-    var(--neon-cyan) 50%,
-    var(--accent) 65%,
-    transparent 100%);
-  background-size: 200% 100%;
-  animation: scanShift 6s linear infinite;
-  pointer-events: none;
-  opacity: 0.7;
-}
-
-@keyframes scanShift {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
-}
 
 .label {
   font-family: var(--font-mono);
@@ -124,6 +103,21 @@
   min-width: 0;
   margin-left: auto;
   padding: 0 8px;
+}
+
+/* "ACCEL" label sitting in front of the sparkline — identifies the
+ * gauge section as the acceleration readout, in the same warm amber
+ * tone as the bar's bottom glow. */
+.sparkLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  color: var(--warn);
+  text-transform: uppercase;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--warn) 55%, transparent);
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .spark {

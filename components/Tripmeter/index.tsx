@@ -102,8 +102,7 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
   }
 
   return (
-    <div className={styles.bar} role="status" aria-label="Tripmeter">
-      <div className={styles.scanStripe} aria-hidden="true" />
+    <div className={styles.bar} role="status" aria-label="Tripmeter and acceleration">
       <span className={`lbl ${styles.label}`}>TRIP</span>
       <span className={`mono ${styles.val}`}>
         {dist.value} {dist.unit}
@@ -113,7 +112,13 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
         {formatDuration(now - startedAt)}
       </span>
 
-      <div className={styles.sparkSlot} data-tier={sparkTier} aria-hidden="true">
+      <div
+        className={styles.sparkSlot}
+        data-tier={sparkTier}
+        role="img"
+        aria-label="Acceleration over the last 10 seconds"
+      >
+        <span className={styles.sparkLabel}>ACCEL</span>
         <svg
           className={styles.spark}
           viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
