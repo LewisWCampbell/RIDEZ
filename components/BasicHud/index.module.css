@@ -433,6 +433,74 @@
   flex: 1.5 1 0;
 }
 
+/* ── Arcade-style chamfered wells (landscape only) ───────────────────
+ *
+ * Each well's clip-path varies by position so the bar reads less like
+ * a uniform strip of identical boxes and more like an instrument bank
+ * with arcade-style mounting plates. The cuts lean toward the SCAN
+ * button: inner-top corners are chamfered on the inner-flanking wells,
+ * giving the bar a subtle "V opens toward the button" feel.
+ *
+ * Per-position shapes:
+ *   #1 HEADING  — hex-ish (both top corners chamfered, outermost wing)
+ *   #2 G-FORCE  — pentagon, top-right chamfer (points inward to SCAN)
+ *   #3 SCAN     — direct child, no well (raised dome)
+ *   #4 HORIZON  — pentagon, top-left chamfer (mirrors G-FORCE)
+ *   #5 RATING   — hex-ish (mirrors HEADING)
+ *
+ * Plus a faint outer-edge color tint per side so left ≠ right at a
+ * glance — left flank picks up the cyan compass tone, right flank the
+ * red rating tone. Subtle, just enough to break uniformity. */
+
+.bottomBar > .bottomTile:nth-child(1) {
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    0 100%,
+    0 14px
+  );
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-cyan) 6%, color-mix(in oklab, #000 55%, transparent)),
+    color-mix(in oklab, #000 55%, transparent) 60%
+  );
+}
+.bottomBar > .bottomTile:nth-child(2) {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    0 100%
+  );
+}
+.bottomBar > .bottomTile:nth-child(4) {
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 14px
+  );
+}
+.bottomBar > .bottomTile:nth-child(5) {
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    0 100%,
+    0 14px
+  );
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-red) 5%, color-mix(in oklab, #000 55%, transparent)),
+    color-mix(in oklab, #000 55%, transparent) 60%
+  );
+}
+
 .root {
   --bottom-bar-h: 88px;
   /* Width of the SCAN arcade button — the label strip's scan zone
@@ -506,6 +574,17 @@
   .bottomBar > .bottomTile:last-child {
     flex: none;
     margin: 0;
+  }
+  /* Drop the landscape arcade clip-paths — in the grid layout the
+   * "chamfers point toward SCAN" geometry doesn't apply (SCAN is
+   * stacked above the gauges, not flanking them). Plain rounded
+   * wells are cleaner here. */
+  .bottomBar > .bottomTile:nth-child(1),
+  .bottomBar > .bottomTile:nth-child(2),
+  .bottomBar > .bottomTile:nth-child(4),
+  .bottomBar > .bottomTile:nth-child(5) {
+    clip-path: none;
+    background: color-mix(in oklab, #000 55%, transparent);
   }
 
   /* Label strip is hidden in portrait — each gauge shows its own
