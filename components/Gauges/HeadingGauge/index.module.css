@@ -34,17 +34,22 @@
   align-items: center;
 }
 [data-bar-mode='solid'] .compass {
-  width: 30px !important;
-  height: 30px !important;
+  /* Bumped 30 → 52px — the small dial was hard to read at arm's
+   * length on a mounted phone, especially the cardinal needle. The
+   * well around it has plenty of vertical room now that the label
+   * lives in the strip above the bar. */
+  width: 52px !important;
+  height: 52px !important;
 }
 [data-bar-mode='solid'] .body {
-  gap: 5px;
+  gap: 6px;
 }
 [data-bar-mode='solid'] .cardinal {
-  font-size: 14px;
+  /* Bumped to keep proportional weight with the larger compass. */
+  font-size: 18px;
 }
 [data-bar-mode='solid'] .degrees {
-  font-size: 9px;
+  font-size: 11px;
 }
 /* Drop the iOS-hides-heading hint inside the bar — it's a narrow
  * partition and the hint reads better as a tooltip via title=…
