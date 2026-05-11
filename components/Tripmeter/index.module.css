@@ -120,6 +120,17 @@
   line-height: 1;
 }
 
+/* Portrait: bar is narrower → the ACCEL label crowds against the
+ * RESET button. Drop it; the amber sparkline + readout is still
+ * recognizable as the acceleration gauge on its own. The role/
+ * aria-label on .sparkSlot keeps the section accessible for
+ * screen readers. */
+@media (orientation: portrait) {
+  .sparkLabel {
+    display: none;
+  }
+}
+
 .spark {
   flex: 1;
   height: 22px;
