@@ -544,12 +544,11 @@
     bottom: 0;
     height: auto;
     min-height: auto;
-    /* Portrait: 6px top/sides, generous bottom buffer (44px + the iOS
+    /* Portrait: 6px top/sides, generous bottom buffer (60px + the iOS
      * home-inset) so the bottom-row gauges (HORIZON dial + RATING
      * rev-counter) never touch the home-indicator pill OR the screen
-     * edge on Android. Was 28px and the user still saw cutoff — this
-     * size is "obviously fine" rather than "should be fine." */
-    padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 44px);
+     * edge on Android. */
+    padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 60px);
     gap: 6px;
 
     display: grid;
@@ -571,15 +570,15 @@
   .bottomBar > :nth-child(5) { grid-row: 3; grid-column: 2; }
 
   /* Each well is a fixed-height tile inside the grid cell, no flex
-   * sizing applies in grid mode. 100px gives the RATING tile's
-   * vertically-stacked content (2×2 records grid + 50px rev-counter
-   * with tier label + scored badge ≈ 88px) ~12px of headroom inside
-   * the well's overflow:hidden so nothing brushes the bottom. */
+   * sizing applies in grid mode. 120px gives the RATING tile's
+   * vertically-stacked content (2×2 records grid ~27px + 2px gap +
+   * 76px rev-counter + 8px tile padding ≈ 113px) ~7px of breathing
+   * room so nothing brushes the bottom. */
   .bottomBar > .bottomTile {
     flex: none;
     margin: 0;
     width: 100%;
-    height: 100px;
+    height: 120px;
   }
   /* Override the landscape "last-child gets 1.5x" rule — in grid each
    * cell is the same size. */
@@ -606,10 +605,10 @@
   }
 
   /* Camera alert sits ABOVE the now-much-taller stacked dock.
-   * Three 100px rows + two 6px gaps + 6px top padding + 44px bottom
-   * buffer = 362px content, plus the iOS home-indicator inset below
+   * Three 120px rows + two 6px gaps + 6px top padding + 60px bottom
+   * buffer = 438px content, plus the iOS home-indicator inset below
    * for the chassis itself. */
   .cameraAlertSlot {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 362px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 438px);
   }
 }
