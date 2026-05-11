@@ -42,7 +42,9 @@
 [data-bar-mode='solid'] .readout {
   font-size: 9px;
 }
-[data-bar-mode='solid'] .hint {
+[data-bar-mode='solid'] .hint,
+[data-bar-mode='solid'] .label {
+  /* Label moved to the strip above the bar; hint reads as tooltip. */
   display: none;
 }
 

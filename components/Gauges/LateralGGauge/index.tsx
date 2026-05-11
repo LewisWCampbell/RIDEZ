@@ -71,13 +71,14 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
       <span className={styles.label}>G-FORCE</span>
       <div className={styles.body}>
         <svg className={styles.pad} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
-          {/* Concentric rings */}
-          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (0.5 / MAX_G)} fill="none" stroke="var(--border)" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (1 / MAX_G)} fill="none" stroke="var(--border)" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={SIZE / 2 - 8} fill="none" stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
+          {/* Concentric rings — red-tinted so the gauge reads as a single
+              red unit instead of a gray grid with red dots on top. */}
+          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (0.5 / MAX_G)} fill="none" stroke="color-mix(in oklab, var(--accent) 35%, transparent)" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (1 / MAX_G)} fill="none" stroke="color-mix(in oklab, var(--accent) 45%, transparent)" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={SIZE / 2 - 8} fill="none" stroke="color-mix(in oklab, var(--accent) 60%, transparent)" strokeWidth="1.2" />
           {/* Crosshair */}
-          <line x1={cx} y1={8} x2={cx} y2={SIZE - 8} stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
-          <line x1={8} y1={cy} x2={SIZE - 8} y2={cy} stroke="color-mix(in oklab, var(--border) 60%, transparent)" strokeWidth="1" />
+          <line x1={cx} y1={8} x2={cx} y2={SIZE - 8} stroke="color-mix(in oklab, var(--accent) 25%, transparent)" strokeWidth="1" />
+          <line x1={8} y1={cy} x2={SIZE - 8} y2={cy} stroke="color-mix(in oklab, var(--accent) 25%, transparent)" strokeWidth="1" />
           {/* Trail (older = more transparent) */}
           {trail.map((p, i) => (
             <circle

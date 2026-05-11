@@ -266,6 +266,48 @@
  * each gauge's *.module.css for the override block.
  */
 
+/* Label strip — column headers for the bar below. Same flex math as the
+ * bar partitions so each label sits directly above its gauge. */
+.labelStrip {
+  position: absolute;
+  bottom: calc(var(--bottom-bar-h) + 10px + 2px);
+  left: 10px;
+  right: 10px;
+  height: 14px;
+  z-index: 5;
+
+  display: flex;
+  align-items: center;
+  justify-content: stretch;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  line-height: 1;
+}
+.labelCell {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+.labelCell:last-child {
+  /* Match the bar's "rating+records gets 1.8x" rule so this label sits
+   * above the wider section. */
+  flex: 1.8 1 0;
+}
+
+.labelHeading { color: var(--neon-cyan);  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan)  50%, transparent); }
+.labelGForce  { color: var(--accent);     text-shadow: 0 0 6px color-mix(in oklab, var(--accent)     50%, transparent); }
+.labelScan    { color: var(--neon-green); text-shadow: 0 0 6px color-mix(in oklab, var(--neon-green) 50%, transparent); }
+.labelHorizon { color: var(--warn);       text-shadow: 0 0 6px color-mix(in oklab, var(--warn)       50%, transparent); }
+.labelRating  { color: var(--neon-red);   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-red)   55%, transparent); }
+
 .bottomBar {
   position: absolute;
   bottom: 10px;

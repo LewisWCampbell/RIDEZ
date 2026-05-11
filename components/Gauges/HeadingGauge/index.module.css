@@ -47,9 +47,12 @@
   font-size: 9px;
 }
 /* Drop the iOS-hides-heading hint inside the bar — it's a narrow
- * partition and the hint reads better as a tooltip via title=… */
+ * partition and the hint reads better as a tooltip via title=…
+ * Also drop the "HEADING" label since the label strip above the bar
+ * shows it now, freeing vertical room for the compass + readout. */
 [data-bar-mode='solid'] .hintSlot,
-[data-bar-mode='solid'] .hint {
+[data-bar-mode='solid'] .hint,
+[data-bar-mode='solid'] .label {
   display: none;
 }
 

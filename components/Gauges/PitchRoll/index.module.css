@@ -59,6 +59,10 @@
 [data-bar-mode='solid'] .readout {
   font-size: 9px;
 }
+/* Label moved to the strip above the bar — frees vertical room. */
+[data-bar-mode='solid'] .label {
+  display: none;
+}
 
 @keyframes calPulse {
   0%, 100% {

@@ -68,6 +68,13 @@
   width: 14px;
   height: 14px;
 }
+/* When idle, hide the "SCAN AREA" label — the strip above the bar
+ * already names this section, so the button reads as a pure radar
+ * icon. While scanning or showing a result ("SCANNING…", "+3 ROADS",
+ * "NO ROADS", "FAILED"), the message text comes back. */
+[data-bar-mode='solid'] .btn[data-state='idle'] .label {
+  display: none;
+}
 
 .btn[data-state='scanning'] {
   border-color: color-mix(in oklab, var(--neon-pink) 60%, transparent);

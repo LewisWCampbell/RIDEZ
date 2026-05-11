@@ -32,9 +32,12 @@ test('Basic mode: enter HUD, inject telemetry, see gauges respond', async ({ pag
   });
 
   // Cluster gauges should all be present after injecting telemetry.
-  await expect(page.getByText('HEADING')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('G-FORCE')).toBeVisible();
-  await expect(page.getByText('HORIZON')).toBeVisible();
+  // The gauge names now render BOTH in the label strip above the bar
+  // (visible) and inside each gauge component (hidden via display:none
+  // in solid-bar mode). `.first()` grabs the strip's visible label.
+  await expect(page.getByText('HEADING').first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('G-FORCE').first()).toBeVisible();
+  await expect(page.getByText('HORIZON').first()).toBeVisible();
   // The rating + records tile drops the duplicate sub-headers in favor of
   // a single unified panel — identify it by the tier label (initial
   // state is "cruising") and a representative record cell.

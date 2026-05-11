@@ -133,6 +133,19 @@ export function BasicHud({
         </div>
       )}
 
+      {/* Label strip — sits just above the bar so each gauge inside
+       * the bar gets its full vertical height for the actual readout
+       * instead of competing with a label. The 5 cells use the SAME
+       * flex distribution as the bar's partitions (1·1·1·1·1.8) so
+       * labels line up with the gauges below. */}
+      <div className={styles.labelStrip} aria-hidden="true">
+        <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
+        <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
+        <span className={`${styles.labelCell} ${styles.labelScan}`}>SCAN</span>
+        <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
+        <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
+      </div>
+
       {/* Bottom bar: heading | g-force | scan | horizon | rating+records.
        * `data-bar-mode="solid"` flips the bar from "5 floating tiles" to
        * "one continuous bar with internal dividers" — each gauge's CSS
