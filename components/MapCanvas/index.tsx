@@ -23,6 +23,31 @@ const ROAD_INTEL_LAYER = 'road-intel-line';
 const FETCH_DEBOUNCE_MS = 400;
 const EMPTY_FC: RouteFeatureCollection = { type: 'FeatureCollection', features: [] };
 
+/**
+ * Tells Mapbox how much of the canvas is hidden behind the HUD chrome
+ * so the camera's "center" is the center of the VISIBLE map area, not
+ * the geometric center of the full canvas. Without this, the user-
+ * location dot drifts down into the bottom dock in portrait (where the
+ * dock occupies a much bigger chunk of the screen than in landscape).
+ *
+ * The numbers below mirror the dock heights in BasicHud.module.css —
+ * if those change, update here too.
+ */
+function getCameraPadding(): mapboxgl.PaddingOptions {
+  if (typeof window === 'undefined') return { top: 0, bottom: 0, left: 0, right: 0 };
+  const isPortrait = window.matchMedia('(orientation: portrait)').matches;
+  if (isPortrait) {
+    // Dock in portrait: 3 rows × 120 + 2 × 6 gap + 6 top + 60 bottom
+    // + iOS home-indicator inset ≈ 438px chassis. The map canvas
+    // starts BELOW the tripmeter (~80px on a notched iPhone), so the
+    // dock overlay measured against the canvas is the same ~438px.
+    return { top: 0, bottom: 438, left: 0, right: 0 };
+  }
+  // Dock in landscape: 88px bar + ~30px buffer to keep the dot from
+  // hugging the bar's top edge.
+  return { top: 0, bottom: 118, left: 0, right: 0 };
+}
+
 export type MapCanvasProps = {
   position: { lat: number; lon: number; headingDeg: number | null } | null;
   styleUrl: string;
@@ -50,7 +75,21 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       pitch: 0,
       attributionControl: true,
     });
+    /* Compensate for the HUD chrome covering the bottom of the canvas
+     * — the user-location dot centers in the VISIBLE map area rather
+     * than the geometric middle of the container. Applied immediately
+     * after construction; persists for all subsequent camera ops. */
+    map.setPadding(getCameraPadding());
     mapRef.current = map;
+
+    /* Re-apply padding when the device rotates — portrait + landscape
+     * have very different dock heights. */
+    const handleOrientationChange = (): void => {
+      mapRef.current?.setPadding(getCameraPadding());
+    };
+    window.addEventListener('orientationchange', handleOrientationChange);
+    const portraitQuery = window.matchMedia('(orientation: portrait)');
+    portraitQuery.addEventListener?.('change', handleOrientationChange);
 
     const geolocate = new mapboxgl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true, timeout: 10_000 },
@@ -275,6 +314,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       // invoked after unmount.
       useMapControl.getState().setScan(null);
       useMapControl.getState().setTriggerFollow(null);
+      window.removeEventListener('orientationchange', handleOrientationChange);
+      portraitQuery.removeEventListener?.('change', handleOrientationChange);
       headingMarker.remove();
       headingMarkerRef.current = null;
       map.remove();
