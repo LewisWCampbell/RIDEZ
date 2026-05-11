@@ -267,7 +267,7 @@
 
 .cameraAlertSlot {
   position: absolute;
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px + var(--bottom-bar-h) + 12px);
+  bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom, 0px) + 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
@@ -288,9 +288,9 @@
  * over its gauge / button. */
 .labelStrip {
   position: absolute;
-  /* Sits directly above the bar — same horizontal extent so labels
-   * align with the wells inside the bar. */
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px + var(--bottom-bar-h) + 4px);
+  /* Sits directly above the bar. Bar's total height = bar-h + iOS
+   * home-indicator inset; strip clears it by 4px. */
+  bottom: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom, 0px) + 4px);
   left: env(safe-area-inset-left, 0px);
   right: env(safe-area-inset-right, 0px);
   height: 14px;
@@ -346,15 +346,19 @@
  */
 .bottomBar {
   position: absolute;
-  /* Raised a touch more from the bottom + spans edge-to-edge across
-   * the full screen width (only the iOS landscape side-notch insets
-   * pull it inward). The old 10px left/right margins were cropping
-   * the bar visually — now the panel feels like a proper dashboard
-   * tray instead of a centered floating widget. */
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px);
-  left: env(safe-area-inset-left, 0px);
-  right: env(safe-area-inset-right, 0px);
-  height: var(--bottom-bar-h);
+  /* Built INTO the phone — the chassis extends all the way to the
+   * physical bottom edge (and edge-to-edge across the full width).
+   * Padding-bottom = the iOS home-indicator inset, so the bar's
+   * CONTENT (gauges + SCAN button) still stays clear of the home
+   * indicator, but the bar's BACKGROUND fills down to the screen
+   * edge — reading like a console dash bezel, not a floating widget. */
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 5;
 
   display: flex;
@@ -365,13 +369,16 @@
   background: color-mix(in oklab, #000 68%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  /* Rounded tray that floats above the bottom edge. */
-  border-radius: 16px;
+  /* Border only on the visible edges — the bar's bottom is the screen
+   * bottom, so the bottom border would just sit hidden against the
+   * device's chassis. Top + sides only. */
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  /* Top corners rounded; bottom corners square because they meet the
+   * screen edge — gives the "built into the device" feel. */
+  border-radius: 16px 16px 0 0;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    0 10px 28px rgba(0, 0, 0, 0.68);
+    0 -8px 24px rgba(0, 0, 0, 0.5);
 }
 .bottomBar > * {
   pointer-events: auto;
@@ -453,17 +460,18 @@
     max-width: calc(100vw - 24px);
   }
 
-  /* Bottom bar in portrait — a 3-row CSS grid so we can put SCAN at
-   * the top (full width) and pair the gauges into 2 rows of 2 below
-   * it. Same edge-to-edge treatment as landscape; only the iOS
-   * side-safe-area insets pull it inward. */
+  /* Bottom bar in portrait — same "built into the phone" treatment
+   * as landscape. 3-row CSS grid (SCAN at top spanning both columns,
+   * gauges in 2 rows of 2 below). Chassis extends to the screen
+   * bottom; padding-bottom = home-indicator inset keeps the content
+   * above it. */
   .bottomBar {
-    left: env(safe-area-inset-left, 0px);
-    right: env(safe-area-inset-right, 0px);
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 6px);
+    left: 0;
+    right: 0;
+    bottom: 0;
     height: auto;
     min-height: auto;
-    padding: 6px;
+    padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 6px);
     gap: 6px;
 
     display: grid;
@@ -507,9 +515,9 @@
   }
 
   /* Camera alert sits ABOVE the now-much-taller stacked dock.
-   * Three 84px rows + two 6px gaps + 6px bottom padding = 270px,
-   * plus the iOS home-indicator inset + the 6px raise. */
+   * Three 84px rows + two 6px gaps + 12px padding = 270px content,
+   * plus the iOS home-indicator inset below for the chassis. */
   .cameraAlertSlot {
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 6px + 276px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 282px);
   }
 }
