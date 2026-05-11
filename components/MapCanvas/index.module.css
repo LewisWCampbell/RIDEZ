@@ -17,28 +17,25 @@
   display: none;
 }
 
-/* Custom heading arrow — sits on top of the user-location dot and
- * rotates to GPS heading. `rotationAlignment: 'map'` (set in TSX) means
- * the rotation is in WORLD coordinates, so the arrow always points to
- * its real-world bearing regardless of the map's rotation or the
- * device's screen orientation. */
+/* Custom heading wedge — a wide, semi-transparent fan that fades from
+ * the user-location dot outward. Same visual style as Mapbox's default
+ * heading display, but red instead of blue, and driven by our own
+ * rotation logic (`rotationAlignment: 'map'`, set in TSX) so it always
+ * points to its real-world bearing — independent of map rotation or
+ * device screen orientation. The gradient + soft red drop-shadow give
+ * it the "glow" feel without a hard outline. */
 .headingArrow {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* Sit just above the user-location dot. The dot itself is rendered
-   * by Mapbox at its own marker layer; this overlay is offset upward
-   * a touch so it reads as the dot's "front." */
+  display: block;
   transform-origin: 50% 50%;
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--neon-cyan) 70%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-red) 55%, transparent));
 }
 .headingArrow svg {
   width: 100%;
   height: 100%;
-  fill: var(--neon-cyan);
+  display: block;
 }
 
 /* ── Scan This Area button ──────────────────────────────────────────── */

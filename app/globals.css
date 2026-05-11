@@ -104,24 +104,29 @@ body {
 
 .mono { font-family: var(--font-mono); }
 
-/* ── Mapbox user-location marker — brand red ────────────────────────── */
+/* ── Mapbox user-location marker — neon red, matching the custom heading
+ *    wedge rendered by MapCanvas (see components/MapCanvas/index.tsx).
+ *    Using --neon-red instead of --accent so the dot reads as a bright,
+ *    unmistakable target against the dark map style. */
 .mapboxgl-user-location-dot,
 .mapboxgl-user-location-dot::before {
-  background-color: var(--accent) !important;
+  background-color: var(--neon-red) !important;
 }
 .mapboxgl-user-location-dot::after {
-  border-color: var(--accent) !important;
+  border-color: var(--neon-red) !important;
 }
 .mapboxgl-user-location-accuracy-circle {
-  background-color: var(--accent) !important;
+  background-color: var(--neon-red) !important;
   opacity: 0.15 !important;
 }
+/* Mapbox's built-in heading element is unused now (we render our own
+ * wedge with correct orientation logic) — but keep these rules in case
+ * `showUserHeading` is ever flipped back on by a partner MapComponent. */
 .mapboxgl-user-location-heading {
-  /* heading triangle pointing forward */
-  background-color: var(--accent) !important;
+  background-color: var(--neon-red) !important;
 }
 .mapboxgl-user-location-heading svg {
-  fill: var(--accent) !important;
+  fill: var(--neon-red) !important;
 }
 
 /* ── Road Intelligence popup (clicked scored road) ─────────────────── */

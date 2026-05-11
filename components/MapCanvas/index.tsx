@@ -150,19 +150,28 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       className: 'ridez-road-popup',
     });
 
-    // Custom heading marker — a triangular arrow rendered on top of the
-    // Mapbox user-location dot. We control rotation ourselves using GPS
-    // heading (direction of travel), which is reliable across iOS/Android
-    // and unaffected by how the user is holding their phone.
-    // `rotationAlignment: 'map'` ties the arrow to world coordinates: 0°
-    // is true north regardless of the map's bearing or the device's
-    // screen orientation. The marker only appears once we have a heading
-    // (i.e. the user is moving).
+    // Custom heading marker — a wide fan-shaped wedge rendered on top of
+    // the Mapbox user-location dot. Same visual style as Mapbox's
+    // default heading display (semi-transparent wedge fading outward
+    // from the dot) but in the brand red and using GPS heading +
+    // `rotationAlignment: 'map'` so it always points to its real-world
+    // bearing regardless of map rotation or phone screen orientation.
+    // The marker only appears once we have a heading (i.e. moving).
     const headingEl = document.createElement('div');
     headingEl.className = styles['headingArrow'] ?? '';
     headingEl.setAttribute('aria-hidden', 'true');
-    headingEl.innerHTML =
-      '<svg viewBox="0 0 24 24"><path d="M12 2 L18 14 L12 11 L6 14 Z" /></svg>';
+    headingEl.innerHTML = `
+      <svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="ridez-hdg-fade" x1="50%" y1="100%" x2="50%" y2="0%">
+            <stop offset="0%" stop-color="#ff1a35" stop-opacity="0.85"/>
+            <stop offset="65%" stop-color="#ff1a35" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#ff1a35" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M 20 20 L 34 2 L 20 0 L 6 2 Z" fill="url(#ridez-hdg-fade)" />
+      </svg>
+    `;
     const headingMarker = new mapboxgl.Marker({
       element: headingEl,
       anchor: 'center',
