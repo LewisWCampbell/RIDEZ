@@ -109,7 +109,7 @@
 .cell[data-color='cyan']   { color: var(--neon-cyan); }
 
 .k {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: var(--tracking-wide);
   font-weight: 700;
   color: var(--fg-2);

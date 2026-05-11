@@ -3,7 +3,11 @@
   top: 0;
   left: 0;
   right: 0;
-  height: var(--tripmeter-h);
+  /* Bar height stays the same; we pad-top by the iOS safe-area inset
+   * so the actual content (TRIP + distance + time + sparkline + RESET)
+   * clears the notch in landscape. */
+  height: calc(var(--tripmeter-h) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
   /* Glass: barely-tinted backdrop with strong blur — like the cluster */
   background: color-mix(in oklab, #000 38%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
@@ -17,7 +21,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 14px;
+  padding-left: 14px;
+  padding-right: 14px;
   z-index: 100;
 }
 

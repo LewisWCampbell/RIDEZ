@@ -1,7 +1,10 @@
 .root {
   position: relative;
   height: 100vh;
-  padding-top: var(--tripmeter-h);
+  /* Combined: the bar's content height (--tripmeter-h) PLUS the iOS
+   * notch inset so the map starts clear of both. */
+  --total-tripmeter-h: calc(var(--tripmeter-h) + env(safe-area-inset-top));
+  padding-top: var(--total-tripmeter-h);
   background: var(--bg);
   overflow: hidden;
 }
@@ -10,7 +13,7 @@
 .mapContainer {
   position: absolute;
   inset: 0;
-  top: var(--tripmeter-h);
+  top: var(--total-tripmeter-h);
 }
 
 /* ── Corner containers (top-left + top-right only now) ──────────────── */
@@ -28,7 +31,7 @@
 }
 
 .topLeft {
-  top: calc(var(--tripmeter-h) + 12px);
+  top: calc(var(--total-tripmeter-h) + 12px);
   left: 12px;
   align-items: flex-start;
   /* Top-right is gone now — rating + records moved into the bottom bar
@@ -253,8 +256,9 @@
  * position as the Mapbox icon used to occupy. */
 .followSlot {
   position: absolute;
-  top: calc(var(--tripmeter-h) + 12px);
-  right: 12px;
+  top: calc(var(--total-tripmeter-h) + 12px);
+  /* Respect right-side notch in landscape orientation. */
+  right: max(12px, env(safe-area-inset-right));
   z-index: 6;
   pointer-events: auto;
 }
@@ -263,7 +267,7 @@
 
 .cameraAlertSlot {
   position: absolute;
-  bottom: calc(var(--bottom-bar-h) + 12px);
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--bottom-bar-h) + 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
@@ -285,7 +289,8 @@
  * matching gauge / button. */
 .labelStrip {
   position: absolute;
-  bottom: calc(var(--bottom-bar-h) + 10px + 2px);
+  /* Respect iOS home-indicator safe-area when present. */
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--bottom-bar-h) + 4px);
   left: 10px;
   right: 10px;
   height: 14px;
@@ -296,7 +301,9 @@
   gap: 10px;
   pointer-events: none;
   font-family: var(--font-mono);
-  font-size: 9px;
+  /* Bumped 9→11px — game-UI skill flags <14px as a sharp edge, and 9px
+   * was on the squinty side at arm's length on a mounted phone. */
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
@@ -349,7 +356,9 @@
  * tactile element in between, intentionally visually distinct. */
 .bottomDock {
   position: absolute;
-  bottom: 10px;
+  /* Respect iOS home-indicator safe-area when present — without this
+   * the rightmost cluster sits behind the home pill on iPhones. */
+  bottom: max(10px, env(safe-area-inset-bottom));
   left: 10px;
   right: 10px;
   height: var(--bottom-bar-h);
@@ -419,6 +428,11 @@
   pointer-events: none;
 }
 
+/* Each gauge sits in a "well" — sunken into the cluster panel with an
+ * inset shadow + tinted background. Arcade dashboard look: panel with
+ * discrete instruments embedded in it, not a flat surface split by
+ * lines. The cluster shell is the dashboard chassis; each well holds
+ * one instrument. */
 .gaugeCluster > * {
   flex: 1 1 0;
   min-width: 0;
@@ -428,10 +442,20 @@
   justify-content: center;
   padding: 0 4px;
   position: relative;
+
+  /* Well treatment */
+  margin: 6px 4px;
+  border-radius: 9px;
+  background: color-mix(in oklab, #000 35%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
-/* Divider between the two gauges inside a cluster. */
-.gaugeCluster > * + * {
-  border-left: 1px solid color-mix(in oklab, var(--neon-cyan) 18%, transparent);
+.gaugeCluster > *:first-child {
+  margin-left: 6px;
+}
+.gaugeCluster > *:last-child {
+  margin-right: 6px;
 }
 /* RATING+RECORDS tile takes ~1.8× the partition share in its cluster. */
 .gaugeClusterRight > *:last-child {
@@ -475,7 +499,7 @@
     flex-direction: column;
     left: 6px;
     right: 6px;
-    bottom: 6px;
+    bottom: max(6px, env(safe-area-inset-bottom));
     height: auto;
     min-height: auto;
     gap: 6px;
@@ -505,8 +529,9 @@
   }
 
   /* Camera alert sits ABOVE the now-much-taller stacked dock.
-   * Three 84px rows + two 6px gaps + 6px bottom padding = 270px. */
+   * Three 84px rows + two 6px gaps + 6px bottom padding = 270px,
+   * plus the iOS home-indicator inset. */
   .cameraAlertSlot {
-    bottom: 276px;
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 276px);
   }
 }
