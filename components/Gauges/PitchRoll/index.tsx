@@ -245,21 +245,25 @@ export function PitchRoll() {
           clipPath="url(#pitchroll-clip)"
           transform={`rotate(${-effectiveRoll} ${center} ${center})`}
         >
-          {/* Sky */}
+          {/* Sky — bumped tint 18%→45% so it's clearly visible even when
+              the dial is rotated 180° (sky lands at the bottom) and the
+              ~black --bg-3 base would otherwise look like a blackout. */}
           <rect
             x={-SIZE}
             y={-SIZE}
             width={SIZE * 3}
             height={SIZE * 1.5}
-            fill="color-mix(in oklab, var(--neon-cyan) 18%, var(--bg-3))"
+            fill="color-mix(in oklab, var(--neon-cyan) 45%, #0a1218)"
           />
-          {/* Ground */}
+          {/* Ground — bumped tint 22%→45% for the same reason; at extreme
+              rolls the ground rotates over to the top half of the dial,
+              so its color needs to read clearly there too. */}
           <rect
             x={-SIZE}
             y={SIZE / 2}
             width={SIZE * 3}
             height={SIZE * 1.5}
-            fill="color-mix(in oklab, var(--accent) 22%, var(--bg-3))"
+            fill="color-mix(in oklab, var(--accent) 45%, #1a0a08)"
           />
           {/* Horizon line */}
           <line
