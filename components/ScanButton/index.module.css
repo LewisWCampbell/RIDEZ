@@ -171,7 +171,7 @@
     width: 100%;
     /* Matches the gauge-tile height in portrait so all 3 dock rows
      * are visually balanced. */
-    height: 96px;
+    height: 100px;
     flex-direction: row;
     gap: 10px;
     padding: 6px 14px;
