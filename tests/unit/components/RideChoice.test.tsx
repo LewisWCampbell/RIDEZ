@@ -3,41 +3,28 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { RideChoice } from '@/components/RideChoice';
 
 describe('RideChoice', () => {
-  it('starts on Basic and shows START DRIVE enabled', () => {
+  it('shows the RIDEZ brand and a primary CTA', () => {
     render(<RideChoice onStart={() => {}} />);
-    expect(screen.getByText('BASIC')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /start drive/i })).toBeEnabled();
+    expect(screen.getByText('RIDEZ')).toBeInTheDocument();
+    // jsdom default — matchMedia returns false → not installed → "PREVIEW IN BROWSER"
+    expect(
+      screen.getByRole('button', { name: /preview in browser|start drive/i }),
+    ).toBeEnabled();
   });
 
-  it('advances to Rally on next-arrow click and shows START RALLY', () => {
+  it('shows install instructions when not running as a PWA', () => {
     render(<RideChoice onStart={() => {}} />);
-    fireEvent.click(screen.getByLabelText('Next mode'));
-    expect(screen.getByText('RALLY')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /start rally/i })).toBeEnabled();
+    // The install card carries an aria-label so we can grab it cleanly.
+    expect(screen.getByLabelText('Install instructions')).toBeInTheDocument();
   });
 
-  it('shows NOTIFY ME for Race', () => {
-    render(<RideChoice onStart={() => {}} />);
-    fireEvent.click(screen.getByLabelText('Next mode'));
-    fireEvent.click(screen.getByLabelText('Next mode'));
-    expect(screen.getByText('RACE')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /notify me/i })).toBeInTheDocument();
-  });
-
-  it('fires onStart with basic when Basic is current and START DRIVE is clicked', () => {
+  it('fires onStart("basic") when the CTA is clicked', () => {
     const onStart = vi.fn();
     render(<RideChoice onStart={onStart} />);
-    fireEvent.click(screen.getByRole('button', { name: /start drive/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /preview in browser|start drive/i }),
+    );
     expect(onStart).toHaveBeenCalledOnce();
     expect(onStart).toHaveBeenCalledWith('basic');
-  });
-
-  it("fires onStart('rally') when Rally is current and START RALLY is clicked", () => {
-    const onStart = vi.fn();
-    render(<RideChoice onStart={onStart} />);
-    fireEvent.click(screen.getByLabelText('Next mode'));
-    fireEvent.click(screen.getByRole('button', { name: /start rally/i }));
-    expect(onStart).toHaveBeenCalledOnce();
-    expect(onStart).toHaveBeenCalledWith('rally');
   });
 });

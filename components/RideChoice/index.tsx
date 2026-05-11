@@ -1,62 +1,145 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { TopBar } from '@/components/TopBar';
-import { BasicPreview, RallyPreview, RacePreview } from '@/components/ModePreview';
+import { BasicPreview } from '@/components/ModePreview';
 
-type ModeKey = 'basic' | 'rally' | 'race';
-type Mode = { key: ModeKey; label: string; tagline: string; status: 'free' | 'pro' | 'soon' };
+type ModeKey = 'basic';
 
-const MODES: Mode[] = [
-  { key: 'basic', label: 'BASIC', tagline: 'Road HUD · speed · cameras · traffic', status: 'free' },
-  { key: 'rally', label: 'RALLY', tagline: 'Pace notes · roadbook · stage timing', status: 'free' },
-  { key: 'race',  label: 'RACE',  tagline: 'Lap timing · sectors · traction circle', status: 'soon' },
-];
-
-const PREVIEW_MAP: Record<ModeKey, React.ReactNode> = {
-  basic: <BasicPreview />,
-  rally: <RallyPreview />,
-  race:  <RacePreview />,
+export type RideChoiceProps = {
+  onStart: (mode: ModeKey) => void;
+  onToggleTheme?: () => void;
 };
 
-export function RideChoice({ onStart, onToggleTheme }: { onStart: (mode: ModeKey) => void; onToggleTheme?: () => void }) {
-  const [idx, setIdx] = useState(0);
-  const mode = MODES[idx]!;
+/**
+ * Entrance screen.
+ *
+ * The earlier multi-mode picker (BASIC / RALLY / RACE) is gone — only
+ * one mode is actually built out, so the carousel was just dressing.
+ * This screen now does two things:
+ *
+ *   1. Detects whether the page is running as an installed PWA. If
+ *      not, it surfaces "Add to Home Screen" instructions front-and-
+ *      center, because `viewport-fit=cover`, safe-area insets, and
+ *      fullscreen behavior all depend on the PWA install.
+ *   2. Always offers a "START DRIVE" button so users in Safari can
+ *      preview the app without committing to the install.
+ */
+export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
+  const [isInstalled, setIsInstalled] = useState<boolean | null>(null);
+  const [platform, setPlatform] = useState<'ios' | 'android' | 'other'>('other');
 
-  function prev() { setIdx((i) => (i - 1 + MODES.length) % MODES.length); }
-  function next() { setIdx((i) => (i + 1) % MODES.length); }
+  useEffect(() => {
+    // PWA detection — `display-mode: standalone` for Android/Chrome,
+    // `navigator.standalone` for iOS Safari home-screen installs.
+    const standalone = window.matchMedia('(display-mode: standalone)').matches;
+    const iosStandalone =
+      (window.navigator as { standalone?: boolean }).standalone === true;
+    setIsInstalled(standalone || iosStandalone);
+
+    // Platform sniff for the install copy. UA-based is fine here —
+    // we only need to swap the wording, not gate features on it.
+    const ua = window.navigator.userAgent;
+    if (/iPhone|iPad|iPod/.test(ua)) setPlatform('ios');
+    else if (/Android/.test(ua)) setPlatform('android');
+  }, []);
 
   return (
     <div className={styles.root}>
       <TopBar onToggleTheme={onToggleTheme ?? (() => {})} />
 
       <div className={styles.hero}>
-        <div className={styles.tag} data-mode={mode.key}>{mode.label} · {mode.status.toUpperCase()}</div>
-        <button className={styles.arrowL} aria-label="Previous mode" onClick={prev}>‹</button>
-        <button className={styles.arrowR} aria-label="Next mode"     onClick={next}>›</button>
-
-        <div className={styles.preview} data-mode={mode.key}>
-          {PREVIEW_MAP[mode.key]}
+        <div className={styles.brand}>
+          <div className={styles.title}>RIDEZ</div>
+          <div className={styles.subtitle}>Driving HUD · PWA</div>
         </div>
 
-        {mode.key === 'basic' && (
-          <button className={styles.primaryCta} onClick={() => onStart('basic')}>START DRIVE ▶</button>
-        )}
-        {mode.key === 'rally' && (
-          <button className={styles.primaryCta} onClick={() => onStart('rally')}>START RALLY ▶</button>
-        )}
-        {mode.key === 'race' && (
-          <button className={styles.notifyCta} disabled aria-label="Notify me (coming soon)">NOTIFY ME</button>
-        )}
-      </div>
+        <div className={styles.preview}>
+          <BasicPreview />
+        </div>
 
-      <div className={styles.dots}>
-        {MODES.map((m, i) => (
-          <div key={m.key} className={styles.dotWrap}>
-            <div className={styles.dot} data-active={i === idx} />
-            <div className={styles.dotLabel}><span>{m.label}</span>{m.status === 'soon' ? ' · SOON' : ''}</div>
+        {/* Install prompt — only when we know the user is in a browser
+         * tab. While `isInstalled` is still null (initial render before
+         * the effect runs) we render nothing here to avoid a flash. */}
+        {isInstalled === false && (
+          <div className={styles.installCard} role="region" aria-label="Install instructions">
+            <div className={styles.installHead}>
+              Install to your home screen first
+            </div>
+            <div className={styles.installSub}>
+              The HUD relies on fullscreen + safe-area handling that only
+              works when RIDEZ is installed as a Progressive Web App.
+            </div>
+            <ol className={styles.installSteps} data-platform={platform}>
+              {platform === 'ios' ? (
+                <>
+                  <li>
+                    Tap the <strong>Share</strong> button{' '}
+                    <span className={styles.iconShare} aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="14" height="14">
+                        <path
+                          fill="currentColor"
+                          d="M12 3 8 7l1.4 1.4L11 6.8V16h2V6.8l1.6 1.6L16 7l-4-4Zm-7 9v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8h-2v8H7v-8H5Z"
+                        />
+                      </svg>
+                    </span>{' '}
+                    at the bottom of Safari.
+                  </li>
+                  <li>
+                    Scroll down → tap <strong>Add to Home Screen</strong>.
+                  </li>
+                  <li>
+                    Tap <strong>Add</strong> in the top-right corner.
+                  </li>
+                  <li>
+                    Open RIDEZ from the new home-screen icon — not from
+                    Safari.
+                  </li>
+                </>
+              ) : platform === 'android' ? (
+                <>
+                  <li>
+                    Tap the <strong>⋮</strong> menu in Chrome (top-right).
+                  </li>
+                  <li>
+                    Tap <strong>Install app</strong> (or{' '}
+                    <strong>Add to Home screen</strong>).
+                  </li>
+                  <li>Confirm to add RIDEZ to your home screen.</li>
+                  <li>
+                    Open RIDEZ from the home-screen icon for fullscreen.
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    Open this page in <strong>Safari (iOS)</strong> or{' '}
+                    <strong>Chrome (Android)</strong> on a phone.
+                  </li>
+                  <li>
+                    Use the browser's <strong>"Add to Home Screen"</strong>{' '}
+                    option to install.
+                  </li>
+                  <li>Launch from the home-screen icon.</li>
+                </>
+              )}
+            </ol>
           </div>
-        ))}
+        )}
+
+        {isInstalled === true && (
+          <div className={styles.readyHint}>
+            <span className={styles.readyDot} /> Installed — ready to drive.
+          </div>
+        )}
+
+        <button
+          className={styles.primaryCta}
+          onClick={() => onStart('basic')}
+          data-installed={isInstalled === true ? 'true' : 'false'}
+        >
+          {isInstalled === false ? 'PREVIEW IN BROWSER ▶' : 'START DRIVE ▶'}
+        </button>
       </div>
     </div>
   );

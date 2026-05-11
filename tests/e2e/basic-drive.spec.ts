@@ -6,9 +6,15 @@ test('Basic mode: enter HUD, inject telemetry, see gauges respond', async ({ pag
   await context.setGeolocation({ latitude: 40.7128, longitude: -74.006, accuracy: 5 });
 
   await page.goto('/');
-  await expect(page.getByText('BASIC', { exact: true })).toBeVisible();
+  // Entrance screen — "Driving HUD · PWA" subtitle is unique to the
+  // landing hero (RIDEZ wordmark also appears in the TopBar so it
+  // matches twice).
+  await expect(page.getByText(/Driving HUD/i)).toBeVisible();
 
-  await page.getByRole('button', { name: /start drive/i }).click();
+  // CTA label is "PREVIEW IN BROWSER" when running outside the
+  // installed PWA (which is always true in Playwright/Chromium) and
+  // "START DRIVE" when installed. Match either.
+  await page.getByRole('button', { name: /start drive|preview in browser/i }).click();
   await page.getByRole('button', { name: /enable sensors/i }).click();
 
   // Wait for HUD to render (generous — covers Next.js dev cold-start compile of /drive/basic).
