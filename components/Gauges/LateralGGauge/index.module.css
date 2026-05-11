@@ -83,7 +83,11 @@
   font-family: var(--font-mono);
   font-weight: 900;
   font-size: 10px;
-  color: var(--fg);
+  /* Red to match the rest of the G-FORCE gauge identity — was --fg
+   * (white) which read as a separate-element color, not part of the
+   * red theme. */
+  color: var(--accent);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--accent) 55%, transparent);
   line-height: 1.15;
 }
 
