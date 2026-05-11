@@ -157,14 +157,29 @@
   text-shadow: 0 0 6px color-mix(in oklab, currentColor 50%, transparent);
 }
 
-/* Portrait — keep the button readable on narrow phones */
+/* Portrait — bottom dock stacks vertically, so the SCAN button is its
+ * own full-width row. Switch from vertical (icon-over-label) to
+ * horizontal (icon + label inline) so the wide button doesn't feel
+ * awkwardly empty in the middle. */
 @media (orientation: portrait) {
   .btn {
-    width: 76px;
-    padding: 6px 2px;
+    /* Full-width row in the stacked portrait dock. Switch to a
+     * horizontal layout (icon + label inline) so the wide button
+     * reads naturally instead of being a wide rectangle with tiny
+     * content stacked in the middle. Match the cluster row height
+     * (60px) for visual balance. */
+    width: 100%;
+    height: 68px;
+    flex-direction: row;
+    gap: 10px;
+    padding: 6px 14px;
+    border-radius: 18px;
   }
   .radar {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
+  }
+  .label {
+    font-size: 12px;
   }
 }

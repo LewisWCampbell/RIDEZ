@@ -438,6 +438,15 @@
 }
 
 /* ── Portrait orientation ──────────────────────────────────────────── */
+/*
+ * Portrait is a different layout entirely: the three dock zones can't
+ * fit side-by-side on a ~390px-wide phone, so we stack them vertically
+ * — full-width rows. Each cluster gets symmetric corner radii (no
+ * "wings" since they're not paired left/right anymore), the label
+ * strip is dropped (each gauge shows its own internal label back
+ * since clusters are no longer cramped), and the SCAN button spans
+ * the full width as a prominent action row.
+ */
 
 @media (orientation: portrait) {
   .topLeft {
@@ -447,15 +456,45 @@
     width: 100%;
     max-width: calc(100vw - 24px);
   }
-  /* On narrow portrait screens the three dock zones may need to wrap.
-   * Allow flex-wrap; the SCAN button can fall under either gauge cluster
-   * row if needed. */
+
+  /* Bottom dock — vertical stack, three rows. */
   .bottomDock {
+    flex-direction: column;
     left: 6px;
     right: 6px;
-    flex-wrap: wrap;
+    bottom: 6px;
     height: auto;
-    min-height: var(--bottom-bar-h);
+    min-height: auto;
     gap: 6px;
+  }
+  .bottomDock > * {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  /* Each cluster is a full-width row, fixed compact height. The
+   * asymmetric "wing" radius from landscape doesn't make sense when
+   * stacked — drop to symmetric, slightly chunky corners.
+   * 68px gives the right cluster's rating-tile content (4-row records
+   * stacked next to a 36px score + tier label) room to breathe; 60
+   * was just barely too tight. */
+  .gaugeCluster,
+  .gaugeClusterRight {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 68px;
+    border-radius: 14px;
+  }
+
+  /* Label strip is hidden in portrait — each gauge shows its own
+   * internal label back instead (see each gauge's portrait override). */
+  .labelStrip {
+    display: none;
+  }
+
+  /* Camera alert sits ABOVE the now-much-taller stacked dock.
+   * Three 68px rows + two 6px gaps + 6px bottom padding = 222px. */
+  .cameraAlertSlot {
+    bottom: 228px;
   }
 }

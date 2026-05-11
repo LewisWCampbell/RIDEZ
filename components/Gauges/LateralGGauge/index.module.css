@@ -48,6 +48,14 @@
   display: none;
 }
 
+/* Portrait — bring the label back since the dock is stacked vertically
+ * and the label strip is dropped. */
+@media (orientation: portrait) {
+  [data-bar-mode='solid'] .label {
+    display: inline-block;
+  }
+}
+
 .label {
   font-family: var(--font-mono);
   font-size: 8px;

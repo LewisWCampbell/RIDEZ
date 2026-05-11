@@ -56,6 +56,14 @@
   display: none;
 }
 
+/* In portrait the dock stacks vertically and the label strip is hidden.
+ * Bring the in-gauge label back so the user sees what this row is. */
+@media (orientation: portrait) {
+  [data-bar-mode='solid'] .label {
+    display: inline-block;
+  }
+}
+
 .accentBar { display: none; }
 
 .inner {
