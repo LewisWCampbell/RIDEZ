@@ -133,39 +133,49 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Label strip — sits just above the bar so each gauge inside
-       * the bar gets its full vertical height for the actual readout
-       * instead of competing with a label. The 5 cells use the SAME
-       * flex distribution as the bar's partitions (1·1·1·1·1.8) so
-       * labels line up with the gauges below. */}
+      {/* Label strip — three zones mirroring the bottom dock below:
+       *   [ HEADING · G-FORCE ]   [ SCAN ]   [ HORIZON · RATING·RECORDS ]
+       * Each zone's flex distribution matches the dock so labels line
+       * up directly over their gauges / button. */}
       <div className={styles.labelStrip} aria-hidden="true">
-        <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
-        <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
-        <span className={`${styles.labelCell} ${styles.labelScan}`}>SCAN</span>
-        <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
-        <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
+        <div className={styles.labelCluster}>
+          <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
+          <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
+        </div>
+        <span className={`${styles.labelScanZone} ${styles.labelScan}`}>SCAN</span>
+        <div className={`${styles.labelCluster} ${styles.labelClusterRight}`}>
+          <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
+          <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
+        </div>
       </div>
 
-      {/* Bottom bar: heading | g-force | scan | horizon | rating+records.
-       * `data-bar-mode="solid"` flips the bar from "5 floating tiles" to
-       * "one continuous bar with internal dividers" — each gauge's CSS
-       * module reacts to that ancestor attribute and drops its own
-       * frame so only the bar's outer shell shows. */}
-      <div className={styles.bottomBar} data-bar-mode="solid">
-        <div className={styles.bottomTile}>
-          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
+      {/* Bottom dock — three elements:
+       *   - Left gauge cluster:  HEADING + G-FORCE   (arcade readout)
+       *   - SCAN button:         standalone, raised, tactile
+       *   - Right gauge cluster: HORIZON + RATING+RECORDS  (arcade readout)
+       *
+       * Each gauge cluster carries `data-bar-mode="solid"` so its inner
+       * gauges drop their own frames (the cluster provides the glass
+       * shell). The SCAN button sits OUTSIDE either cluster — it
+       * intentionally keeps its own arcade-button shell so it reads as
+       * a physical, pressable control distinct from the readouts. */}
+      <div className={styles.bottomDock}>
+        <div className={styles.gaugeCluster} data-bar-mode="solid">
+          <div className={styles.bottomTile}>
+            <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
+          </div>
+          <div className={styles.bottomTile}>
+            <LateralGGauge motionActive={motionActive} />
+          </div>
         </div>
-        <div className={styles.bottomTile}>
-          <LateralGGauge motionActive={motionActive} />
-        </div>
-        <div className={styles.bottomTile}>
-          <ScanButton />
-        </div>
-        <div className={styles.bottomTile}>
-          <PitchRoll />
-        </div>
-        <div className={styles.bottomTile}>
-          <RatingRecordsTile />
+        <ScanButton />
+        <div className={`${styles.gaugeCluster} ${styles.gaugeClusterRight}`} data-bar-mode="solid">
+          <div className={styles.bottomTile}>
+            <PitchRoll />
+          </div>
+          <div className={styles.bottomTile}>
+            <RatingRecordsTile />
+          </div>
         </div>
       </div>
 

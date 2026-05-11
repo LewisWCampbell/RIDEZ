@@ -266,8 +266,10 @@
  * each gauge's *.module.css for the override block.
  */
 
-/* Label strip — column headers for the bar below. Same flex math as the
- * bar partitions so each label sits directly above its gauge. */
+/* Label strip — column headers, three zones that mirror the dock below.
+ *   [ HEADING | G-FORCE ]   [ SCAN ]   [ HORIZON | RATING·RECORDS ]
+ * Same flex math + gap as the dock so labels sit directly over their
+ * matching gauge / button. */
 .labelStrip {
   position: absolute;
   bottom: calc(var(--bottom-bar-h) + 10px + 2px);
@@ -278,7 +280,7 @@
 
   display: flex;
   align-items: center;
-  justify-content: stretch;
+  gap: 10px;
   pointer-events: none;
   font-family: var(--font-mono);
   font-size: 9px;
@@ -286,6 +288,14 @@
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
   line-height: 1;
+}
+.labelCluster {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.labelClusterRight {
+  flex: 1.6 1 0;
 }
 .labelCell {
   flex: 1 1 0;
@@ -296,10 +306,16 @@
   text-overflow: ellipsis;
   padding: 0 4px;
 }
-.labelCell:last-child {
-  /* Match the bar's "rating+records gets 1.8x" rule so this label sits
-   * above the wider section. */
+.labelClusterRight .labelCell:last-child {
+  /* RATING+RECORDS partition in the right cluster is wider. */
   flex: 1.8 1 0;
+}
+.labelScanZone {
+  flex: 0 0 var(--scan-btn-w);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .labelHeading { color: var(--neon-cyan);  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan)  50%, transparent); }
@@ -308,7 +324,15 @@
 .labelHorizon { color: var(--warn);       text-shadow: 0 0 6px color-mix(in oklab, var(--warn)       50%, transparent); }
 .labelRating  { color: var(--neon-red);   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-red)   55%, transparent); }
 
-.bottomBar {
+/* Bottom dock — three flex children, each with its own visual treatment:
+ *   1. Left gauge cluster  (HEADING + G-FORCE)
+ *   2. SCAN button         (pressable arcade button — own shell)
+ *   3. Right gauge cluster (HORIZON + RATING+RECORDS)
+ *
+ * The dock itself has no shell; it's just the layout. Each gauge
+ * cluster is a flat readout panel. The SCAN button is the raised,
+ * tactile element in between, intentionally visually distinct. */
+.bottomDock {
   position: absolute;
   bottom: 10px;
   left: 10px;
@@ -318,10 +342,22 @@
 
   display: flex;
   align-items: stretch;
-  justify-content: stretch;
+  gap: 10px;
   pointer-events: none;
+}
+.bottomDock > * {
+  pointer-events: auto;
+}
 
-  /* The whole bar is now ONE glass shell with one outer border. */
+/* Gauge cluster — flat glass readout panel containing 2 gauges. */
+.gaugeCluster {
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+
   background: color-mix(in oklab, #000 62%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -329,13 +365,18 @@
   border-radius: 12px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
-    0 6px 18px rgba(0, 0, 0, 0.55);
+    0 0 12px color-mix(in oklab, var(--neon-cyan) 16%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
-/* Top edge accent line — cyan→pink gradient threading the whole bar */
-.bottomBar::before {
+/* Right cluster carries the wider RATING+RECORDS tile — extra share. */
+.gaugeClusterRight {
+  flex: 1.6 1 0;
+}
+
+/* Cluster top-edge accent — cyan→pink gradient threading the panel. */
+.gaugeCluster::before {
   content: '';
   position: absolute;
   top: 0;
@@ -346,8 +387,7 @@
     90deg,
     transparent,
     color-mix(in oklab, var(--neon-cyan) 60%, transparent) 25%,
-    color-mix(in oklab, var(--neon-pink) 50%, transparent) 60%,
-    color-mix(in oklab, var(--neon-red) 60%, transparent) 90%,
+    color-mix(in oklab, var(--neon-pink) 50%, transparent) 75%,
     transparent
   );
   opacity: 0.7;
@@ -355,14 +395,9 @@
   pointer-events: none;
 }
 
-.bottomBar > * {
-  pointer-events: auto;
-  /* Each section starts at zero width and shares remaining space equally,
-   * so no section can dictate the bar's width via its content. */
+.gaugeCluster > * {
   flex: 1 1 0;
   min-width: 0;
-  /* Clip content to the partition — prevents the HEADING label, iOS
-   * hint, etc. from leaking across the divider into the next section. */
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -370,17 +405,13 @@
   padding: 0 4px;
   position: relative;
 }
-/* Internal dividers — every section after the first gets a thin neon
- * left edge, so the bar reads as 5 partitions inside one shell. */
-.bottomBar > * + * {
+/* Divider between the two gauges inside a cluster. */
+.gaugeCluster > * + * {
   border-left: 1px solid color-mix(in oklab, var(--neon-cyan) 18%, transparent);
 }
-/* Rating + records section needs more room than a single gauge —
- * a 4-row legend plus a 76px circular rev-counter — but less than
- * before now that the LED ladder is gone. ~1.5× share keeps things
- * snug without crowding. */
-.bottomBar > *:last-child {
-  flex: 1.5 1 0;
+/* RATING+RECORDS tile takes ~1.8× the partition share in its cluster. */
+.gaugeClusterRight > *:last-child {
+  flex: 1.8 1 0;
 }
 
 .bottomTile {
@@ -390,6 +421,9 @@
 
 .root {
   --bottom-bar-h: 88px;
+  /* Width of the SCAN arcade button — the label strip's scan zone
+   * uses the same value so the label centers above the button. */
+  --scan-btn-w: 88px;
 }
 
 /* ── Portrait orientation ──────────────────────────────────────────── */
@@ -402,16 +436,15 @@
     width: 100%;
     max-width: calc(100vw - 24px);
   }
-  /* On narrow portrait screens the 5 sections can't fit in one row;
-   * allow wrap and let the outer shell expand vertically.  Internal
-   * dividers stay between adjacent sections — when an item wraps to a
-   * new row its left-divider still reads correctly relative to its row. */
-  .bottomBar {
+  /* On narrow portrait screens the three dock zones may need to wrap.
+   * Allow flex-wrap; the SCAN button can fall under either gauge cluster
+   * row if needed. */
+  .bottomDock {
     left: 6px;
     right: 6px;
     flex-wrap: wrap;
     height: auto;
     min-height: var(--bottom-bar-h);
-    padding: 0;
+    gap: 6px;
   }
 }

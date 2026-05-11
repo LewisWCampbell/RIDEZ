@@ -1,117 +1,168 @@
+/* SCAN — arcade-style button. Sits in the middle of the bottom dock,
+ * intentionally visually distinct from the flat gauge cluster panels
+ * on either side: raised glass dome with a radial-gradient highlight,
+ * thicker neon border, deeper drop shadow, and a tactile press
+ * animation. The user should LOOK at this and know they can tap it. */
+
 .btn {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 16px;
-  min-width: 100px;
-  height: 100%;
+  gap: 4px;
 
-  background: color-mix(in oklab, #000 60%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--neon-green) 50%, transparent);
-  border-radius: 8px;
+  width: var(--scan-btn-w, 88px);
+  height: 100%;
+  padding: 6px 4px;
+
+  /* Radial gradient: brighter at the top, fades to deep black at the
+   * bottom — reads as a lit, raised dome. */
+  background:
+    radial-gradient(
+      ellipse at 50% 25%,
+      color-mix(in oklab, var(--neon-green) 32%, #050a07) 0%,
+      color-mix(in oklab, #000 80%, transparent) 65%,
+      color-mix(in oklab, #000 92%, transparent) 100%
+    );
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  backdrop-filter: blur(14px) saturate(180%);
+  /* Thicker border for "physical" feel — twice the gauge cluster border. */
+  border: 2px solid color-mix(in oklab, var(--neon-green) 75%, transparent);
+  border-radius: 14px;
+
+  /* Depth stack: inset highlight on top + inset shadow on bottom for
+   * the dome, plus outer halo + drop shadow for the raised effect. */
   box-shadow:
-    0 0 10px color-mix(in oklab, var(--neon-green) 22%, transparent),
-    0 4px 14px rgba(0, 0, 0, 0.5);
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+    0 0 18px color-mix(in oklab, var(--neon-green) 55%, transparent),
+    0 6px 14px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.04);
 
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 900;
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
   color: var(--neon-green);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-green) 70%, transparent);
   cursor: pointer;
-  transition: all 0.2s ease;
+
+  /* Press feel — short, snappy, tactile. */
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.2s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn:hover:not(:disabled) {
   border-color: var(--neon-green);
   box-shadow:
-    0 0 16px color-mix(in oklab, var(--neon-green) 60%, transparent),
-    0 4px 14px rgba(0, 0, 0, 0.5);
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+    0 0 24px color-mix(in oklab, var(--neon-green) 80%, transparent),
+    0 6px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* THE press effect — pushes the button down + collapses the outer halo,
+ * making the dome feel "depressed." */
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.6),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 0 10px color-mix(in oklab, var(--neon-green) 45%, transparent),
+    0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
-}
-
-/* Solid-bar mode — drop the frame; the bar provides the outer shell.
- * Color cues now come through the icon + label text only. The 100px
- * min-width is dropped so this section claims the same fair share as
- * the others (otherwise SCAN inflates and squeezes the gauges). */
-[data-bar-mode='solid'] .btn {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border-radius: 0;
-  height: 100%;
-  width: 100%;
-  min-width: 0 !important;
-  padding: 0 4px;
-  font-size: 9px;
-}
-[data-bar-mode='solid'] .btn:hover:not(:disabled),
-[data-bar-mode='solid'] .btn[data-state='scanning'] {
-  background: color-mix(in oklab, var(--neon-green) 8%, transparent);
-  border: none;
-  box-shadow: none;
-}
-[data-bar-mode='solid'] .btn[data-state='scanning'] {
-  background: color-mix(in oklab, var(--neon-pink) 10%, transparent);
-}
-[data-bar-mode='solid'] .radar {
-  width: 14px;
-  height: 14px;
-}
-/* When idle, hide the "SCAN AREA" label — the strip above the bar
- * already names this section, so the button reads as a pure radar
- * icon. While scanning or showing a result ("SCANNING…", "+3 ROADS",
- * "NO ROADS", "FAILED"), the message text comes back. */
-[data-bar-mode='solid'] .btn[data-state='idle'] .label {
-  display: none;
-}
-
-.btn[data-state='scanning'] {
-  border-color: color-mix(in oklab, var(--neon-pink) 60%, transparent);
   box-shadow:
-    0 0 14px color-mix(in oklab, var(--neon-pink) 50%, transparent),
-    0 4px 14px rgba(0, 0, 0, 0.5);
+    inset 0 -2px 6px rgba(0, 0, 0, 0.3),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Scanning state — pink override + bigger halo, gives an active glow. */
+.btn[data-state='scanning'] {
+  border-color: var(--neon-pink);
   color: var(--neon-pink);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-pink) 80%, transparent);
+  background:
+    radial-gradient(
+      ellipse at 50% 25%,
+      color-mix(in oklab, var(--neon-pink) 40%, #0a0507) 0%,
+      color-mix(in oklab, #000 75%, transparent) 65%,
+      color-mix(in oklab, #000 92%, transparent) 100%
+    );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+    0 0 28px color-mix(in oklab, var(--neon-pink) 80%, transparent),
+    0 6px 14px rgba(0, 0, 0, 0.6);
+  animation: scanPulse 1s ease-in-out infinite;
+}
+@keyframes scanPulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+      0 0 24px color-mix(in oklab, var(--neon-pink) 65%, transparent),
+      0 6px 14px rgba(0, 0, 0, 0.6);
+  }
+  50% {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+      0 0 36px color-mix(in oklab, var(--neon-pink) 90%, transparent),
+      0 6px 14px rgba(0, 0, 0, 0.6);
+  }
 }
 
-.label {
-  text-shadow: 0 0 6px color-mix(in oklab, currentColor 40%, transparent);
+/* Result-message state ("+3 ROADS", "NO ROADS", "FAILED", "COVERED")
+ * — same green frame but no pulse so the message reads cleanly. */
+.btn[data-state='message'] {
+  color: var(--neon-green);
 }
 
-/* Radar icon — always visible. Sweep line rotates slowly while idle and
- * speeds up while a scan is in flight. Inherits color from the button so
- * cyan (idle) and pink (scanning) come through automatically. */
+/* Radar icon — larger now that the button is standalone. */
 .radar {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, currentColor 50%, transparent));
+  filter: drop-shadow(0 0 6px color-mix(in oklab, currentColor 65%, transparent));
 }
 
 .radarSweep {
   transform-origin: 12px 12px;
   animation: radarSweep 4s linear infinite;
 }
-
 .btn[data-state='scanning'] .radarSweep {
   animation-duration: 1s;
 }
-
 .btn:disabled .radarSweep {
   animation: none;
   opacity: 0.4;
 }
-
 @keyframes radarSweep {
   to { transform: rotate(360deg); }
+}
+
+.label {
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 6px color-mix(in oklab, currentColor 50%, transparent);
+}
+
+/* Portrait — keep the button readable on narrow phones */
+@media (orientation: portrait) {
+  .btn {
+    width: 76px;
+    padding: 6px 2px;
+  }
+  .radar {
+    width: 20px;
+    height: 20px;
+  }
 }
