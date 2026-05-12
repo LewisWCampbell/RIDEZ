@@ -25,31 +25,45 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-radius: 0;
-  padding: 4px 4px;
+  padding: 4px 10px;
   width: 100%;
   min-width: 0;
-  justify-content: center;
+  justify-content: flex-start;
 }
+/* Inside the wide tachometer pod we want compass anchored at the
+ * curved OUTER end (left of the heading pod) and the readout on the
+ * inner side. Stretch lets the body fill the pod's width; the body's
+ * justify-content: space-between handles the spread. */
 [data-bar-mode='solid'] .inner {
-  align-items: center;
-}
-[data-bar-mode='solid'] .compass {
-  /* Bumped 30 → 52px — the small dial was hard to read at arm's
-   * length on a mounted phone, especially the cardinal needle. The
-   * well around it has plenty of vertical room now that the label
-   * lives in the strip above the bar. */
-  width: 52px !important;
-  height: 52px !important;
+  align-items: stretch;
 }
 [data-bar-mode='solid'] .body {
-  gap: 6px;
+  justify-content: space-between;
+  flex: 1;
+  padding: 0 4px;
+}
+[data-bar-mode='solid'] .compass {
+  /* Compass dial fills the tachometer pod's vertical extent. 52 → 84
+   * scales the SVG-internal labels + needle + tick marks proportionally
+   * so the dial reads as the dominant element of the pod's curved
+   * outer end. */
+  width: 84px !important;
+  height: 84px !important;
 }
 [data-bar-mode='solid'] .cardinal {
-  /* Bumped to keep proportional weight with the larger compass. */
-  font-size: 18px;
+  /* Cardinal letter (N/S/E/W) bumped to match the larger compass —
+   * dominant glyph in the readout. */
+  font-size: 32px;
 }
 [data-bar-mode='solid'] .degrees {
-  font-size: 11px;
+  font-size: 17px;
+}
+[data-bar-mode='solid'] .readout {
+  /* Right-align readout so cardinal + degrees push to the inner
+   * (SCAN-facing) edge, mirroring the compass anchored at the outer
+   * edge. */
+  text-align: right;
+  align-items: flex-end;
 }
 /* Drop the iOS-hides-heading hint inside the bar — it's a narrow
  * partition and the hint reads better as a tooltip via title=…

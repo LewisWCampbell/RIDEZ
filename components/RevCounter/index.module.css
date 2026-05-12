@@ -189,12 +189,23 @@
   }
 }
 
+/* Inside the landscape tachometer pod, the rev-counter dominates the
+ * pod face — bumped 76 → 92 so the SVG (with its halo + tick marks +
+ * tier label) fills the pod's vertical extent without clipping at
+ * the curved outer edge. SVG-internal text/arc sizes scale with the
+ * gauge dimensions since they're in viewBox units. */
+[data-bar-mode='solid'] .gauge {
+  width: 92px;
+  height: 92px;
+}
+
 /* Portrait — the rating tile flips to a vertical layout (records on
  * top, gauge below), so the rev-counter shrinks to fit the bottom
  * half of the cluster row without crowding the records grid. */
 @media (orientation: portrait) {
   /* Match the landscape size — the previous 50px was too small to
    * read at arm's length on a mounted phone. */
+  [data-bar-mode='solid'] .gauge,
   .gauge {
     width: 76px;
     height: 76px;

@@ -509,7 +509,10 @@
 }
 
 .root {
-  --bottom-bar-h: 88px;
+  /* Bar chassis height. Bumped 88 → 116 so the oversized tachometer
+   * pods on the outer ends can host a 84-px compass dial and 96-px
+   * rev-counter without their drop-shadow halos clipping. */
+  --bottom-bar-h: 116px;
   /* Width of the SCAN arcade button — the label strip's scan zone
    * uses the same value so the label centers above the button. */
   --scan-btn-w: 88px;
