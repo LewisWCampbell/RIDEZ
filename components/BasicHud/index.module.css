@@ -182,70 +182,87 @@
 .roadScore[data-tier='great'] { color: var(--neon-pink); text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 60%, transparent); }
 .roadScore[data-tier='epic']  { color: var(--accent);    text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 70%, transparent); }
 
-/* ── Big hazard button (under the status bar) ──────────────────────── */
-/*
- * Larger touch target sized to be glanceable + thumb-pressable. Disabled
- * for now ("coming soon"); when it's wired up the active state will keep
- * the same red color but lose the muted opacity.
- */
+/* ── Quick-report grid (under the status bar) ───────────────────────
+ *
+ * 2×2 grid of typed report buttons. Each kind owns its own accent
+ * color via the --btn-color custom property (set by [data-kind]),
+ * so a single rule body styles all four variants. Sized to match
+ * the previous hazard-button footprint (~168 px wide) so the
+ * top-left stack layout stays consistent. */
 
-.hazardBtn {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
+.reportGroup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
   width: 168px;
-  padding: 8px 12px;
+}
 
-  background:
-    linear-gradient(135deg,
-      color-mix(in oklab, var(--accent) 28%, transparent),
-      color-mix(in oklab, #000 50%, transparent) 70%
-    );
+.reportBtn {
+  --btn-color: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 4px;
+
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--btn-color) 26%, transparent),
+    color-mix(in oklab, #000 55%, transparent) 75%
+  );
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
-  border: 2px solid color-mix(in oklab, var(--accent) 75%, transparent);
-  border-radius: 10px;
+  border: 1.5px solid color-mix(in oklab, var(--btn-color) 70%, transparent);
+  border-radius: 9px;
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--accent) 20%, transparent),
-    0 0 14px color-mix(in oklab, var(--accent) 35%, transparent),
-    0 4px 16px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 color-mix(in oklab, var(--btn-color) 22%, transparent),
+    0 0 12px color-mix(in oklab, var(--btn-color) 30%, transparent),
+    0 3px 12px rgba(0, 0, 0, 0.5);
 
   font-family: var(--font-mono);
-  text-align: left;
-  cursor: not-allowed;
-  opacity: 0.7;
-  transition: all 0.2s ease;
-  position: relative;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+.reportBtn:hover,
+.reportBtn:focus-visible {
+  border-color: var(--btn-color);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--btn-color) 40%, transparent),
+    0 0 18px color-mix(in oklab, var(--btn-color) 60%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.55);
+  outline: none;
+}
+.reportBtn:active {
+  transform: translateY(1px);
 }
 
-.hazardIcon {
-  font-size: 16px;
-  line-height: 1;
-  color: var(--accent);
-  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 80%, transparent);
-  flex-shrink: 0;
-}
+/* Per-kind accent colors. --warn is the amber/yellow token; --neon-pink
+ * is closest to magenta but we use a true violet hex for the priv tag
+ * so it reads as purple, not pink. */
+.reportBtn[data-kind='hazard']  { --btn-color: var(--accent); }
+.reportBtn[data-kind='watcher'] { --btn-color: var(--neon-cyan); }
+.reportBtn[data-kind='closure'] { --btn-color: var(--warn); }
+.reportBtn[data-kind='privtag'] { --btn-color: #b347e6; }
 
-.hazardLabel {
-  font-size: 11px;
+.reportIcon {
+  font-size: 18px;
   font-weight: 900;
-  letter-spacing: var(--tracking-wide);
-  color: var(--fg);
-  text-transform: uppercase;
-  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 50%, transparent);
   line-height: 1;
+  color: var(--btn-color);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--btn-color) 75%, transparent);
 }
 
-.hazardSoon {
-  font-family: var(--font-mono);
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: var(--tracking-wide);
-  color: var(--fg-3);
+.reportLabel {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
-  margin-left: auto;
+  color: var(--fg);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--btn-color) 40%, transparent);
   line-height: 1;
 }
 
@@ -537,7 +554,7 @@
   .topLeft {
     max-width: calc(100% - 24px);
   }
-  .hazardBtn {
+  .reportGroup {
     width: 100%;
     max-width: calc(100vw - 24px);
   }

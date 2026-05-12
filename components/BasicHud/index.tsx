@@ -120,15 +120,48 @@ export function BasicHud({
             </span>
           </div>
         )}
-        <button
-          className={styles.hazardBtn}
-          disabled
-          aria-label="Report hazard (coming soon)"
-        >
-          <span className={styles.hazardIcon}>⚠</span>
-          <span className={styles.hazardLabel}>REPORT HAZARD</span>
-          <span className={styles.hazardSoon}>coming soon</span>
-        </button>
+        {/* Quick-report control grid — four typed markers the driver
+            can drop on the map. Backend wiring is TBD; for now the
+            click handlers are intentionally no-ops so the visual
+            controls land first. */}
+        <div className={styles.reportGroup}>
+          <button
+            type="button"
+            className={styles.reportBtn}
+            data-kind="hazard"
+            aria-label="Report hazard"
+          >
+            <span className={styles.reportIcon} aria-hidden="true">!</span>
+            <span className={styles.reportLabel}>Hazard</span>
+          </button>
+          <button
+            type="button"
+            className={styles.reportBtn}
+            data-kind="watcher"
+            aria-label="Report watcher"
+          >
+            <span className={styles.reportIcon} aria-hidden="true">◉</span>
+            <span className={styles.reportLabel}>Watcher</span>
+          </button>
+          <button
+            type="button"
+            className={styles.reportBtn}
+            data-kind="closure"
+            aria-label="Report closure"
+          >
+            <span className={styles.reportIcon} aria-hidden="true">▲</span>
+            <span className={styles.reportLabel}>Closure</span>
+          </button>
+          <button
+            type="button"
+            className={styles.reportBtn}
+            data-kind="privtag"
+            aria-label="Drop private tag"
+          >
+            <span className={styles.reportIcon} aria-hidden="true">⚑</span>
+            <span className={styles.reportLabel}>Priv Tag</span>
+          </button>
+        </div>
       </div>
 
       {/* Camera alert floats just above the bottom bar when active */}
