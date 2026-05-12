@@ -159,20 +159,15 @@
 
 /* ── Slid-down pill ───────────────────────────────────────────────
  *
- * When the HUD is slid out of frame, the SCAN button leaves the
- * bar's flex flow and parks itself as a fixed-position pill above
- * the slide handle, so the driver can still trigger a scan without
- * pulling the whole HUD back up. The `data-hud-slide='down'`
- * attribute lives on BasicHud's `.root`; data-attribute selectors
- * aren't hashed by CSS modules, so reaching across components like
- * this works fine. */
-[data-hud-slide='down'] .btn {
+ * When the HUD is slid out of frame, the ScanButton component portals
+ * itself onto document.body and adds `data-variant="pill"` on the
+ * button element. The styles below trigger off that attribute — they
+ * can't trigger off any ancestor on the slid bar (transform creates
+ * a containing block, and the portal'd element is no longer a
+ * descendant of the bar anyway). */
+.btn[data-variant='pill'] {
   position: fixed;
-  /* Always sits 40 px above the bar peek (handle + a hair of gap).
-   * --hud-slide-peek cascades down from BasicHud's .root and changes
-   * by orientation, so the pill stays at the same relative position
-   * to whatever's visible of the bar. */
-  bottom: calc(var(--hud-slide-peek, 32px) + 40px);
+  bottom: 72px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
@@ -197,21 +192,29 @@
     0 0 14px color-mix(in oklab, var(--neon-green) 50%, transparent),
     0 4px 10px rgba(0, 0, 0, 0.5);
 }
-[data-hud-slide='down'] .btn:hover:not(:disabled) {
+.btn[data-variant='pill']:hover:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 0 22px color-mix(in oklab, var(--neon-green) 75%, transparent),
     0 4px 12px rgba(0, 0, 0, 0.55);
 }
-[data-hud-slide='down'] .btn:active:not(:disabled) {
+.btn[data-variant='pill']:active:not(:disabled) {
   transform: translateX(-50%) translateY(1px);
 }
-[data-hud-slide='down'] .radar {
+.btn[data-variant='pill'] .radar {
   width: 18px;
   height: 18px;
 }
-[data-hud-slide='down'] .label {
+.btn[data-variant='pill'] .label {
   font-size: 11px;
+}
+
+/* Portrait bar peek is bigger (~110 px); push the pill up so it sits
+ * above the visible peek with the same ~14 px gap as landscape. */
+@media (orientation: portrait) {
+  .btn[data-variant='pill'] {
+    bottom: 150px;
+  }
 }
 
 /* Portrait — bottom dock stacks vertically, so the SCAN button is its
