@@ -217,6 +217,29 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
           />
         )}
       </svg>
+
+      {/* Peak readouts — the actual maximum lateral-G recorded on each
+          side this session. The watermarks on the bar above show WHERE
+          the peak landed; these numbers show HOW MUCH. Tap the row to
+          clear and start a fresh peak hunt. */}
+      <button
+        type="button"
+        className={styles.peakRow}
+        onClick={() => {
+          peakNegRef.current = 0;
+          peakPosRef.current = 0;
+          setPeakNeg(0);
+          setPeakPos(0);
+        }}
+        aria-label="Clear lateral-G peak readings"
+      >
+        <span className={styles.peakL}>
+          L {peakNeg < -0.05 ? `${Math.abs(peakNeg).toFixed(2)}` : '—'}
+        </span>
+        <span className={styles.peakR}>
+          {peakPos > 0.05 ? `${peakPos.toFixed(2)}` : '—'} R
+        </span>
+      </button>
     </div>
   );
 }

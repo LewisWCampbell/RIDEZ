@@ -8,25 +8,26 @@ const READOUT_INTERVAL_MS = 250;
 
 // Pitch tape geometry — vertical strip beside the horizon dial that shows
 // the user's pitch as a moving scale. Visible window at neutral covers
-// ±60°; tape data extends ALL the way to ±180° so even at extreme phone
-// tilts (e.g. holding it nearly upside-down) there's always a tick
-// somewhere in the visible window — no "blackout" zones above/below the
-// last tick.
+// ±60°; tape data extends FAR beyond any plausible pitch (±360°) and the
+// translate is unclamped so the visible window always lands on labeled
+// content — no dark/blackout zones at extreme tilts, no "pegged tape"
+// frozen state past 120°.
 const TAPE_W = 24;
 const TAPE_H = 56;
 const TAPE_VISIBLE_DEG = 60;
 const TAPE_PIX_PER_DEG = TAPE_H / 2 / TAPE_VISIBLE_DEG;
 const TAPE_TICK_DEGS: number[] = (() => {
   const arr: number[] = [];
-  for (let d = -180; d <= 180; d += 10) arr.push(d);
+  for (let d = -360; d <= 360; d += 10) arr.push(d);
   return arr;
 })();
-// Number labels render every 20° but only up to ±80° — beyond that the
-// pitch is so extreme the digits are noise rather than useful info, and
-// crowding them in just confuses the readout. Minor ticks every 10°
-// stay unlabeled.
+// Number labels render every 20° all the way to ±180°. Earlier we capped
+// labels at ±80° on the theory extreme pitch digits were "noise", but
+// the absence of labels in the upper/lower window past 60° actually
+// reads as a dark blackout zone — labels everywhere keeps the tape
+// readable at any tilt.
 const TAPE_LABEL_STEP = 20;
-const TAPE_LABEL_MAX_DEG = 80;
+const TAPE_LABEL_MAX_DEG = 180;
 
 // Auto-calibration: when the phone has been still for this long with low
 // variance in beta/gamma, treat that as the user's natural mounted/holding
@@ -190,10 +191,20 @@ export function PitchRoll() {
   // drops to 30% — every time beta is momentarily unavailable. */
   const lastBetaRef = useRef<number | null>(null);
   const lastGammaRef = useRef<number | null>(null);
-  if (beta !== null) lastBetaRef.current = beta;
-  if (gamma !== null) lastGammaRef.current = gamma;
-  const effectiveBeta = beta ?? lastBetaRef.current;
-  const effectiveRoll = gamma ?? lastGammaRef.current ?? 0;
+  if (beta !== null && Number.isFinite(beta)) lastBetaRef.current = beta;
+  if (gamma !== null && Number.isFinite(gamma)) lastGammaRef.current = gamma;
+  // Always resolve to a finite number. Falling back to 0 (rather than
+  // leaving null) means the tape never gets the special-cased
+  // opacity-dimmed / snap-to-center treatment that produced the
+  // earlier blackout flash.
+  const effectiveBeta =
+    beta !== null && Number.isFinite(beta)
+      ? beta
+      : lastBetaRef.current ?? 0;
+  const effectiveRoll =
+    gamma !== null && Number.isFinite(gamma)
+      ? gamma
+      : lastGammaRef.current ?? 0;
 
   return (
     <div
@@ -321,25 +332,14 @@ export function PitchRoll() {
         {/* Tape group — translated vertically by current pitch.
             Positive beta (nose up) shifts the tape DOWN so the +N° label
             slides toward the fixed center indicator.
-            Translate is clamped at ±TAPE_H so that combined with ticks
-            running ±180° the visible window always has ticks (no blank
-            "blackout" zones past extreme rotation). At pitch ≳ ±120°
-            the tape simply pegs at its visual limit.
-            Uses effectiveBeta (cached last-good value) so a transient
-            null from the iOS sensor stream doesn't snap the tape to
-            center + drop it to 30% opacity — that snap/dim was the
-            "blackout flash" the user was seeing. */}
+            No translate clamp: the ticks extend ±360° so the visible
+            window always lands on labeled content, no matter how far
+            the user tilts. No opacity dim either — effectiveBeta is
+            always finite (last-good or 0), so the tape never goes
+            ghosted. */}
         <g
           clipPath="url(#pitchtape-clip)"
-          transform={`translate(0 ${
-            effectiveBeta === null
-              ? 0
-              : Math.max(
-                  -TAPE_H,
-                  Math.min(TAPE_H, effectiveBeta * TAPE_PIX_PER_DEG),
-                )
-          })`}
-          style={effectiveBeta === null ? { opacity: 0.3 } : undefined}
+          transform={`translate(0 ${effectiveBeta * TAPE_PIX_PER_DEG})`}
         >
           {TAPE_TICK_DEGS.map((deg) => {
             const y = TAPE_H / 2 - deg * TAPE_PIX_PER_DEG;
@@ -357,8 +357,8 @@ export function PitchRoll() {
                   y1={y}
                   y2={y}
                   stroke="var(--warn)"
-                  strokeWidth={isMajor ? 1 : 0.6}
-                  opacity={isMajor ? 0.85 : 0.4}
+                  strokeWidth={isMajor ? 1 : 0.7}
+                  opacity={isMajor ? 0.9 : 0.55}
                 />
                 {isLabeled && (
                   <text

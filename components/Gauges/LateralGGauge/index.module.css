@@ -130,3 +130,40 @@
   font-style: italic;
   margin-top: 1px;
 }
+
+/* ── Peak readout row ──────────────────────────────────────────────
+ * Sits directly under the lateral bar. Two numbers, left/right
+ * aligned, showing the session's max cornering G on each side.
+ * Whole row is a button — tap to clear the peaks. */
+.peakRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 2px;
+  padding: 1px 1px;
+  background: transparent;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  color: color-mix(in oklab, var(--accent) 90%, white);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--accent) 45%, transparent);
+  line-height: 1;
+  cursor: pointer;
+}
+.peakRow:hover,
+.peakRow:focus-visible {
+  color: var(--accent);
+  outline: none;
+}
+.peakL,
+.peakR {
+  flex: 0 0 auto;
+}
+
+[data-bar-mode='solid'] .peakRow {
+  font-size: 8px;
+  max-width: 96%;
+}
