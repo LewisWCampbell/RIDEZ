@@ -64,6 +64,9 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   // heading (reliable + orientation-independent) instead of Mapbox's
   // built-in compass-based heading display.
   const headingMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  // Latest GPS position cached as a ref so the FOLLOW trigger can
+  // synchronously recenter without waiting for the next React render.
+  const lastPositionRef = useRef<MapCanvasProps['position']>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -112,18 +115,39 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         useMapControl.getState().setFollowing(false);
       }
     });
+    // Mapbox's `trackuserlocationstart` fires on initial transitions
+    // INTO ACTIVE_LOCK but is unreliable for BACKGROUND→ACTIVE_LOCK
+    // (which is what happens after a user pan + tap-to-re-engage).
+    // We keep the listener as a hint but DON'T depend on it.
     geolocate.on('trackuserlocationstart', () => {
       followingRef.current = true;
       useMapControl.getState().setFollowing(true);
     });
-    geolocate.on('trackuserlocationend', () => {
-      followingRef.current = false;
-      useMapControl.getState().setFollowing(false);
-    });
+    // Intentionally not handling `trackuserlocationend` — if iOS
+    // briefly drops GPS, Mapbox transitions out of ACTIVE_LOCK and
+    // the event fires; we'd then disable following permanently and
+    // a re-acquired GPS fix wouldn't restore it. Following is now
+    // ONLY disabled by deliberate user pan (above).
 
-    // External FOLLOW button calls this to re-engage tracking.
+    // External FOLLOW button calls this. Directly set our internal
+    // following state so re-engaging works regardless of Mapbox's
+    // event firing — and force an immediate easeTo to the latest
+    // GPS position so the camera snaps back without waiting for the
+    // next telemetry tick.
     useMapControl.getState().setTriggerFollow(() => {
+      followingRef.current = true;
+      useMapControl.getState().setFollowing(true);
       geolocate.trigger();
+      const m = mapRef.current;
+      const lastPos = lastPositionRef.current;
+      if (m && lastPos) {
+        m.easeTo({
+          center: [lastPos.lon, lastPos.lat],
+          bearing: lastPos.headingDeg ?? 0,
+          pitch: 0,
+          duration: 400,
+        });
+      }
     });
 
     // Road Intelligence layer setup ──────────────────────────────────
@@ -206,17 +230,27 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     const headingEl = document.createElement('div');
     headingEl.className = styles['headingArrow'] ?? '';
     headingEl.setAttribute('aria-hidden', 'true');
+    // Triangle pointing UP (toward small y) — apex at (30, 4), base at
+    // y=30 (the SVG center, where the GPS dot sits). At marker
+    // rotation 0 with rotationAlignment:'map', the SVG's "up" direction
+    // aligns with map-north, so the apex points to GPS heading 0
+    // (north). setRotation(headingDeg) then rotates the triangle CW
+    // to match the direction of travel.
+    //
+    // Earlier arc-based path used SVG sweep-flag=1 which traced the
+    // long arc through the BOTTOM of the bounding circle — the cone
+    // ended up pointing backward (180° wrong). Pure triangle here
+    // removes the ambiguity. */
     headingEl.innerHTML = `
       <svg viewBox="0 0 60 60" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <radialGradient id="ridez-hdg-fade" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
-            <stop offset="0%"   stop-color="#ff1a35" stop-opacity="0.9"/>
-            <stop offset="40%"  stop-color="#ff1a35" stop-opacity="0.55"/>
-            <stop offset="80%"  stop-color="#ff1a35" stop-opacity="0.15"/>
+          <linearGradient id="ridez-hdg-fade" x1="50%" y1="100%" x2="50%" y2="0%">
+            <stop offset="0%"  stop-color="#ff1a35" stop-opacity="0.85"/>
+            <stop offset="55%" stop-color="#ff1a35" stop-opacity="0.4"/>
             <stop offset="100%" stop-color="#ff1a35" stop-opacity="0"/>
-          </radialGradient>
+          </linearGradient>
         </defs>
-        <path d="M 30 30 L 48 8.6 A 28 28 0 0 1 12 8.6 Z" fill="url(#ridez-hdg-fade)" />
+        <path d="M 30 4 L 48 30 L 12 30 Z" fill="url(#ridez-hdg-fade)" />
       </svg>
     `;
     const headingMarker = new mapboxgl.Marker({
@@ -343,6 +377,9 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   }, [position]);
 
   useEffect(() => {
+    // Cache the latest position so the FOLLOW trigger can recenter
+    // without waiting for the next render cycle.
+    lastPositionRef.current = position;
     if (!mapRef.current || !position || !followingRef.current) return;
     mapRef.current.easeTo({
       center: [position.lon, position.lat],
