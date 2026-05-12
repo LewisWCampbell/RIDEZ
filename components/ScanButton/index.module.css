@@ -168,7 +168,11 @@
  * this works fine. */
 [data-hud-slide='down'] .btn {
   position: fixed;
-  bottom: 72px;
+  /* Always sits 40 px above the bar peek (handle + a hair of gap).
+   * --hud-slide-peek cascades down from BasicHud's .root and changes
+   * by orientation, so the pill stays at the same relative position
+   * to whatever's visible of the bar. */
+  bottom: calc(var(--hud-slide-peek, 32px) + 40px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;

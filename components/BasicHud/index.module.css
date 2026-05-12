@@ -440,9 +440,8 @@
   will-change: transform;
 }
 [data-hud-slide='down'] .bottomBar {
-  /* 32 px peek (was 18) — bar sits a little higher when slid down so
-   * the slide handle and a hint of the bar surface stay prominent. */
-  transform: translateY(calc(100% - 32px));
+  /* Peek size is orientation-aware (see --hud-slide-peek on .root). */
+  transform: translateY(calc(100% - var(--hud-slide-peek)));
 }
 .labelStrip {
   transition: opacity 0.3s ease;
@@ -622,6 +621,13 @@
   /* Width of the SCAN arcade button — the label strip's scan zone
    * uses the same value so the label centers above the button. */
   --scan-btn-w: 88px;
+  /* How much of the bar stays visible when the user slides it down.
+   * 32 px in landscape (just the top edge + handle); bumped to 110 px
+   * in portrait so the slid-away HUD doesn't disappear so dramatically
+   * — the bar is much taller in portrait and the same 32-px peek
+   * felt like it slid off-screen entirely. The SCAN pill reads this
+   * variable to position itself 40 px above whatever the peek is. */
+  --hud-slide-peek: 32px;
 }
 
 /* ── Portrait orientation ──────────────────────────────────────────── */
@@ -636,6 +642,12 @@
  */
 
 @media (orientation: portrait) {
+  .root {
+    /* Bigger peek in portrait — the bar is much taller (3-row stack)
+     * so a 32-px peek made the slid-down state feel like the HUD had
+     * vanished. 110 px keeps a real strip of bar chrome visible. */
+    --hud-slide-peek: 110px;
+  }
   .topLeft {
     max-width: calc(100% - 24px);
   }
