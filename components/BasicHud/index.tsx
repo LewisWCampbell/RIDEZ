@@ -55,8 +55,22 @@ export function BasicHud({
   const gpsActive = now - sampleTs < 5000;
   const motionActive = now - motionTs < 5000;
 
+  // HUD slide state. User taps the handle to dismiss the bottom bar
+  // out of the way; it doesn't disappear entirely — top ~18 px keeps
+  // peeking so the user can grab it again. While actually driving
+  // (GPS speed past the threshold) the bar is force-pulled back up so
+  // you never lose your gauges mid-drive.
+  const [slideDown, setSlideDown] = useState(false);
+  const DRIVE_SPEED_MPS = 5; // ≈ 11 mph
+  useEffect(() => {
+    const speedMps = sample?.speedMps ?? null;
+    if (speedMps !== null && speedMps > DRIVE_SPEED_MPS && slideDown) {
+      setSlideDown(false);
+    }
+  }, [sample?.speedMps, slideDown]);
+
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-hud-slide={slideDown ? 'down' : 'up'}>
       <div className={styles.mapContainer}>
         <MapComponent
           position={
@@ -203,6 +217,18 @@ export function BasicHud({
        * each gauge component to drop its own frame and use the bar's
        * shell instead. */}
       <div className={styles.bottomBar} data-bar-mode="solid">
+        {/* Slide handle — hovers above the bar's top edge and moves
+            with it. Tap to toggle the HUD between up and slid-down.
+            Chevron flips direction to indicate where tapping will
+            send the bar. */}
+        <button
+          type="button"
+          className={styles.slideHandle}
+          onClick={() => setSlideDown((v) => !v)}
+          aria-label={slideDown ? 'Slide HUD up' : 'Slide HUD down'}
+        >
+          <span aria-hidden="true">{slideDown ? '▴' : '▾'}</span>
+        </button>
         <div className={styles.bottomTile}>
           <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
         </div>

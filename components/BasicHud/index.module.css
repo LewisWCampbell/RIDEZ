@@ -424,6 +424,78 @@
   pointer-events: auto;
 }
 
+/* ── Slide animation ─────────────────────────────────────────────────
+ *
+ * When the user taps the slide handle (or hard-codes data-hud-slide
+ * to 'down' for some other reason), the bottom bar translates
+ * downward, leaving the top ~18 px peeking so the user can grab the
+ * handle to pull it back up. The label strip fades out — translating
+ * it would land it on top of the peeking bar edge, which looks bad.
+ *
+ * Auto-pop-up: while the user is actually driving (GPS speed past
+ * ~11 mph), an effect in BasicHud force-flips slideDown to false so
+ * the bar comes back up. */
+.bottomBar {
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+[data-hud-slide='down'] .bottomBar {
+  transform: translateY(calc(100% - 18px));
+}
+.labelStrip {
+  transition: opacity 0.3s ease;
+}
+[data-hud-slide='down'] .labelStrip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Slide handle — sits inside the bar, positioned absolutely against
+ * the bar's top edge, so it moves with the bar wherever it goes.
+ * Tab-grabbable size (56×24) with a horizontal pill silhouette that
+ * looks draggable, plus a chevron arrow indicating which direction
+ * the next tap will send the bar. */
+.slideHandle {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 26px;
+  padding: 0;
+  background: color-mix(in oklab, #000 78%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  cursor: pointer;
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 11;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.slideHandle:hover,
+.slideHandle:focus-visible {
+  color: var(--neon-cyan);
+  border-color: color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  box-shadow:
+    0 -4px 14px rgba(0, 0, 0, 0.35),
+    0 0 12px color-mix(in oklab, var(--neon-cyan) 45%, transparent);
+  outline: none;
+}
+
 /* Soft top-edge accent — neutral white sheen, not a colored glow, so
  * it reads as a "panel surface" highlight rather than a UI accent. */
 .bottomBar::before {
