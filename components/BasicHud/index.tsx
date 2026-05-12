@@ -131,7 +131,7 @@ export function BasicHud({
             data-kind="hazard"
             aria-label="Report hazard"
           >
-            <span className={styles.reportIcon} aria-hidden="true">!</span>
+            <span className={styles.reportDot} aria-hidden="true">!</span>
             <span className={styles.reportLabel}>Hazard</span>
           </button>
           <button
@@ -140,7 +140,7 @@ export function BasicHud({
             data-kind="watcher"
             aria-label="Report watcher"
           >
-            <span className={styles.reportIcon} aria-hidden="true">◉</span>
+            <span className={styles.reportDot} aria-hidden="true">◉</span>
             <span className={styles.reportLabel}>Watcher</span>
           </button>
           <button
@@ -149,7 +149,7 @@ export function BasicHud({
             data-kind="closure"
             aria-label="Report closure"
           >
-            <span className={styles.reportIcon} aria-hidden="true">▲</span>
+            <span className={styles.reportDot} aria-hidden="true">▲</span>
             <span className={styles.reportLabel}>Closure</span>
           </button>
           <button
@@ -158,7 +158,7 @@ export function BasicHud({
             data-kind="privtag"
             aria-label="Drop private tag"
           >
-            <span className={styles.reportIcon} aria-hidden="true">⚑</span>
+            <span className={styles.reportDot} aria-hidden="true">⚑</span>
             <span className={styles.reportLabel}>Priv Tag</span>
           </button>
         </div>
