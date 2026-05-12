@@ -23,8 +23,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-left: 14px;
-  padding-right: 14px;
+  /* Pad horizontally by the iOS curved-corner insets so TRIP and RESET
+   * don't disappear behind the rounded screen corners in landscape.
+   * In portrait the inset values are 0, so this collapses to the
+   * original 14 px. Requires viewport-fit=cover, which app/layout.tsx
+   * already sets. */
+  padding-left: calc(env(safe-area-inset-left, 0px) + 14px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 14px);
   z-index: 100;
 }
 

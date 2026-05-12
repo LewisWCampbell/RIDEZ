@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { useMotion } from '@/stores/motionStore';
 
@@ -50,9 +50,28 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
 
   const [trail, dispatch] = useReducer(trailReducer, []);
 
+  // Session-wide lateral-G peaks. Refs avoid an extra re-render on every
+  // sample; we mirror to state only when a new high-water mark is set so
+  // the SVG re-renders. Peaks persist for the whole session — refresh
+  // the page to clear them.
+  const peakNegRef = useRef(0);
+  const peakPosRef = useRef(0);
+  const [peakNeg, setPeakNeg] = useState(0);
+  const [peakPos, setPeakPos] = useState(0);
+
   useEffect(() => {
     if (gx !== null && gy !== null && sample) {
       dispatch({ type: 'push', point: { x: gx, y: gy, ts: sample.ts } });
+    }
+    if (gx !== null) {
+      if (gx < peakNegRef.current) {
+        peakNegRef.current = gx;
+        setPeakNeg(gx);
+      }
+      if (gx > peakPosRef.current) {
+        peakPosRef.current = gx;
+        setPeakPos(gx);
+      }
     }
   }, [gx, gy, sample]);
 
@@ -78,6 +97,12 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
   const lateralFillX = LAT_BAR_W / 2 + (lateralFillPct * LAT_BAR_W) / 2;
   const lateralFillStart = Math.min(LAT_BAR_W / 2, lateralFillX);
   const lateralFillWidth = Math.abs(lateralFillX - LAT_BAR_W / 2);
+
+  // Peak marker x-positions on the bar (clamped to MAX_G).
+  const peakNegPct = Math.max(-1, peakNeg / MAX_G);
+  const peakPosPct = Math.min(1, peakPos / MAX_G);
+  const peakNegX = LAT_BAR_W / 2 + (peakNegPct * LAT_BAR_W) / 2;
+  const peakPosX = LAT_BAR_W / 2 + (peakPosPct * LAT_BAR_W) / 2;
 
   return (
     <div className={styles.wrap}>
@@ -154,6 +179,32 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
           stroke="color-mix(in oklab, var(--accent) 55%, transparent)"
           strokeWidth={1}
         />
+        {/* Peak markers — high-water marks on each side. Full-bar
+            height so they read as the boldest verticals on the bar.
+            Bright color + slight glow makes them pop above the fainter
+            inner ticks. */}
+        {peakNeg < -0.05 && (
+          <line
+            x1={peakNegX}
+            y1={0}
+            x2={peakNegX}
+            y2={10}
+            stroke="color-mix(in oklab, var(--accent) 95%, white)"
+            strokeWidth={1.6}
+            opacity={0.95}
+          />
+        )}
+        {peakPos > 0.05 && (
+          <line
+            x1={peakPosX}
+            y1={0}
+            x2={peakPosX}
+            y2={10}
+            stroke="color-mix(in oklab, var(--accent) 95%, white)"
+            strokeWidth={1.6}
+            opacity={0.95}
+          />
+        )}
         {/* Fill rect — origin at center, extends toward current lateral */}
         {gx !== null && Math.abs(gx) > 0.02 && (
           <rect
