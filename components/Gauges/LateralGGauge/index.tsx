@@ -66,6 +66,19 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
   // Most recent point fades the strongest; oldest is nearly transparent.
   const trailLen = trail.length;
 
+  // Lateral-G bar geometry — separate horizontal indicator that
+  // shows ONLY the X (lateral / side-to-side) component, clamped to
+  // MAX_G. Bar viewBox is 100 wide so we can pin tick marks at
+  // round percentages. Fill grows from the center toward the side
+  // matching the lateral direction: cornering left → fill grows left,
+  // cornering right → fill grows right.
+  const LAT_BAR_W = 100;
+  const lateralFillPct =
+    gx === null ? 0 : Math.max(-1, Math.min(1, gx / MAX_G));
+  const lateralFillX = LAT_BAR_W / 2 + (lateralFillPct * LAT_BAR_W) / 2;
+  const lateralFillStart = Math.min(LAT_BAR_W / 2, lateralFillX);
+  const lateralFillWidth = Math.abs(lateralFillX - LAT_BAR_W / 2);
+
   return (
     <div className={styles.wrap}>
       <span className={styles.label}>G-FORCE</span>
@@ -107,6 +120,52 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
           {!motionActive && <span className={styles.hint}>motion off</span>}
         </div>
       </div>
+
+      {/* Dedicated lateral-G bar — racing-telemetry style. Fill grows
+          from center toward the side matching the cornering direction
+          (left = lateral-G negative, right = positive). The 2D pad
+          above shows both axes; this isolates lateral so cornering
+          intensity reads at a glance without parsing the dot's X
+          position on the pad. */}
+      <svg
+        className={styles.lateralBar}
+        viewBox={`0 0 ${LAT_BAR_W} 10`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {/* Baseline — full-width track */}
+        <line
+          x1={0}
+          y1={5}
+          x2={LAT_BAR_W}
+          y2={5}
+          stroke="color-mix(in oklab, var(--accent) 22%, transparent)"
+          strokeWidth={1}
+        />
+        {/* Inner ticks at ±0.5G (33% of the way to the edge — MAX_G is 1.5) */}
+        <line x1={LAT_BAR_W * 0.333} y1={3} x2={LAT_BAR_W * 0.333} y2={7} stroke="color-mix(in oklab, var(--accent) 30%, transparent)" strokeWidth={0.8} />
+        <line x1={LAT_BAR_W * 0.667} y1={3} x2={LAT_BAR_W * 0.667} y2={7} stroke="color-mix(in oklab, var(--accent) 30%, transparent)" strokeWidth={0.8} />
+        {/* Center tick — 0G */}
+        <line
+          x1={LAT_BAR_W / 2}
+          y1={1}
+          x2={LAT_BAR_W / 2}
+          y2={9}
+          stroke="color-mix(in oklab, var(--accent) 55%, transparent)"
+          strokeWidth={1}
+        />
+        {/* Fill rect — origin at center, extends toward current lateral */}
+        {gx !== null && Math.abs(gx) > 0.02 && (
+          <rect
+            x={lateralFillStart}
+            y={2.5}
+            width={lateralFillWidth}
+            height={5}
+            fill="var(--accent)"
+            opacity={0.85}
+          />
+        )}
+      </svg>
     </div>
   );
 }

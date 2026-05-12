@@ -56,6 +56,24 @@
   }
 }
 
+/* ── Dedicated lateral-G bar ─────────────────────────────────────────
+ * Horizontal racing-style indicator that isolates the lateral
+ * component (X) from the 2D pad above. Sits below the pad+readout
+ * row, full-width inside the well so the fill travels visibly across
+ * the available space. Drop-shadow gives the active fill a soft red
+ * glow when cornering. */
+.lateralBar {
+  width: 100%;
+  height: 10px;
+  margin-top: 3px;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--accent) 50%, transparent));
+}
+[data-bar-mode='solid'] .lateralBar {
+  height: 9px;
+  margin-top: 4px;
+  max-width: 96%;
+}
+
 .label {
   font-family: var(--font-mono);
   font-size: 10px;
