@@ -2,6 +2,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { useMotion } from '@/stores/motionStore';
+import { useTripmeter } from '@/stores/tripmeterStore';
 
 export type LateralGGaugeProps = {
   /** Whether motion samples are currently flowing (controls "motion off" hint). */
@@ -74,6 +75,20 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
       }
     }
   }, [gx, gy, sample]);
+
+  // Global trip reset hook — the RESET button in the top bar bumps
+  // tripmeterStore.startedAt; everything else that should be cleared
+  // (peaks, motion trail) listens for that and zeroes itself, so RESET
+  // truly resets every gauge's accumulated bounds — not just trip
+  // distance and the driver-score records.
+  const tripStartedAt = useTripmeter((s) => s.startedAt);
+  useEffect(() => {
+    peakNegRef.current = 0;
+    peakPosRef.current = 0;
+    setPeakNeg(0);
+    setPeakPos(0);
+    dispatch({ type: 'clear' });
+  }, [tripStartedAt]);
 
   const cx = SIZE / 2;
   const cy = SIZE / 2;

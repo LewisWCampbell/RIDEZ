@@ -99,6 +99,11 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
   function handleReset() {
     resetTripmeter();
     resetDriverScore();
+    // Clear the embedded acceleration sparkline's local rolling
+    // window so RESET also visibly wipes the bar's gauge content —
+    // not just trip distance / time / records.
+    speedHistRef.current = [];
+    setAccelPoints([]);
   }
 
   return (
