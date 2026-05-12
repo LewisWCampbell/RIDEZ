@@ -140,7 +140,16 @@ export function BasicHud({
             data-kind="watcher"
             aria-label="Report watcher"
           >
-            <span className={styles.reportDot} aria-hidden="true">◉</span>
+            <span className={styles.reportDot} aria-hidden="true">
+              {/* Eye icon — white almond sclera, red iris/pupil with
+                  a small white catchlight so it reads as a living eye
+                  rather than a flat target dot. */}
+              <svg viewBox="0 0 24 14" width="22" height="13">
+                <path d="M1.5 7 Q12 0.5 22.5 7 Q12 13.5 1.5 7 Z" fill="#fff" />
+                <circle cx="12" cy="7" r="3.8" fill="#e10600" />
+                <circle cx="11" cy="6" r="0.8" fill="#fff" opacity="0.85" />
+              </svg>
+            </span>
             <span className={styles.reportLabel}>Watcher</span>
           </button>
           <button

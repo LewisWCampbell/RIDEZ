@@ -258,7 +258,10 @@
  * true violet hex for priv tag so it reads as purple, not pink (the
  * closest palette token, --neon-pink, leans magenta). Hazard is red,
  * driven off --accent. */
-.reportBtn[data-kind='hazard']  { --btn-color: var(--accent); }
+/* --accent shifts per theme (it's #f59e0b on the amber theme, which
+ * read as orange not red on the hazard dot). --neon-red is fixed
+ * across all themes, so hazard pulls from there instead. */
+.reportBtn[data-kind='hazard']  { --btn-color: var(--neon-red); }
 .reportBtn[data-kind='watcher'] { --btn-color: var(--neon-cyan); }
 .reportBtn[data-kind='closure'] { --btn-color: var(--warn); }
 .reportBtn[data-kind='privtag'] { --btn-color: #b347e6; }
