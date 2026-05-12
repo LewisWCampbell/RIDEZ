@@ -317,12 +317,14 @@
   padding: 0 4px;
 }
 /* Match the bar's flex weights below: SCAN cell is fixed width to the
- * button width; RATING cell gets ~1.5× share. */
+ * button width; HEADING + RATING cells get ~1.8× share so labels stay
+ * centered above the wider tachometer pods. */
 .labelCell.labelScan {
   flex: 0 0 var(--scan-btn-w);
 }
+.labelCell.labelHeading,
 .labelCell.labelRating {
-  flex: 1.5 1 0;
+  flex: 1.8 1 0;
 }
 
 .labelHeading { color: var(--neon-cyan);  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan)  50%, transparent); }
@@ -438,39 +440,39 @@
   flex: 1.5 1 0;
 }
 
-/* ── Arcade-style chamfered wells (landscape only) ───────────────────
+/* ── Instrument cluster (landscape only) ─────────────────────────────
  *
- * Each well's clip-path varies by position so the bar reads less like
- * a uniform strip of identical boxes and more like an instrument bank
- * with arcade-style mounting plates. The cuts lean toward the SCAN
- * button: inner-top corners are chamfered on the inner-flanking wells,
- * giving the bar a subtle "V opens toward the button" feel.
+ * Each well's shape varies by position so the bar reads less like a
+ * uniform strip of identical boxes and more like a classic dashboard
+ * instrument cluster: oversized tachometer pods on the outer ends
+ * (HEADING + RATING), smaller chamfered gauges flanking SCAN inside.
  *
  * Per-position shapes:
- *   #1 HEADING  — hex-ish (both top corners chamfered, outermost wing)
+ *   #1 HEADING  — tach pod, big radius on outer-left, small on inner-right
  *   #2 G-FORCE  — pentagon, top-right chamfer (points inward to SCAN)
  *   #3 SCAN     — direct child, no well (raised dome)
  *   #4 HORIZON  — pentagon, top-left chamfer (mirrors G-FORCE)
- *   #5 RATING   — hex-ish (mirrors HEADING)
+ *   #5 RATING   — tach pod, big radius on outer-right, small on inner-left
  *
- * Plus a faint outer-edge color tint per side so left ≠ right at a
- * glance — left flank picks up the cyan compass tone, right flank the
- * red rating tone. Subtle, just enough to break uniformity. */
+ * Pods get ~1.8× the flex share of the inner gauges and a radial
+ * color wash from their gauge's identity hue. Deep inset shadow with
+ * a vignette makes the pod face read as "sunken bezel housing a
+ * circular instrument" rather than a flat rectangle. */
 
 .bottomBar > .bottomTile:nth-child(1) {
-  clip-path: polygon(
-    14px 0,
-    calc(100% - 14px) 0,
-    100% 14px,
-    100% 100%,
-    0 100%,
-    0 14px
+  flex: 1.8 1 0;
+  clip-path: none;
+  border-radius: 38px 14px 14px 38px;
+  background: radial-gradient(
+    ellipse 70% 90% at 35% 50%,
+    color-mix(in oklab, var(--neon-cyan) 10%, color-mix(in oklab, #000 58%, transparent)),
+    color-mix(in oklab, #000 68%, transparent) 75%
   );
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--neon-cyan) 6%, color-mix(in oklab, #000 55%, transparent)),
-    color-mix(in oklab, #000 55%, transparent) 60%
-  );
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 22px rgba(0, 0, 0, 0.35);
 }
 .bottomBar > .bottomTile:nth-child(2) {
   clip-path: polygon(
@@ -491,19 +493,19 @@
   );
 }
 .bottomBar > .bottomTile:nth-child(5) {
-  clip-path: polygon(
-    14px 0,
-    calc(100% - 14px) 0,
-    100% 14px,
-    100% 100%,
-    0 100%,
-    0 14px
+  flex: 1.8 1 0;
+  clip-path: none;
+  border-radius: 14px 38px 38px 14px;
+  background: radial-gradient(
+    ellipse 70% 90% at 65% 50%,
+    color-mix(in oklab, var(--neon-red) 10%, color-mix(in oklab, #000 58%, transparent)),
+    color-mix(in oklab, #000 68%, transparent) 75%
   );
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--neon-red) 5%, color-mix(in oklab, #000 55%, transparent)),
-    color-mix(in oklab, #000 55%, transparent) 60%
-  );
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 22px rgba(0, 0, 0, 0.35);
 }
 
 .root {
