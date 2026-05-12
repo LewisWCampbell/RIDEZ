@@ -440,7 +440,9 @@
   will-change: transform;
 }
 [data-hud-slide='down'] .bottomBar {
-  transform: translateY(calc(100% - 18px));
+  /* 32 px peek (was 18) — bar sits a little higher when slid down so
+   * the slide handle and a hint of the bar surface stay prominent. */
+  transform: translateY(calc(100% - 32px));
 }
 .labelStrip {
   transition: opacity 0.3s ease;
@@ -450,16 +452,15 @@
   pointer-events: none;
 }
 
-/* Slide handle — sits inside the bar, positioned absolutely against
- * the bar's top edge, so it moves with the bar wherever it goes.
- * Tab-grabbable size (56×24) with a horizontal pill silhouette that
- * looks draggable, plus a chevron arrow indicating which direction
- * the next tap will send the bar. */
+/* Slide handle — sits inside the bar, anchored to its top-right
+ * corner so it floats just above the bar's right edge and moves
+ * with the bar wherever it goes. Right-aligned (was centered) so it
+ * lives in the same visual zone as FOLLOW + the report dots, leaving
+ * the bar's centerline clear for the SCAN dome. */
 .slideHandle {
   position: absolute;
   top: -26px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: max(16px, env(safe-area-inset-right, 0px));
   width: 64px;
   height: 26px;
   padding: 0;
