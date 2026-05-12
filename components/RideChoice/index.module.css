@@ -205,3 +205,91 @@
     0 0 10px color-mix(in oklab, var(--accent) 30%, transparent),
     0 4px 10px rgba(0, 0, 0, 0.55);
 }
+
+/* ── Landscape on a phone (short viewport) ──────────────────────────
+ *
+ * The default vertical stack (brand → preview → install → CTA)
+ * overflows when the user is already in landscape — a phone in
+ * landscape is only ~390 px tall, so the 16:9 preview + install
+ * card + CTA pile up below the fold. Two-column grid keeps
+ * everything on one screen:
+ *
+ *   ┌──────────┬──────────────┐
+ *   │ BRAND    │              │
+ *   │ PREVIEW  │ INSTALL CARD │
+ *   │ CTA      │              │
+ *   └──────────┴──────────────┘
+ *
+ * When the PWA is installed, the "side" cell just hosts the small
+ * "ready to drive" pill, vertically centered. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'brand   side'
+      'preview side'
+      'cta     side';
+    grid-template-rows: auto 1fr auto;
+    gap: 10px 22px;
+    padding: 10px 18px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    align-items: center;
+    justify-items: center;
+  }
+
+  .brand {
+    grid-area: brand;
+    margin-top: 0;
+  }
+  .title {
+    font-size: 28px;
+  }
+  .subtitle {
+    font-size: 9px;
+    letter-spacing: 0.3em;
+  }
+
+  .preview {
+    grid-area: preview;
+    width: 100%;
+    max-width: 100%;
+    max-height: 60vh;
+  }
+
+  .installCard {
+    grid-area: side;
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 12px;
+    align-self: center;
+  }
+  .installHead {
+    font-size: 11px;
+    margin-bottom: 4px;
+    letter-spacing: 0.18em;
+  }
+  .installSub {
+    font-size: 11px;
+    line-height: 1.35;
+    margin-bottom: 8px;
+  }
+  .installSteps {
+    font-size: 11px;
+    line-height: 1.35;
+    gap: 5px;
+    padding-left: 18px;
+  }
+
+  .readyHint {
+    grid-area: side;
+    align-self: center;
+  }
+
+  .primaryCta {
+    grid-area: cta;
+    padding: 10px 28px;
+    font-size: 12px;
+    letter-spacing: 0.26em;
+  }
+}
