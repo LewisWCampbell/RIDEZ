@@ -278,6 +278,183 @@
   line-height: 1;
 }
 
+/* ── Report confirmation modal ──────────────────────────────────────
+ *
+ * Opens when any of the four report dots is tapped. Single-tap on
+ * the dot is intentionally NOT enough to drop a report — the modal
+ * shows what the kind does and requires a second deliberate tap on
+ * CONFIRM. Cancel / backdrop click / ESC all dismiss without firing.
+ *
+ * Per-kind accent colour flows through --btn-color (set by the
+ * modal's data-kind attribute) so the big dot, headline, glow, and
+ * confirm button all share one identity hue.
+ */
+.reportModalBackdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in oklab, #000 65%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: reportModalFade 0.18s ease-out;
+}
+
+@keyframes reportModalFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reportModal {
+  --btn-color: var(--neon-red);
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 22px 20px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in oklab, var(--btn-color) 18%, #0a0a0a),
+      #0a0a0a 70%
+    );
+  border: 1.5px solid color-mix(in oklab, var(--btn-color) 70%, transparent);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 28px color-mix(in oklab, var(--btn-color) 40%, transparent),
+    0 18px 44px rgba(0, 0, 0, 0.7);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  animation: reportModalPop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes reportModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reportModal[data-kind='hazard']  { --btn-color: var(--neon-red); }
+.reportModal[data-kind='watcher'] { --btn-color: var(--neon-cyan); }
+.reportModal[data-kind='closure'] { --btn-color: var(--warn); }
+.reportModal[data-kind='privtag'] { --btn-color: #b347e6; }
+
+/* Big preview of the dot — same gradient + outline as the small dot
+ * in the corner cluster, just scaled up. */
+.reportModalDot {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in oklab, var(--btn-color) 100%, white 18%),
+    var(--btn-color) 55%,
+    color-mix(in oklab, var(--btn-color) 70%, #000) 100%
+  );
+  border: 2px solid color-mix(in oklab, var(--btn-color) 80%, white);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 0 26px color-mix(in oklab, var(--btn-color) 65%, transparent),
+    0 6px 12px rgba(0, 0, 0, 0.55);
+}
+
+.reportModalKind {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--btn-color);
+  text-shadow: 0 0 14px color-mix(in oklab, var(--btn-color) 60%, transparent);
+  line-height: 1;
+}
+
+.reportModalDesc {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-2);
+  margin: 0;
+  max-width: 280px;
+}
+
+.reportModalActions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.reportModalCancel,
+.reportModalConfirm {
+  padding: 11px 14px;
+  border-radius: 11px;
+  font-family: var(--font-mono);
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.reportModalCancel {
+  flex: 1;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 90%, transparent);
+  color: var(--fg-2);
+  font-size: 11px;
+}
+.reportModalCancel:hover {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+.reportModalConfirm {
+  flex: 1.5;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--btn-color) 32%, #000),
+    color-mix(in oklab, var(--btn-color) 14%, #000)
+  );
+  border: 1.5px solid var(--btn-color);
+  color: #fff;
+  font-size: 12px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 14px color-mix(in oklab, var(--btn-color) 55%, transparent);
+}
+.reportModalConfirm:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 22px color-mix(in oklab, var(--btn-color) 80%, transparent);
+}
+.reportModalConfirm:active {
+  transform: translateY(1px);
+}
+
 /* ── FOLLOW button slot (top-right of the map area) ────────────────── */
 /*
  * Replaces the Mapbox GeolocateControl icon (which we hide via CSS in

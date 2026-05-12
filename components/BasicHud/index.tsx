@@ -17,6 +17,44 @@ import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
 import type { SensorService } from '@/services/SensorService';
 
+type ReportKind = 'hazard' | 'watcher' | 'closure' | 'privtag';
+
+const REPORT_INFO: Record<
+  ReportKind,
+  { label: string; description: string; icon: React.ReactNode }
+> = {
+  hazard: {
+    label: 'Hazard',
+    description:
+      'Warns approaching drivers about an immediate road hazard — accident, debris, animal in the road, slippery surface. Shows in real time on nearby RIDEZ users’ maps.',
+    icon: <span style={{ fontSize: 36, fontWeight: 900 }}>!</span>,
+  },
+  watcher: {
+    label: 'Watcher',
+    description:
+      'Marks a police observation point — speed trap, parked patrol car, or active enforcement. Other drivers see the marker and know to ease off.',
+    icon: (
+      <svg viewBox="0 0 24 14" width="46" height="27" aria-hidden="true">
+        <path d="M1.5 7 Q12 0.5 22.5 7 Q12 13.5 1.5 7 Z" fill="#fff" />
+        <circle cx="12" cy="7" r="3.8" fill="#e10600" />
+        <circle cx="11" cy="6" r="0.8" fill="#fff" opacity="0.85" />
+      </svg>
+    ),
+  },
+  closure: {
+    label: 'Closure',
+    description:
+      'Flags a road closure, construction zone, or detour. Helps other drivers avoid the area and route around it.',
+    icon: <span style={{ fontSize: 32, fontWeight: 900 }}>▲</span>,
+  },
+  privtag: {
+    label: 'Priv Tag',
+    description:
+      'Drops a private marker only YOU can see. Use it to remember favorite corners, parking spots, or anything worth bookmarking on your drive. Not shared with anyone else.',
+    icon: <span style={{ fontSize: 30, fontWeight: 900 }}>⚑</span>,
+  },
+};
+
 export type BasicHudProps = {
   unitSystem: UnitSystem;
   mapStyleUrl: string;
@@ -68,6 +106,20 @@ export function BasicHud({
       setSlideDown(false);
     }
   }, [sample?.speedMps, slideDown]);
+
+  // Report confirmation modal. Tapping any of the four report dots in
+  // the top-left cluster opens a modal that shows what that report
+  // type does and requires a second tap to confirm — guards against
+  // accidental drops while driving.
+  const [activeReport, setActiveReport] = useState<ReportKind | null>(null);
+  useEffect(() => {
+    if (!activeReport) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveReport(null);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [activeReport]);
 
   return (
     <div className={styles.root} data-hud-slide={slideDown ? 'down' : 'up'}>
@@ -135,15 +187,17 @@ export function BasicHud({
           </div>
         )}
         {/* Quick-report control grid — four typed markers the driver
-            can drop on the map. Backend wiring is TBD; for now the
-            click handlers are intentionally no-ops so the visual
-            controls land first. */}
+            can drop on the map. Each tap opens a confirmation modal
+            that describes the report type; the user has to tap CONFIRM
+            to actually submit. Backend wiring is still TBD — on
+            confirm we just close the modal for now. */}
         <div className={styles.reportGroup}>
           <button
             type="button"
             className={styles.reportBtn}
             data-kind="hazard"
             aria-label="Report hazard"
+            onClick={() => setActiveReport('hazard')}
           >
             <span className={styles.reportDot} aria-hidden="true">!</span>
             <span className={styles.reportLabel}>Hazard</span>
@@ -153,6 +207,7 @@ export function BasicHud({
             className={styles.reportBtn}
             data-kind="watcher"
             aria-label="Report watcher"
+            onClick={() => setActiveReport('watcher')}
           >
             <span className={styles.reportDot} aria-hidden="true">
               {/* Eye icon — white almond sclera, red iris/pupil with
@@ -171,6 +226,7 @@ export function BasicHud({
             className={styles.reportBtn}
             data-kind="closure"
             aria-label="Report closure"
+            onClick={() => setActiveReport('closure')}
           >
             <span className={styles.reportDot} aria-hidden="true">▲</span>
             <span className={styles.reportLabel}>Closure</span>
@@ -180,6 +236,7 @@ export function BasicHud({
             className={styles.reportBtn}
             data-kind="privtag"
             aria-label="Drop private tag"
+            onClick={() => setActiveReport('privtag')}
           >
             <span className={styles.reportDot} aria-hidden="true">⚑</span>
             <span className={styles.reportLabel}>Priv Tag</span>
@@ -245,6 +302,56 @@ export function BasicHud({
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
+
+      {/* Report confirmation modal — opened from the four report dots
+          in the top-left. Backdrop click + ESC close without firing
+          the report; CONFIRM is required to submit. (Backend wiring
+          is TBD; on confirm we just close for now.) */}
+      {activeReport && (
+        <div
+          className={styles.reportModalBackdrop}
+          onClick={() => setActiveReport(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-kind"
+          aria-describedby="report-modal-desc"
+        >
+          <div
+            className={styles.reportModal}
+            data-kind={activeReport}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.reportModalDot} aria-hidden="true">
+              {REPORT_INFO[activeReport].icon}
+            </div>
+            <div id="report-modal-kind" className={styles.reportModalKind}>
+              {REPORT_INFO[activeReport].label}
+            </div>
+            <p id="report-modal-desc" className={styles.reportModalDesc}>
+              {REPORT_INFO[activeReport].description}
+            </p>
+            <div className={styles.reportModalActions}>
+              <button
+                type="button"
+                className={styles.reportModalCancel}
+                onClick={() => setActiveReport(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.reportModalConfirm}
+                onClick={() => {
+                  // TODO: send to reporting backend when wired up.
+                  setActiveReport(null);
+                }}
+              >
+                Confirm Report
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
