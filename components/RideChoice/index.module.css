@@ -232,7 +232,13 @@
       'cta     side';
     grid-template-rows: auto 1fr auto;
     gap: 10px 22px;
-    padding: 10px 18px;
+    /* Side padding respects the iPhone Dynamic Island / curved-corner
+     * insets in landscape so the brand + preview column doesn't slide
+     * under the Island. env() values are 0 in portrait, so this only
+     * kicks in when there's an actual notch on the left/right edge. */
+    padding-top: 10px;
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(18px, env(safe-area-inset-right, 0px));
     padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
     align-items: center;
     justify-items: center;
