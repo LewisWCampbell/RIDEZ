@@ -389,6 +389,44 @@
   pointer-events: none;
   transition: opacity 0.25s ease;
 }
+
+/* ── Floating tool stack (search + scan, slid-down state) ──────────
+ *
+ * Renders only when the HUD is manually slid down — the in-bar
+ * pills go off-screen with the bar, so a duplicate stack floats
+ * just above the bar's visible peek to keep the controls
+ * reachable. Hidden via mutual-exclusivity logic in the parent
+ * when scan-pick / search modes are active. */
+.floatingTools {
+  position: absolute;
+  /* Sit a comfortable margin above the bar peek + slide handle.
+   * --hud-slide-peek is orientation-aware (32 px landscape,
+   * 110 px portrait) so this stays anchored above whatever's
+   * currently visible of the bar. */
+  bottom: calc(var(--hud-slide-peek) + 36px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  animation: floatingToolsAppear 0.25s ease-out;
+}
+.floatingTools > * {
+  pointer-events: auto;
+}
+@keyframes floatingToolsAppear {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
 .labelStrip {
   transition: opacity 0.3s ease;
 }

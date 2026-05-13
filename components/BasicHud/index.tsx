@@ -229,6 +229,23 @@ export function BasicHud({
 
       <Tripmeter unitSystem={unitSystem} />
 
+      {/* Floating tool stack — only mounted while the HUD is slid
+          down (and we're NOT in scan/search mode, which fully hides
+          the HUD instead). The in-bar pills slide off-screen with
+          the bar, so a duplicate floats above the bar's peek to
+          keep search + scan reachable. Both instances share the
+          stores that drive their expanded states, so tapping either
+          one is equivalent. */}
+      {slideDown && !hudFullyHidden && (
+        <div className={styles.floatingTools}>
+          <SearchBar
+            onExpand={() => setSlideDown(true)}
+            onCollapse={() => setSlideDown(false)}
+          />
+          <ScanButton onPickerActivate={() => setSlideDown(true)} />
+        </div>
+      )}
+
       {/* Scan-picker floating overlay. The bar's `data-hud-slide`
           transform doesn't reach it because the component portals to
           document.body itself. Closing the picker (cancel OR after a
