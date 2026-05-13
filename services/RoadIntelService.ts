@@ -139,44 +139,72 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
   const root = baseUrl.replace(/\/$/, '');
   return {
     async fetchInBbox(bbox, signal) {
+      const url = new URL(`${root}/routes/search`);
+      url.searchParams.set('min_lat', String(bbox.min_lat));
+      url.searchParams.set('max_lat', String(bbox.max_lat));
+      url.searchParams.set('min_lon', String(bbox.min_lon));
+      url.searchParams.set('max_lon', String(bbox.max_lon));
+      const urlStr = url.toString();
       try {
-        const url = new URL(`${root}/routes/search`);
-        url.searchParams.set('min_lat', String(bbox.min_lat));
-        url.searchParams.set('max_lat', String(bbox.max_lat));
-        url.searchParams.set('min_lon', String(bbox.min_lon));
-        url.searchParams.set('max_lon', String(bbox.max_lon));
         const res = await fetch(url, { signal: signal ?? null });
-        if (!res.ok) return [];
+        if (!res.ok) {
+          console.warn(
+            `[RoadIntel] /routes/search ${res.status} ${res.statusText} — ${urlStr}`,
+          );
+          return [];
+        }
         const json = (await res.json()) as { routes?: RouteFeature[] };
         return json.routes ?? [];
-      } catch {
-        // Network error / CORS / aborted — fail silent so the map keeps working.
+      } catch (e) {
+        // Network error / CORS / aborted — log so a real failure isn't
+        // silent, but still resolve with [] so the map keeps working.
+        if ((e as Error)?.name !== 'AbortError') {
+          console.error(`[RoadIntel] /routes/search fetch failed — ${urlStr}`, e);
+        }
         return [];
       }
     },
 
     async searchByName(query, limit = 20, signal) {
+      const url = new URL(`${root}/routes/by-name`);
+      url.searchParams.set('q', query);
+      url.searchParams.set('limit', String(limit));
+      const urlStr = url.toString();
       try {
-        const url = new URL(`${root}/routes/by-name`);
-        url.searchParams.set('q', query);
-        url.searchParams.set('limit', String(limit));
         const res = await fetch(url, { signal: signal ?? null });
-        if (!res.ok) return [];
+        if (!res.ok) {
+          console.warn(
+            `[RoadIntel] /routes/by-name ${res.status} ${res.statusText} — ${urlStr}`,
+          );
+          return [];
+        }
         const json = (await res.json()) as { routes?: RouteFeature[] };
         return json.routes ?? [];
-      } catch {
+      } catch (e) {
+        if ((e as Error)?.name !== 'AbortError') {
+          console.error(
+            `[RoadIntel] /routes/by-name fetch failed — ${urlStr}`,
+            e,
+          );
+        }
         return [];
       }
     },
 
     async funFinder(centerLat, centerLon, radiusM = 5000, signal) {
+      const url = new URL(`${root}/routes/fun-finder`);
+      url.searchParams.set('lat', String(centerLat));
+      url.searchParams.set('lon', String(centerLon));
+      url.searchParams.set('radius_m', String(radiusM));
+      const urlStr = url.toString();
       try {
-        const url = new URL(`${root}/routes/fun-finder`);
-        url.searchParams.set('lat', String(centerLat));
-        url.searchParams.set('lon', String(centerLon));
-        url.searchParams.set('radius_m', String(radiusM));
         const res = await fetch(url, { signal: signal ?? null });
-        if (!res.ok) return [];
+        if (!res.ok) {
+          console.warn(
+            `[RoadIntel] fun-finder ${res.status} ${res.statusText} — ${urlStr}`,
+          );
+          return [];
+        }
         const json = (await res.json()) as {
           roads?: Array<{
             name: string | null;
@@ -206,8 +234,12 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
             });
           }
         }
+        console.info(
+          `[RoadIntel] fun-finder → ${features.length} feature(s) from ${roads.length} road(s)`,
+        );
         return features;
-      } catch {
+      } catch (e) {
+        console.error(`[RoadIntel] fun-finder fetch failed — ${urlStr}`, e);
         return [];
       }
     },

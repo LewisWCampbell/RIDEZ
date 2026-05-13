@@ -326,9 +326,21 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     if (roadIntel) {
       const scanHandler = async (radiusM = 3000): Promise<SyncResult | null> => {
         const m = mapRef.current;
-        if (!m || !roadIntel) return null;
+        if (!m || !roadIntel) {
+          console.warn(
+            '[ScanArea] aborted — no map ref or no road-intel client. ' +
+              'Is NEXT_PUBLIC_ROAD_INTEL_URL set?',
+          );
+          return null;
+        }
         const center = m.getCenter();
+        console.info(
+          `[ScanArea] requesting fun-finder lat=${center.lat.toFixed(4)} ` +
+            `lon=${center.lng.toFixed(4)} radius_m=${radiusM} ` +
+            `via ${ROAD_INTEL_URL}`,
+        );
         const roads = await roadIntel.funFinder(center.lat, center.lng, radiusM);
+        console.info(`[ScanArea] resolved with ${roads.length} road feature(s)`);
         if (roads.length > 0) {
           // Upsert into the sticky set so subsequent bbox refreshes
           // keep these roads on screen until the user reloads.
