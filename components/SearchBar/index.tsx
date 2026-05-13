@@ -1,11 +1,17 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './index.module.css';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
-import type { RouteFeature } from '@/services/RoadIntelService';
+import {
+  createRoadIntelClient,
+  type RoadIntelClient,
+  type RouteFeature,
+} from '@/services/RoadIntelService';
 
 const MAX_RESULTS = 8;
+const BACKEND_DEBOUNCE_MS = 220;
+const ROAD_INTEL_URL = process.env['NEXT_PUBLIC_ROAD_INTEL_URL'] ?? '';
 
 export type SearchBarProps = {
   /** Called the moment the user activates the search bar — typically
@@ -31,10 +37,43 @@ export type SearchBarProps = {
 export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
+  const [remoteResults, setRemoteResults] = useState<RouteFeature[]>([]);
+  const [remoteLoading, setRemoteLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const routes = useRoadIntelRoutes((s) => s.routes);
   const flyToRoute = useMapControl((s) => s.flyToRoute);
+
+  // Cache one client per env URL. Memo'd so HMR doesn't recreate it.
+  const client: RoadIntelClient | null = useMemo(
+    () => (ROAD_INTEL_URL ? createRoadIntelClient(ROAD_INTEL_URL) : null),
+    [],
+  );
+
+  // Debounced backend name-search — fires whenever the user types
+  // something non-empty. Backend hit returns DB-wide matches so a
+  // driver can find a road even if it isn't in the current map view.
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!expanded || !client || trimmed.length === 0) {
+      setRemoteResults([]);
+      setRemoteLoading(false);
+      return;
+    }
+    setRemoteLoading(true);
+    const ac = new AbortController();
+    const id = setTimeout(async () => {
+      const results = await client.searchByName(trimmed, MAX_RESULTS, ac.signal);
+      if (!ac.signal.aborted) {
+        setRemoteResults(results);
+        setRemoteLoading(false);
+      }
+    }, BACKEND_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(id);
+      ac.abort();
+    };
+  }, [query, expanded, client]);
 
   // ESC closes the expanded search bar.
   useEffect(() => {
@@ -68,19 +107,28 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
     handleCollapse();
   }
 
-  // Filter routes by name. De-dupe on name so multi-segment roads only
-  // show once in the dropdown (we still fly to the first segment;
-  // fitBounds covers the whole bbox of that LineString).
+  // Merge LOCAL (already-loaded bbox results) + REMOTE (DB-wide
+   // name search) routes into one de-duped list. Local matches surface
+   // first since they're instant; remote backfills with everything else
+   // in the DB so the user can fly to roads outside the current view.
   const trimmed = query.trim().toLowerCase();
   const seen = new Set<string>();
   const filtered: RouteFeature[] = [];
+  function pushIfNew(r: RouteFeature): void {
+    const key = (r.name ?? '').toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    filtered.push(r);
+  }
   if (expanded && trimmed.length > 0) {
     for (const r of routes) {
       const key = (r.name ?? '').toLowerCase();
-      if (!key || seen.has(key)) continue;
-      if (key.includes(trimmed)) {
-        seen.add(key);
-        filtered.push(r);
+      if (key.includes(trimmed)) pushIfNew(r);
+      if (filtered.length >= MAX_RESULTS) break;
+    }
+    if (filtered.length < MAX_RESULTS) {
+      for (const r of remoteResults) {
+        pushIfNew(r);
         if (filtered.length >= MAX_RESULTS) break;
       }
     }
@@ -126,14 +174,17 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
 
       {trimmed.length === 0 && (
         <div className={styles.hint}>
-          {routes.length === 0
-            ? 'No scored roads loaded yet — pan the map or hit SCAN AREA.'
-            : `${routes.length} scored road${routes.length === 1 ? '' : 's'} in view — start typing.`}
+          Type a road name — the search hits the live DB so you can find
+          roads even if they aren't currently in view.
         </div>
       )}
 
       {trimmed.length > 0 && filtered.length === 0 && (
-        <div className={styles.noResults}>No roads match “{query}”.</div>
+        <div className={styles.noResults}>
+          {remoteLoading
+            ? `Searching for “${query}”…`
+            : `No roads match “${query}”.`}
+        </div>
       )}
 
       {filtered.length > 0 && (

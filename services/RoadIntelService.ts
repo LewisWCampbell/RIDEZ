@@ -83,6 +83,18 @@ export type RoadIntelClient = {
   fetchInBbox: (bbox: Bbox, signal?: AbortSignal) => Promise<RouteFeature[]>;
 
   /**
+   * Discovery search — find scored routes anywhere in the DB by name
+   * (case-insensitive substring). Powers the search bar so a driver
+   * can fly the map to a road that isn't currently in view. Returns
+   * [] on any failure.
+   */
+  searchByName: (
+    query: string,
+    limit?: number,
+    signal?: AbortSignal,
+  ) => Promise<RouteFeature[]>;
+
+  /**
    * Live "find fun roads around me" — calls GET /routes/fun-finder, which
    * pulls fresh OSM data, scores it on five features (curvature, elevation,
    * traffic, road quality, continuity), and returns the merged result.
@@ -139,6 +151,20 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
         return json.routes ?? [];
       } catch {
         // Network error / CORS / aborted — fail silent so the map keeps working.
+        return [];
+      }
+    },
+
+    async searchByName(query, limit = 20, signal) {
+      try {
+        const url = new URL(`${root}/routes/by-name`);
+        url.searchParams.set('q', query);
+        url.searchParams.set('limit', String(limit));
+        const res = await fetch(url, { signal: signal ?? null });
+        if (!res.ok) return [];
+        const json = (await res.json()) as { routes?: RouteFeature[] };
+        return json.routes ?? [];
+      } catch {
         return [];
       }
     },

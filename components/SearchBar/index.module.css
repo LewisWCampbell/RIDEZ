@@ -91,15 +91,23 @@
   background: transparent;
   border: none;
   outline: none;
-  color: var(--fg);
+  /* Both `color` AND `-webkit-text-fill-color` are required — iOS
+   * Safari paints search inputs with the system foreground color
+   * regardless of `color` alone, which made the typed glyphs render
+   * black on our dark glass surface. */
+  color: #fff;
+  -webkit-text-fill-color: #fff;
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 500;
   padding: 2px 0;
   caret-color: var(--neon-cyan);
+  appearance: none;
+  -webkit-appearance: none;
 }
 .input::placeholder {
   color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
   font-style: italic;
 }
 /* Hide the WebKit "search cancel" X — we have our own close button. */
