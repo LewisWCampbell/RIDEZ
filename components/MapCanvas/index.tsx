@@ -5,8 +5,10 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import styles from './index.module.css';
 import {
   createRoadIntelClient,
+  parseLineStringWkt,
   routesToGeoJson,
   type RoadIntelClient,
+  type RouteFeature,
   type RouteFeatureCollection,
   type SyncResult,
 } from '@/services/RoadIntelService';
@@ -214,6 +216,25 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       useMapControl.getState().setScan(scanHandler);
     }
 
+    // Register fly-to-route handler so the search bar can ask the map to
+    // fit-bounds onto a selected scored road. Always-on; no road-intel
+    // client required (parses the WKT geometry locally).
+    const flyToRouteHandler = (route: RouteFeature): void => {
+      const m = mapRef.current;
+      if (!m) return;
+      const coords = parseLineStringWkt(route.geometry_wkt);
+      if (!coords || coords.length === 0) return;
+      const bounds = new mapboxgl.LngLatBounds();
+      for (const [lon, lat] of coords) {
+        bounds.extend([lon, lat] as [number, number]);
+      }
+      m.fitBounds(bounds, { padding: 80, duration: 800, maxZoom: 16 });
+      // Selecting a search result implies the user wants to look around,
+      // so drop out of auto-follow.
+      useMapControl.getState().setFollowing(false);
+    };
+    useMapControl.getState().setFlyToRoute(flyToRouteHandler);
+
     const popup = new mapboxgl.Popup({
       closeButton: true,
       closeOnClick: true,
@@ -352,10 +373,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     return () => {
       if (fetchTimer) clearTimeout(fetchTimer);
       inFlight?.abort();
-      // Clear the scan + follow handlers so a stale closure can't be
-      // invoked after unmount.
+      // Clear the scan + follow + fly-to-route handlers so a stale
+      // closure can't be invoked after unmount.
       useMapControl.getState().setScan(null);
       useMapControl.getState().setTriggerFollow(null);
+      useMapControl.getState().setFlyToRoute(null);
       window.removeEventListener('orientationchange', handleOrientationChange);
       portraitQuery.removeEventListener?.('change', handleOrientationChange);
       headingMarker.remove();

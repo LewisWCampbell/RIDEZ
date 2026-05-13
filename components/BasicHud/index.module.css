@@ -469,6 +469,27 @@
   pointer-events: auto;
 }
 
+/* ── Search bar slot (top-center) ─────────────────────────────────── */
+/*
+ * Centered horizontally between the FOLLOW button (top-right) and the
+ * top-left status / report cluster. Same vertical band as the FOLLOW
+ * button. Pointer-events: none on the wrapper so the empty space
+ * around the (intrinsically-sized) search pill doesn't block map
+ * panning; the pill itself opts back in. */
+.searchSlot {
+  position: absolute;
+  top: calc(var(--total-tripmeter-h) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+.searchSlot > * {
+  pointer-events: auto;
+}
+
 /* ── Camera alert (floats above bottom bar when active) ────────────── */
 
 .cameraAlertSlot {

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { SyncResult } from '@/services/RoadIntelService';
+import type { RouteFeature, SyncResult } from '@/services/RoadIntelService';
 
 /**
  * Bridge between MapCanvas (which owns the live Mapbox instance + the road
@@ -17,6 +17,7 @@ import type { SyncResult } from '@/services/RoadIntelService';
 
 export type ScanHandler = (radiusM?: number) => Promise<SyncResult | null>;
 export type FollowTriggerHandler = () => void;
+export type FlyToRouteHandler = (route: RouteFeature) => void;
 
 type State = {
   scan: ScanHandler | null;
@@ -30,6 +31,12 @@ type State = {
    *  GeolocateControl). MapCanvas registers this on mount. */
   triggerFollow: FollowTriggerHandler | null;
   setTriggerFollow: (handler: FollowTriggerHandler | null) => void;
+
+  /** Tell the map to fit-bounds onto a specific scored route. The
+   *  search bar calls this when the user selects a search result.
+   *  MapCanvas registers it on mount. */
+  flyToRoute: FlyToRouteHandler | null;
+  setFlyToRoute: (handler: FlyToRouteHandler | null) => void;
 };
 
 export const useMapControl = create<State>((set) => ({
@@ -46,5 +53,10 @@ export const useMapControl = create<State>((set) => ({
   triggerFollow: null,
   setTriggerFollow(handler) {
     set({ triggerFollow: handler });
+  },
+
+  flyToRoute: null,
+  setFlyToRoute(handler) {
+    set({ flyToRoute: handler });
   },
 }));

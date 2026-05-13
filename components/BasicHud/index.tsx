@@ -12,6 +12,7 @@ import { RatingRecordsTile } from '@/components/RatingRecordsTile';
 import { ScanButton } from '@/components/ScanButton';
 import { SpotifyBar } from '@/components/SpotifyBar';
 import { FollowButton } from '@/components/FollowButton';
+import { SearchBar } from '@/components/SearchBar';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
@@ -140,6 +141,18 @@ export function BasicHud({
        * auto-following the user dot, greys out when broken. */}
       <div className={styles.followSlot}>
         <FollowButton />
+      </div>
+
+      {/* Search bar — top-center pill that expands into a full road-name
+          search panel. Activating it slides the bottom HUD down so the
+          results dropdown has room to breathe; collapsing it restores
+          the HUD if the driver isn't actually moving (auto-pop-up still
+          forces it back up once speed crosses the threshold). */}
+      <div className={styles.searchSlot}>
+        <SearchBar
+          onExpand={() => setSlideDown(true)}
+          onCollapse={() => setSlideDown(false)}
+        />
       </div>
 
       {/* Top-left: status pills, optional road banner, big hazard button */}
