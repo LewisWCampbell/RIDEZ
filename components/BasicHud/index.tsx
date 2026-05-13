@@ -66,7 +66,12 @@ export function BasicHud({
   // you never lose your gauges mid-drive — UNLESS the scan picker is
   // active, in which case the user is deliberately choosing a scan
   // area and we let them keep working without yanking the HUD back up.
-  const [slideDown, setSlideDown] = useState(false);
+  //
+  // Initial state is `true` so the app lands in "search/scan mode" —
+  // gauges hidden, floating search + SCAN pills as the primary
+  // affordance. The auto-pop-up below pulls the HUD up the moment
+  // the user starts driving, so this only affects the parked state.
+  const [slideDown, setSlideDown] = useState(true);
   const scanPickerActive = useMapControl((s) => s.scanPicker.active);
   const DRIVE_SPEED_MPS = 5; // ≈ 11 mph
   useEffect(() => {

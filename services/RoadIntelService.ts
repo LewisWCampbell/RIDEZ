@@ -111,11 +111,16 @@ export type RoadIntelClient = {
    *   - `null` on a failed request (HTTP non-2xx, network error, or
    *      Railway 502 from a backend timeout). Callers should treat
    *      this as "fetch broke" not "no roads in this area".
+   *
+   * `limit` defaults to 20 — the backend supports up to 200 but the
+   * UI is built around a top-20 list. Server-side cap keeps the
+   * response payload tight.
    */
   funFinder: (
     centerLat: number,
     centerLon: number,
     radiusM?: number,
+    limit?: number,
     signal?: AbortSignal,
   ) => Promise<RouteFeature[] | null>;
 
@@ -211,11 +216,12 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       }
     },
 
-    async funFinder(centerLat, centerLon, radiusM = 5000, signal) {
+    async funFinder(centerLat, centerLon, radiusM = 5000, limit = 20, signal) {
       const url = new URL(`${root}/routes/fun-finder`);
       url.searchParams.set('lat', String(centerLat));
       url.searchParams.set('lon', String(centerLon));
       url.searchParams.set('radius_m', String(radiusM));
+      url.searchParams.set('limit', String(limit));
       const urlStr = url.toString();
       // Combine the caller's signal with a hard 75-second timeout —
       // Railway's edge proxy 502s past that anyway, and a clean
@@ -293,7 +299,7 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       // Back-compat shim — the new backend has no /routes/sync, so route
       // through funFinder and report the count under the same shape.
       try {
-        const roads = await this.funFinder(centerLat, centerLon, radiusM, signal);
+        const roads = await this.funFinder(centerLat, centerLon, radiusM, 20, signal);
         if (roads === null) {
           return { status: 'error', reason: 'backend unreachable (HTTP error / timeout)' };
         }

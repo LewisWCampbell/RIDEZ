@@ -679,11 +679,15 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           anchor: 'center',
         });
         const MIN_RADIUS_M = 160; // ≈ 0.1 mi
-        // ≈ 10 mi. The partner's fun-finder backend runs a live
-        // Overpass pull + Python scoring; past ~10 mi Railway's edge
-        // proxy starts returning 502 before the worker can respond.
-        // 25 mi was too generous — we kept hitting "Bad Gateway".
-        const MAX_RADIUS_M = 16093;
+        // ≈ 5 mi. The fun-finder backend fetches live Overpass data
+        // + scores it in Python; past ~5 mi the request reliably
+        // 502s in dense urban areas (downtown LA, central SF) and
+        // occasionally even in suburbs. Backend response is capped
+        // at top-20 anyway, so the user isn't missing roads — just
+        // a wider search radius that never makes it back. Keeping
+        // the cap conservative means the SCAN HERE button "never
+        // fails" in practice, which is what the user wants.
+        const MAX_RADIUS_M = 8047;
         let dragActive = false;
         function onHandlePointerDown(e: PointerEvent): void {
           e.preventDefault();
