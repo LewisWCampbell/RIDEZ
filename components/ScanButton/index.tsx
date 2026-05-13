@@ -1,29 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import styles from './index.module.css';
 import { useMapControl } from '@/stores/mapControlStore';
 
-export type ScanButtonProps = {
-  /** When true, render as a fixed-position pill via a portal to
-   * document.body. The portal is required because the bottom bar
-   * uses a CSS transform when slid down, which creates a new
-   * containing block for fixed descendants — without the portal
-   * the pill would slide off-screen with the bar. */
-  slideDown?: boolean;
-};
-
 /**
  * SCAN-THIS-AREA button. Calls the scan handler registered by MapCanvas
- * to trigger an on-demand sync of scored roads for the current map center.
- * Lives in the bottom bar; degrades to disabled if no scan handler is
- * registered (e.g. NEXT_PUBLIC_ROAD_INTEL_URL unset).
- *
- * When `slideDown` is true, the button reshapes into a green pill and
- * portals itself onto document.body so it stays visible after the bar
- * is translated off-screen.
+ * to trigger an on-demand fun-finder pull around the map's current
+ * center. Rendered as a pill stacked beneath the SearchBar at the top
+ * of the HUD; degrades to disabled if no scan handler is registered
+ * (e.g. NEXT_PUBLIC_ROAD_INTEL_URL unset).
  */
-export function ScanButton({ slideDown = false }: ScanButtonProps = {}) {
+export function ScanButton() {
   const scan = useMapControl((s) => s.scan);
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -50,12 +37,7 @@ export function ScanButton({ slideDown = false }: ScanButtonProps = {}) {
 
   const disabled = !scan || scanning;
 
-  // Defer portal mount until after first client render to avoid SSR
-  // hydration mismatches (document.body doesn't exist on the server).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  const button = (
+  return (
     <button
       type="button"
       className={styles.btn}
@@ -63,7 +45,6 @@ export function ScanButton({ slideDown = false }: ScanButtonProps = {}) {
       disabled={disabled}
       aria-label="Scan this area for fun roads"
       data-state={scanning ? 'scanning' : message ? 'message' : 'idle'}
-      data-variant={slideDown ? 'pill' : undefined}
     >
       <svg
         className={styles.radar}
@@ -93,9 +74,4 @@ export function ScanButton({ slideDown = false }: ScanButtonProps = {}) {
       <span className={styles.label}>{message ?? 'SCAN AREA'}</span>
     </button>
   );
-
-  if (slideDown && mounted) {
-    return createPortal(button, document.body);
-  }
-  return button;
 }

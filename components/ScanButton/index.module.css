@@ -1,45 +1,33 @@
-/* SCAN — arcade-style button. Sits in the middle of the bottom dock,
- * intentionally visually distinct from the flat gauge cluster panels
- * on either side: raised glass dome with a radial-gradient highlight,
- * thicker neon border, deeper drop shadow, and a tactile press
- * animation. The user should LOOK at this and know they can tap it. */
+/* SCAN-THIS-AREA — green glass pill stacked beneath the SearchBar
+ * at the top of the HUD. Used to be an arcade dome in the bottom
+ * dock; moved up here so the two discovery tools (search + scan)
+ * sit together as a visual unit. */
 
 .btn {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 8px;
 
-  width: var(--scan-btn-w, 88px);
-  height: 100%;
-  padding: 6px 4px;
+  height: 32px;
+  padding: 0 14px;
 
-  /* Radial gradient: brighter at the top, fades to deep black at the
-   * bottom — reads as a lit, raised dome. */
-  background:
-    radial-gradient(
-      ellipse at 50% 25%,
-      color-mix(in oklab, var(--neon-green) 32%, #050a07) 0%,
-      color-mix(in oklab, #000 80%, transparent) 65%,
-      color-mix(in oklab, #000 92%, transparent) 100%
-    );
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  backdrop-filter: blur(14px) saturate(180%);
-  /* Thicker border for "physical" feel — twice the gauge cluster border. */
-  border: 2px solid color-mix(in oklab, var(--neon-green) 75%, transparent);
-  /* Heavily rounded — pairs with the curvy gauge clusters and reads as
-   * a chunky arcade dome. */
-  border-radius: 22px;
-
-  /* Depth stack: inset highlight on top + inset shadow on bottom for
-   * the dome, plus outer halo + drop shadow for the raised effect. */
+  /* Soft green glass — readable against the map without dominating
+   * like the dome did. Matches the SearchBar pill's surface style
+   * so the stacked pair reads as a related set. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-green) 26%, #050a07),
+    color-mix(in oklab, var(--neon-green) 10%, #000) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1.5px solid color-mix(in oklab, var(--neon-green) 70%, transparent);
+  border-radius: 999px;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.45),
-    0 0 18px color-mix(in oklab, var(--neon-green) 55%, transparent),
-    0 6px 14px rgba(0, 0, 0, 0.6),
-    0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 14px color-mix(in oklab, var(--neon-green) 45%, transparent),
+    0 4px 10px rgba(0, 0, 0, 0.5);
 
   font-family: var(--font-mono);
   font-size: 11px;
@@ -47,33 +35,31 @@
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
   color: var(--neon-green);
-  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-green) 70%, transparent);
+  -webkit-text-fill-color: var(--neon-green);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-green) 65%, transparent);
   cursor: pointer;
 
-  /* Press feel — short, snappy, tactile. */
-  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.2s ease;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.08s ease;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled),
+.btn:focus-visible:not(:disabled) {
   border-color: var(--neon-green);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.45),
-    0 0 24px color-mix(in oklab, var(--neon-green) 80%, transparent),
-    0 6px 14px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 0 22px color-mix(in oklab, var(--neon-green) 70%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.55);
+  outline: none;
 }
 
-/* THE press effect — pushes the button down + collapses the outer halo,
- * making the dome feel "depressed." */
 .btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow:
-    inset 0 3px 10px rgba(0, 0, 0, 0.6),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    0 0 10px color-mix(in oklab, var(--neon-green) 45%, transparent),
-    0 1px 3px rgba(0, 0, 0, 0.6);
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -84,54 +70,49 @@
     0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
-/* Scanning state — pink override + bigger halo, gives an active glow. */
+/* Scanning state — flip the identity to neon pink with a soft pulse
+ * so the user knows something's happening. */
 .btn[data-state='scanning'] {
   border-color: var(--neon-pink);
   color: var(--neon-pink);
-  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-pink) 80%, transparent);
-  background:
-    radial-gradient(
-      ellipse at 50% 25%,
-      color-mix(in oklab, var(--neon-pink) 40%, #0a0507) 0%,
-      color-mix(in oklab, #000 75%, transparent) 65%,
-      color-mix(in oklab, #000 92%, transparent) 100%
-    );
+  -webkit-text-fill-color: var(--neon-pink);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-pink) 75%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-pink) 28%, #100307),
+    color-mix(in oklab, var(--neon-pink) 12%, #000) 100%
+  );
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.45),
-    0 0 28px color-mix(in oklab, var(--neon-pink) 80%, transparent),
-    0 6px 14px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 22px color-mix(in oklab, var(--neon-pink) 75%, transparent),
+    0 4px 12px rgba(0, 0, 0, 0.55);
   animation: scanPulse 1s ease-in-out infinite;
 }
 @keyframes scanPulse {
   0%, 100% {
     box-shadow:
-      inset 0 2px 0 rgba(255, 255, 255, 0.3),
-      inset 0 -4px 10px rgba(0, 0, 0, 0.45),
-      0 0 24px color-mix(in oklab, var(--neon-pink) 65%, transparent),
-      0 6px 14px rgba(0, 0, 0, 0.6);
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 0 18px color-mix(in oklab, var(--neon-pink) 55%, transparent),
+      0 4px 12px rgba(0, 0, 0, 0.55);
   }
   50% {
     box-shadow:
-      inset 0 2px 0 rgba(255, 255, 255, 0.35),
-      inset 0 -4px 10px rgba(0, 0, 0, 0.45),
-      0 0 36px color-mix(in oklab, var(--neon-pink) 90%, transparent),
-      0 6px 14px rgba(0, 0, 0, 0.6);
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 0 28px color-mix(in oklab, var(--neon-pink) 85%, transparent),
+      0 4px 12px rgba(0, 0, 0, 0.55);
   }
 }
 
-/* Result-message state ("+3 ROADS", "NO ROADS", "FAILED", "COVERED")
- * — same green frame but no pulse so the message reads cleanly. */
 .btn[data-state='message'] {
   color: var(--neon-green);
+  -webkit-text-fill-color: var(--neon-green);
 }
 
-/* Radar icon — larger now that the button is standalone. */
 .radar {
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 6px color-mix(in oklab, currentColor 65%, transparent));
+  filter: drop-shadow(0 0 5px color-mix(in oklab, currentColor 60%, transparent));
 }
 
 .radarSweep {
@@ -150,98 +131,9 @@
 }
 
 .label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   line-height: 1;
   text-align: center;
-  text-shadow: 0 0 6px color-mix(in oklab, currentColor 50%, transparent);
-}
-
-/* ── Slid-down pill ───────────────────────────────────────────────
- *
- * When the HUD is slid out of frame, the ScanButton component portals
- * itself onto document.body and adds `data-variant="pill"` on the
- * button element. The styles below trigger off that attribute — they
- * can't trigger off any ancestor on the slid bar (transform creates
- * a containing block, and the portal'd element is no longer a
- * descendant of the bar anyway). */
-.btn[data-variant='pill'] {
-  position: fixed;
-  bottom: 72px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-
-  width: 170px;
-  height: 40px;
-  flex-direction: row;
-  gap: 8px;
-  border-radius: 20px;
-  padding: 6px 16px;
-
-  /* Pill surface — lighter than the arcade dome; no inset shadow
-   * (the dome's recessed look doesn't suit a floating pill). */
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--neon-green) 24%, #060a08),
-    color-mix(in oklab, var(--neon-green) 8%, #000) 100%
-  );
-  border-width: 1.5px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 0 14px color-mix(in oklab, var(--neon-green) 50%, transparent),
-    0 4px 10px rgba(0, 0, 0, 0.5);
-}
-.btn[data-variant='pill']:hover:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 0 22px color-mix(in oklab, var(--neon-green) 75%, transparent),
-    0 4px 12px rgba(0, 0, 0, 0.55);
-}
-.btn[data-variant='pill']:active:not(:disabled) {
-  transform: translateX(-50%) translateY(1px);
-}
-.btn[data-variant='pill'] .radar {
-  width: 18px;
-  height: 18px;
-}
-.btn[data-variant='pill'] .label {
-  font-size: 11px;
-}
-
-/* Portrait bar peek is bigger (~110 px); push the pill up so it sits
- * above the visible peek with the same ~14 px gap as landscape. */
-@media (orientation: portrait) {
-  .btn[data-variant='pill'] {
-    bottom: 150px;
-  }
-}
-
-/* Portrait — bottom dock stacks vertically, so the SCAN button is its
- * own full-width row. Switch from vertical (icon-over-label) to
- * horizontal (icon + label inline) so the wide button doesn't feel
- * awkwardly empty in the middle. */
-@media (orientation: portrait) {
-  .btn {
-    /* Full-width row in the stacked portrait dock. Switch to a
-     * horizontal layout (icon + label inline) so the wide button
-     * reads naturally instead of being a wide rectangle with tiny
-     * content stacked in the middle. Match the cluster row height
-     * (60px) for visual balance. */
-    width: 100%;
-    /* Matches the gauge-tile height in portrait so all 3 dock rows
-     * are visually balanced. */
-    height: 120px;
-    flex-direction: row;
-    gap: 10px;
-    padding: 6px 14px;
-    border-radius: 18px;
-  }
-  .radar {
-    width: 24px;
-    height: 24px;
-  }
-  .label {
-    font-size: 12px;
-  }
+  text-shadow: 0 0 5px color-mix(in oklab, currentColor 50%, transparent);
 }

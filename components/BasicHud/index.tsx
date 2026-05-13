@@ -91,16 +91,19 @@ export function BasicHud({
         <FollowButton />
       </div>
 
-      {/* Search bar — top-center pill that expands into a full road-name
-          search panel. Activating it slides the bottom HUD down so the
-          results dropdown has room to breathe; collapsing it restores
-          the HUD if the driver isn't actually moving (auto-pop-up still
-          forces it back up once speed crosses the threshold). */}
-      <div className={styles.searchSlot}>
+      {/* Search bar + SCAN button — stacked top-center. The search pill
+          (top) expands into a full road-name search panel; SCAN (below)
+          triggers the live fun-finder OSM scrape against the map's
+          current center. Both live up here together because they're
+          conceptually paired discovery tools — find the road by name,
+          or scan to find new roads in this area — and stacking them
+          frees the bottom dock from the central button slot. */}
+      <div className={styles.toolStack}>
         <SearchBar
           onExpand={() => setSlideDown(true)}
           onCollapse={() => setSlideDown(false)}
         />
+        <ScanButton />
       </div>
 
       {/* Top-left: status pills, optional road banner, big hazard button */}
@@ -160,29 +163,39 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Label strip — 5 cells aligned to the 5 sections of the bottom
-       * bar below. Each label sits directly over its gauge / button. */}
+      {/* Label strip — 4 cells aligned to the gauge sections of the
+       * bottom bar below. (SCAN moved out of the dock — it now lives
+       * with the search bar at the top.) */}
       <div className={styles.labelStrip} aria-hidden="true">
         <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
         <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
-        <span className={`${styles.labelCell} ${styles.labelScan}`}>SCAN</span>
         <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
         <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
       </div>
 
       {/* Bottom bar — ONE unified glass shell. Each gauge sits in a
-       * SUNKEN well (inset shadow + darker background) inside the bar,
-       * while the SCAN button is the RAISED arcade dome that breaks
-       * above the surface. The bar itself is neutral-toned (no cyan
-       * glow that fought the well effect before) so the surface depth
-       * differential reads correctly. `data-bar-mode="solid"` flips
-       * each gauge component to drop its own frame and use the bar's
-       * shell instead. */}
+       * SUNKEN well (inset shadow + darker background) inside the
+       * bar. `data-bar-mode="solid"` flips each gauge component to
+       * drop its own frame and use the bar's shell instead. */}
       <div className={styles.bottomBar} data-bar-mode="solid">
-        {/* Slide handle — hovers above the bar's top edge and moves
-            with it. Tap to toggle the HUD between up and slid-down.
-            Chevron flips direction to indicate where tapping will
-            send the bar. */}
+        <div className={styles.bottomTile}>
+          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
+        </div>
+        <div className={styles.bottomTile}>
+          <LateralGGauge motionActive={motionActive} />
+        </div>
+        <div className={styles.bottomTile}>
+          <PitchRoll />
+        </div>
+        <div className={styles.bottomTile}>
+          <RatingRecordsTile />
+        </div>
+        {/* Slide handle — placed AFTER the tiles so `:nth-child(N)`
+            rules on .bottomTile line up with the visual order
+            (1=HEADING, 2=G-FORCE, 3=HORIZON, 4=RATING) without being
+            shifted by the handle's index. The handle is
+            absolute-positioned anyway, so its DOM placement here
+            doesn't affect its visual position. */}
         <button
           type="button"
           className={styles.slideHandle}
@@ -191,19 +204,6 @@ export function BasicHud({
         >
           <span aria-hidden="true">{slideDown ? '▴' : '▾'}</span>
         </button>
-        <div className={styles.bottomTile}>
-          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
-        </div>
-        <div className={styles.bottomTile}>
-          <LateralGGauge motionActive={motionActive} />
-        </div>
-        <ScanButton slideDown={slideDown} />
-        <div className={styles.bottomTile}>
-          <PitchRoll />
-        </div>
-        <div className={styles.bottomTile}>
-          <RatingRecordsTile />
-        </div>
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
