@@ -196,27 +196,24 @@
   pointer-events: auto;
 }
 
-/* ── Tool stack (search + scan, top-center) ──────────────────────────
+/* ── Tool column (search + scan, in the bar's center cell) ──────────
  *
- * Stacked column of discovery pills: SearchBar on top, ScanButton
- * below. Centered horizontally between the FOLLOW button (top-right)
- * and the top-left status cluster, same vertical band as FOLLOW.
- * Pointer-events: none on the wrapper so the empty space around the
- * pills doesn't block map panning; the pills themselves opt back in. */
-.toolStack {
-  position: absolute;
-  top: calc(var(--total-tripmeter-h) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 7;
-  pointer-events: none;
+ * Two discovery pills stacked inside the bar — SearchBar on top,
+ * ScanButton below. Treated as one cell in the bar's flex row so
+ * gauges flank it normally. Fixed width so the column doesn't
+ * compete with the gauge flex weights. Search expands into a
+ * portal'd top-center panel; from there onExpand also slides the
+ * HUD down so the panel + its dropdown have the whole map area
+ * to themselves. */
+.toolColumn {
+  flex: 0 0 var(--tool-col-w);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-}
-.toolStack > * {
-  pointer-events: auto;
+  padding: 0 6px;
+  min-width: 0;
 }
 
 /* ── Camera alert (floats above bottom bar when active) ────────────── */
@@ -273,10 +270,14 @@
   padding: 0 4px;
 }
 /* Match the bar's flex weights below: HEADING + RATING cells get
- * ~1.8× share so labels stay centered above the wider tachometer pods. */
+ * ~1.8× share so labels stay centered above the wider tachometer
+ * pods. TOOLS cell is fixed-width to match the bar's tool column. */
 .labelCell.labelHeading,
 .labelCell.labelRating {
   flex: 1.8 1 0;
+}
+.labelCell.labelTools {
+  flex: 0 0 var(--tool-col-w);
 }
 
 /* Each label gets its colored neon glow as the FIRST shadow (top of
@@ -462,10 +463,10 @@
   margin-left: 8px;
 }
 /* Right margin on the last gauge tile (RATING). Targeted by index
- * rather than :last-child because the slide handle is now the last
- * DOM child of the bar — it sits absolute-positioned, but
- * :last-child would still pick it up. */
-.bottomBar > .bottomTile:nth-child(4) {
+ * rather than :last-child because the slide handle is the last DOM
+ * child of the bar (absolute-positioned, but :last-child would
+ * still pick it up). */
+.bottomBar > .bottomTile:nth-child(5) {
   margin-right: 8px;
 }
 
@@ -512,7 +513,7 @@
     0 100%
   );
 }
-.bottomBar > .bottomTile:nth-child(3) {
+.bottomBar > .bottomTile:nth-child(4) {
   clip-path: polygon(
     14px 0,
     100% 0,
@@ -521,7 +522,7 @@
     0 14px
   );
 }
-.bottomBar > .bottomTile:nth-child(4) {
+.bottomBar > .bottomTile:nth-child(5) {
   flex: 1.8 1 0;
   clip-path: none;
   border-radius: 14px 38px 38px 14px;
@@ -542,6 +543,11 @@
    * pods on the outer ends can host a 84-px compass dial and 96-px
    * rev-counter without their drop-shadow halos clipping. */
   --bottom-bar-h: 116px;
+  /* Width of the center "tools" column in the bar (SearchBar +
+   * ScanButton stacked). The label strip's TOOLS cell uses the
+   * same value so the gauge labels above stay aligned with their
+   * tiles. */
+  --tool-col-w: 180px;
   /* How much of the bar stays visible when the user slides it down.
    * 32 px in landscape (just the top edge + handle); bumped to 110 px
    * in portrait so the slid-away HUD doesn't disappear so dramatically
@@ -574,10 +580,10 @@
   }
 
   /* Bottom bar in portrait — same "built into the phone" treatment
-   * as landscape. 2-row CSS grid of 4 gauge tiles (SCAN moved to the
-   * top tool stack, so the dock no longer needs its own SCAN row).
-   * Chassis extends to the screen bottom; padding-bottom = home-
-   * indicator inset keeps the content above it. */
+   * as landscape. 3-row CSS grid: gauges in 2×2 + tool column
+   * (search + scan stacked) spanning the bottom row. Chassis
+   * extends to the screen bottom; padding-bottom = home-indicator
+   * inset keeps the content above it. */
   .bottomBar {
     left: 0;
     right: 0;
@@ -585,27 +591,28 @@
     height: auto;
     min-height: auto;
     /* Portrait: 6px top/sides, generous bottom buffer (60px + the iOS
-     * home-inset) so the bottom-row gauges (HORIZON dial + RATING
-     * rev-counter) never touch the home-indicator pill OR the screen
-     * edge on Android. */
+     * home-inset) so nothing touches the home-indicator pill OR the
+     * screen edge on Android. */
     padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 60px);
     gap: 6px;
 
     display: grid;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
   }
 
-  /* Children, in source order:
-   *   1: HEADING tile → row 1, col 1
-   *   2: G-FORCE tile → row 1, col 2
-   *   3: HORIZON tile → row 2, col 1
-   *   4: RATING tile  → row 2, col 2
+  /* Children in source order:
+   *   1: HEADING tile  → row 1, col 1
+   *   2: G-FORCE tile  → row 1, col 2
+   *   3: toolColumn    → row 3, both cols (thumb-reachable bottom)
+   *   4: HORIZON tile  → row 2, col 1
+   *   5: RATING tile   → row 2, col 2
    *   (slideHandle is absolute-positioned, not in the grid flow.) */
-  .bottomBar > .bottomTile:nth-child(1) { grid-row: 1; grid-column: 1; }
-  .bottomBar > .bottomTile:nth-child(2) { grid-row: 1; grid-column: 2; }
-  .bottomBar > .bottomTile:nth-child(3) { grid-row: 2; grid-column: 1; }
-  .bottomBar > .bottomTile:nth-child(4) { grid-row: 2; grid-column: 2; }
+  .bottomBar > :nth-child(1) { grid-row: 1; grid-column: 1; }
+  .bottomBar > :nth-child(2) { grid-row: 1; grid-column: 2; }
+  .bottomBar > .toolColumn { grid-row: 3; grid-column: 1 / -1; }
+  .bottomBar > :nth-child(4) { grid-row: 2; grid-column: 1; }
+  .bottomBar > :nth-child(5) { grid-row: 2; grid-column: 2; }
 
   /* Each well is a fixed-height tile inside the grid cell, no flex
    * sizing applies in grid mode. 120px gives the RATING tile's
@@ -620,19 +627,27 @@
   }
   /* In the portrait grid each cell is the same size — drop any flex
    * sizing leftover from the landscape rules. */
-  .bottomBar > .bottomTile:nth-child(4) {
+  .bottomBar > .bottomTile:nth-child(5) {
     flex: none;
     margin: 0;
   }
   /* Drop the landscape arcade clip-paths — in the grid layout the
-   * outer tach pods don't need their curved-end shape (they aren't
-   * flanking anything anymore). Plain rounded wells are cleaner here. */
+   * outer tach pods don't need their curved-end shape. */
   .bottomBar > .bottomTile:nth-child(1),
   .bottomBar > .bottomTile:nth-child(2),
-  .bottomBar > .bottomTile:nth-child(3),
-  .bottomBar > .bottomTile:nth-child(4) {
+  .bottomBar > .bottomTile:nth-child(4),
+  .bottomBar > .bottomTile:nth-child(5) {
     clip-path: none;
     background: color-mix(in oklab, #000 55%, transparent);
+  }
+
+  /* Tool column in portrait: full-width row at the bottom, search
+   * pill on top of scan pill. Drop the 180-px landscape clamp so
+   * the pills can stretch nicely across both grid columns. */
+  .bottomBar > .toolColumn {
+    flex: none;
+    width: 100%;
+    padding: 4px 0;
   }
 
   /* Label strip is hidden in portrait — each gauge shows its own
@@ -641,10 +656,11 @@
     display: none;
   }
 
-  /* Camera alert sits ABOVE the dock. 2 rows × 120px + 1 gap × 6px
-   * + 6px top padding + 60px bottom buffer = 312px content, plus
-   * the iOS home-indicator inset below for the chassis itself. */
+  /* Camera alert sits ABOVE the dock. 2 gauge rows × 120px + 1 gap
+   * × 6px + ~80px tool-column row + 6px top padding + 60px bottom
+   * buffer ≈ 392px content, plus the iOS home-indicator inset
+   * below for the chassis itself. */
   .cameraAlertSlot {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 312px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 392px);
   }
 }

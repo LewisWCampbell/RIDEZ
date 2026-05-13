@@ -44,6 +44,22 @@
   flex-shrink: 0;
 }
 
+/* ── Expanded wrapper (portal target) ──────────────────────────────
+ *
+ * When the search expands, the whole panel portals to document.body
+ * and lands at the top-center of the viewport. Wrapping like this
+ * keeps the panel free of the bottom bar's transform containing
+ * block (the bar uses transform: translateY when slid down, which
+ * traps fixed-position descendants). */
+.expandedWrap {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  width: min(380px, calc(100vw - 32px));
+}
+
 /* ── Expanded panel ────────────────────────────────────────────────
  *
  * Wider glass pane housing the text input + results list. Same neon

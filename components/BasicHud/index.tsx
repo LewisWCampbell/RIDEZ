@@ -91,20 +91,6 @@ export function BasicHud({
         <FollowButton />
       </div>
 
-      {/* Search bar + SCAN button — stacked top-center. The search pill
-          (top) expands into a full road-name search panel; SCAN (below)
-          triggers the live fun-finder OSM scrape against the map's
-          current center. Both live up here together because they're
-          conceptually paired discovery tools — find the road by name,
-          or scan to find new roads in this area — and stacking them
-          frees the bottom dock from the central button slot. */}
-      <div className={styles.toolStack}>
-        <SearchBar
-          onExpand={() => setSlideDown(true)}
-          onCollapse={() => setSlideDown(false)}
-        />
-        <ScanButton />
-      </div>
 
       {/* Top-left: status pills, optional road banner, big hazard button */}
       <div className={`${styles.corner} ${styles.topLeft}`}>
@@ -163,26 +149,40 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Label strip — 4 cells aligned to the gauge sections of the
-       * bottom bar below. (SCAN moved out of the dock — it now lives
-       * with the search bar at the top.) */}
+      {/* Label strip — 5 cells aligned to the bar's gauge sections + the
+       * center tool column (search + scan). Each label sits over its
+       * cell. The TOOLS cell label is hidden since the two pills under
+       * it (SearchBar + ScanButton) carry their own copy. */}
       <div className={styles.labelStrip} aria-hidden="true">
         <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
         <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
+        <span className={`${styles.labelCell} ${styles.labelTools}`} />
         <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
         <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
       </div>
 
-      {/* Bottom bar — ONE unified glass shell. Each gauge sits in a
-       * SUNKEN well (inset shadow + darker background) inside the
-       * bar. `data-bar-mode="solid"` flips each gauge component to
-       * drop its own frame and use the bar's shell instead. */}
+      {/* Bottom bar — ONE unified glass shell. Gauges sit in SUNKEN
+       * wells; the center column holds the SearchBar + ScanButton
+       * stacked as a "discovery tools" cluster. `data-bar-mode="solid"`
+       * flips each gauge component to drop its own frame and use the
+       * bar's shell instead. */}
       <div className={styles.bottomBar} data-bar-mode="solid">
         <div className={styles.bottomTile}>
           <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
         </div>
         <div className={styles.bottomTile}>
           <LateralGGauge motionActive={motionActive} />
+        </div>
+        {/* Search + Scan stacked in the center column. Search expands
+            into a portal'd top-center panel (so it isn't trapped by
+            the bar's transform when slid down). Scan rides the bar
+            naturally — it's only reachable when the HUD is up. */}
+        <div className={styles.toolColumn}>
+          <SearchBar
+            onExpand={() => setSlideDown(true)}
+            onCollapse={() => setSlideDown(false)}
+          />
+          <ScanButton />
         </div>
         <div className={styles.bottomTile}>
           <PitchRoll />
@@ -191,11 +191,7 @@ export function BasicHud({
           <RatingRecordsTile />
         </div>
         {/* Slide handle — placed AFTER the tiles so `:nth-child(N)`
-            rules on .bottomTile line up with the visual order
-            (1=HEADING, 2=G-FORCE, 3=HORIZON, 4=RATING) without being
-            shifted by the handle's index. The handle is
-            absolute-positioned anyway, so its DOM placement here
-            doesn't affect its visual position. */}
+            rules on .bottomTile line up with the visual order. */}
         <button
           type="button"
           className={styles.slideHandle}

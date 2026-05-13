@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
@@ -134,22 +135,32 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
     }
   }
 
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        className={styles.collapsed}
-        onClick={handleActivate}
-        aria-label="Search roads"
-      >
-        <SearchIcon />
-        <span>Search roads</span>
-      </button>
-    );
-  }
+  // Mount gate so the portal'd expanded panel doesn't try to render
+  // against document.body during SSR.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  return (
-    <div className={styles.expanded} role="dialog" aria-label="Search roads">
+  const collapsedPill = (
+    <button
+      type="button"
+      className={styles.collapsed}
+      onClick={handleActivate}
+      aria-label="Search roads"
+    >
+      <SearchIcon />
+      <span>Search roads</span>
+    </button>
+  );
+
+  if (!expanded) return collapsedPill;
+
+  const expandedPanel = (
+    <div
+      className={styles.expandedWrap}
+      role="dialog"
+      aria-label="Search roads"
+    >
+    <div className={styles.expanded}>
       <div className={styles.inputRow}>
         <SearchIcon />
         <input
@@ -209,7 +220,13 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
         </ul>
       )}
     </div>
+    </div>
   );
+
+  if (mounted) {
+    return createPortal(expandedPanel, document.body);
+  }
+  return collapsedPill;
 }
 
 function tierOf(score: number): 'good' | 'great' | 'epic' {
