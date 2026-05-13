@@ -377,6 +377,18 @@
   /* Peek size is orientation-aware (see --hud-slide-peek on .root). */
   transform: translateY(calc(100% - var(--hud-slide-peek)));
 }
+
+/* Search or scan-pick mode collapses the peek to 0 so the HUD is
+ * fully off-screen — the three modes (gauges / search / scan) stay
+ * mutually exclusive on screen. */
+.root[data-hud-hidden='true'] {
+  --hud-slide-peek: 0px;
+}
+.root[data-hud-hidden='true'] .rightStack {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
 .labelStrip {
   transition: opacity 0.3s ease;
 }

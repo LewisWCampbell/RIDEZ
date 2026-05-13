@@ -44,6 +44,7 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
 
   const routes = useRoadIntelRoutes((s) => s.routes);
   const flyToRoute = useMapControl((s) => s.flyToRoute);
+  const setSearchExpanded = useMapControl((s) => s.setSearchExpanded);
 
   // Cache one client per env URL. Memo'd so HMR doesn't recreate it.
   const client: RoadIntelClient | null = useMemo(
@@ -94,11 +95,13 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
 
   function handleActivate() {
     setExpanded(true);
+    setSearchExpanded(true);
     onExpand();
   }
 
   function handleCollapse() {
     setExpanded(false);
+    setSearchExpanded(false);
     setQuery('');
     onCollapse?.();
   }

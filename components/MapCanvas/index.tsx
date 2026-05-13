@@ -775,6 +775,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     // without waiting for the next render cycle.
     lastPositionRef.current = position;
     if (!mapRef.current || !position || !followingRef.current) return;
+    // Don't yank the camera (or bearing) while the user is mid scan-
+    // pick — when location services resolve mid-flight, the heading
+    // update used to rotate the whole map out from under the user's
+    // radius selection.
+    if (useMapControl.getState().scanPicker.active) return;
     mapRef.current.easeTo({
       center: [position.lon, position.lat],
       duration: 500,

@@ -81,8 +81,20 @@ export function BasicHud({
     }
   }, [sample?.speedMps, slideDown, scanPickerActive]);
 
+  const searchExpanded = useMapControl((s) => s.searchExpanded);
+  // Mutual exclusivity between the three modes — when either the
+  // scan picker or the search panel is open, the bottom HUD is
+  // forced to fully slide off (no peek) so it isn't competing for
+  // the user's attention. The slide down/up toggle still applies
+  // for the manual slide handle.
+  const hudFullyHidden = scanPickerActive || searchExpanded;
+
   return (
-    <div className={styles.root} data-hud-slide={slideDown ? 'down' : 'up'}>
+    <div
+      className={styles.root}
+      data-hud-slide={hudFullyHidden || slideDown ? 'down' : 'up'}
+      data-hud-hidden={hudFullyHidden ? 'true' : undefined}
+    >
       <div className={styles.mapContainer}>
         <MapComponent
           position={

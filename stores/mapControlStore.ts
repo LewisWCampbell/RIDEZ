@@ -60,6 +60,13 @@ type State = {
    *  until the user has actually scanned something. */
   hasScannedRoads: boolean;
   setHasScannedRoads: (b: boolean) => void;
+
+  /** True while the SearchBar's expanded panel is open. Used together
+   *  with scanPicker.active to enforce mutual exclusivity between
+   *  the three "modes" of the HUD — gauges, search, scan-pick —
+   *  so only one is on screen at a time. */
+  searchExpanded: boolean;
+  setSearchExpanded: (b: boolean) => void;
 };
 
 export const useMapControl = create<State>((set) => ({
@@ -91,5 +98,10 @@ export const useMapControl = create<State>((set) => ({
   hasScannedRoads: false,
   setHasScannedRoads(b) {
     set({ hasScannedRoads: b });
+  },
+
+  searchExpanded: false,
+  setSearchExpanded(b) {
+    set({ searchExpanded: b });
   },
 }));
