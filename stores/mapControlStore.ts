@@ -19,6 +19,18 @@ export type ScanHandler = (radiusM?: number) => Promise<SyncResult | null>;
 export type FollowTriggerHandler = () => void;
 export type FlyToRouteHandler = (route: RouteFeature) => void;
 
+/** UI state for the "pick scan area" mode triggered by the SCAN
+ *  button. While `active`, the map renders a translucent circle at
+ *  its current centre with a draggable handle for the radius; the
+ *  user can also pan the map to reposition the centre. The confirm
+ *  step (in ScanPicker) actually runs the fun-finder. */
+export type ScanPickerState = {
+  active: boolean;
+  /** Current radius in metres. Driven by the handle drag and by the
+   *  initial activation default. */
+  radiusM: number;
+};
+
 type State = {
   scan: ScanHandler | null;
   setScan: (handler: ScanHandler | null) => void;
@@ -37,6 +49,11 @@ type State = {
    *  MapCanvas registers it on mount. */
   flyToRoute: FlyToRouteHandler | null;
   setFlyToRoute: (handler: FlyToRouteHandler | null) => void;
+
+  /** Scan-picker UI state. SCAN button activates; MapCanvas renders
+   *  the circle + handle; ScanPicker confirms or cancels. */
+  scanPicker: ScanPickerState;
+  setScanPicker: (patch: Partial<ScanPickerState>) => void;
 };
 
 export const useMapControl = create<State>((set) => ({
@@ -58,5 +75,10 @@ export const useMapControl = create<State>((set) => ({
   flyToRoute: null,
   setFlyToRoute(handler) {
     set({ flyToRoute: handler });
+  },
+
+  scanPicker: { active: false, radiusM: 5000 },
+  setScanPicker(patch) {
+    set((s) => ({ scanPicker: { ...s.scanPicker, ...patch } }));
   },
 }));

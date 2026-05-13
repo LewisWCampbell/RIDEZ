@@ -1,0 +1,153 @@
+/* ── Scan-picker overlay ──────────────────────────────────────────
+ *
+ * Anchored to the bottom-centre of the viewport, sitting above
+ * wherever the slid-down bar peeks. Portal'd to document.body so
+ * the bar's CSS transform doesn't trap it. */
+.wrap {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 250;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  pointer-events: auto;
+}
+
+.hint {
+  padding: 6px 14px;
+  background: color-mix(in oklab, #000 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid color-mix(in oklab, var(--neon-green) 40%, transparent);
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.3;
+  font-style: italic;
+  color: var(--fg-2);
+  -webkit-text-fill-color: var(--fg-2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  max-width: 88vw;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: color-mix(in oklab, #000 75%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1.5px solid color-mix(in oklab, var(--neon-green) 65%, transparent);
+  border-radius: 999px;
+  padding: 6px 6px 6px 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 22px color-mix(in oklab, var(--neon-green) 45%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.6);
+}
+
+.radiusBadge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding-right: 4px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+.radiusLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  line-height: 1;
+}
+.radiusValue {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  color: var(--neon-green);
+  -webkit-text-fill-color: var(--neon-green);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-green) 60%, transparent);
+  line-height: 1;
+}
+
+.cancelBtn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 60%, transparent);
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.cancelBtn:hover:not(:disabled),
+.cancelBtn:focus-visible:not(:disabled) {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 15%, transparent);
+  outline: none;
+}
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirmBtn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-green) 40%, #050a07),
+    color-mix(in oklab, var(--neon-green) 18%, #000) 100%
+  );
+  border: 1.5px solid var(--neon-green);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 14px color-mix(in oklab, var(--neon-green) 65%, transparent);
+  transition: transform 0.08s ease, box-shadow 0.15s ease;
+}
+.confirmBtn:hover:not(:disabled),
+.confirmBtn:focus-visible:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 22px color-mix(in oklab, var(--neon-green) 90%, transparent);
+  outline: none;
+}
+.confirmBtn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.confirmBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}

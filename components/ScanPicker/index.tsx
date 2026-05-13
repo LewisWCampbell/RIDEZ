@@ -1,0 +1,105 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import styles from './index.module.css';
+import { useMapControl } from '@/stores/mapControlStore';
+
+export type ScanPickerProps = {
+  /** Fires when the user dismisses the picker (cancel OR after a
+   *  successful confirm). BasicHud uses this to slide the HUD back
+   *  up and clear the picker overlay. */
+  onClose?: () => void;
+};
+
+/**
+ * Floating confirm/cancel overlay for the scan-picker. Anchored to
+ * the bottom-centre of the viewport (above where the slid-down bar
+ * peeks), portal'd to document.body so the bar's transform doesn't
+ * trap it. Shows the live radius (driven by the map-side handle
+ * drag) and runs the fun-finder on CONFIRM.
+ */
+export function ScanPicker({ onClose }: ScanPickerProps = {}) {
+  const active = useMapControl((s) => s.scanPicker.active);
+  const radiusM = useMapControl((s) => s.scanPicker.radiusM);
+  const scan = useMapControl((s) => s.scan);
+  const setScanPicker = useMapControl((s) => s.setScanPicker);
+
+  const [scanning, setScanning] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  // SSR / portal-safety gate.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  // Clear transient message after a beat so the next picker session
+  // starts fresh.
+  useEffect(() => {
+    if (!message) return;
+    const id = window.setTimeout(() => setMessage(null), 4500);
+    return () => window.clearTimeout(id);
+  }, [message]);
+
+  if (!active || !mounted) return null;
+
+  async function handleConfirm(): Promise<void> {
+    if (!scan || scanning) return;
+    setScanning(true);
+    const result = await scan(radiusM);
+    setScanning(false);
+    if (!result) {
+      setMessage('NO MAP');
+    } else if (result.status === 'ok' && result.synced && result.synced > 0) {
+      setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
+    } else if (result.status === 'ok') {
+      setMessage('NO ROADS');
+    } else if (result.status === 'skipped') {
+      setMessage('COVERED');
+    } else {
+      setMessage('FAILED');
+    }
+    setScanPicker({ active: false });
+    onClose?.();
+  }
+
+  function handleCancel(): void {
+    if (scanning) return;
+    setScanPicker({ active: false });
+    onClose?.();
+  }
+
+  const fmtRadius = (m: number): string =>
+    m >= 1000 ? `${(m / 1000).toFixed(m % 1000 === 0 ? 0 : 1)}km` : `${m}m`;
+
+  const overlay = (
+    <div className={styles.wrap} role="dialog" aria-label="Scan area picker">
+      <div className={styles.hint}>
+        Drag the map to centre the scan area · drag the handle to set radius
+      </div>
+      <div className={styles.row}>
+        <div className={styles.radiusBadge}>
+          <span className={styles.radiusLabel}>RADIUS</span>
+          <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
+        </div>
+        <button
+          type="button"
+          className={styles.cancelBtn}
+          onClick={handleCancel}
+          disabled={scanning}
+          aria-label="Cancel scan"
+        >
+          ✕
+        </button>
+        <button
+          type="button"
+          className={styles.confirmBtn}
+          onClick={handleConfirm}
+          disabled={scanning}
+        >
+          {scanning ? 'SCANNING…' : message ?? 'SCAN HERE'}
+        </button>
+      </div>
+    </div>
+  );
+
+  return createPortal(overlay, document.body);
+}

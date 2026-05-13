@@ -13,6 +13,8 @@ import { ScanButton } from '@/components/ScanButton';
 import { SpotifyBar } from '@/components/SpotifyBar';
 import { FollowButton } from '@/components/FollowButton';
 import { SearchBar } from '@/components/SearchBar';
+import { ScanPicker } from '@/components/ScanPicker';
+import { useMapControl } from '@/stores/mapControlStore';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { type UnitSystem } from '@/services/UnitsService';
@@ -60,15 +62,23 @@ export function BasicHud({
   // out of the way; it doesn't disappear entirely — top ~18 px keeps
   // peeking so the user can grab it again. While actually driving
   // (GPS speed past the threshold) the bar is force-pulled back up so
-  // you never lose your gauges mid-drive.
+  // you never lose your gauges mid-drive — UNLESS the scan picker is
+  // active, in which case the user is deliberately choosing a scan
+  // area and we let them keep working without yanking the HUD back up.
   const [slideDown, setSlideDown] = useState(false);
+  const scanPickerActive = useMapControl((s) => s.scanPicker.active);
   const DRIVE_SPEED_MPS = 5; // ≈ 11 mph
   useEffect(() => {
     const speedMps = sample?.speedMps ?? null;
-    if (speedMps !== null && speedMps > DRIVE_SPEED_MPS && slideDown) {
+    if (
+      speedMps !== null &&
+      speedMps > DRIVE_SPEED_MPS &&
+      slideDown &&
+      !scanPickerActive
+    ) {
       setSlideDown(false);
     }
-  }, [sample?.speedMps, slideDown]);
+  }, [sample?.speedMps, slideDown, scanPickerActive]);
 
   return (
     <div className={styles.root} data-hud-slide={slideDown ? 'down' : 'up'}>
@@ -182,7 +192,7 @@ export function BasicHud({
             onExpand={() => setSlideDown(true)}
             onCollapse={() => setSlideDown(false)}
           />
-          <ScanButton />
+          <ScanButton onPickerActivate={() => setSlideDown(true)} />
         </div>
         <div className={styles.bottomTile}>
           <PitchRoll />
@@ -204,6 +214,11 @@ export function BasicHud({
 
       <Tripmeter unitSystem={unitSystem} />
 
+      {/* Scan-picker floating overlay. The bar's `data-hud-slide`
+          transform doesn't reach it because the component portals to
+          document.body itself. Closing the picker (cancel OR after a
+          successful confirm) slides the bottom HUD back into view. */}
+      <ScanPicker onClose={() => setSlideDown(false)} />
     </div>
   );
 }

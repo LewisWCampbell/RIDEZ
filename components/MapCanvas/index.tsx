@@ -22,8 +22,91 @@ const ROAD_INTEL_URL = process.env['NEXT_PUBLIC_ROAD_INTEL_URL'] ?? '';
 
 const ROAD_INTEL_SOURCE = 'road-intel';
 const ROAD_INTEL_LAYER = 'road-intel-line';
+const SCAN_PICKER_SOURCE = 'scan-picker';
+const SCAN_PICKER_FILL = 'scan-picker-fill';
+const SCAN_PICKER_LINE = 'scan-picker-line';
 const FETCH_DEBOUNCE_MS = 400;
 const EMPTY_FC: RouteFeatureCollection = { type: 'FeatureCollection', features: [] };
+
+/**
+ * Build a 64-vertex GeoJSON polygon approximating a circle of
+ * `radiusM` metres centred on (lat, lon). Uses the standard
+ * great-circle offset for each bearing — accurate enough at city
+ * scales and dirt-cheap to recompute on every move/resize.
+ */
+function circlePolygon(
+  centerLat: number,
+  centerLon: number,
+  radiusM: number,
+): GeoJSON.Feature<GeoJSON.Polygon> {
+  const points: [number, number][] = [];
+  const R = 6371000; // earth radius (m)
+  const lat1 = (centerLat * Math.PI) / 180;
+  const lon1 = (centerLon * Math.PI) / 180;
+  const angDist = radiusM / R;
+  for (let i = 0; i <= 64; i++) {
+    const brg = (i * 2 * Math.PI) / 64;
+    const lat2 = Math.asin(
+      Math.sin(lat1) * Math.cos(angDist) +
+        Math.cos(lat1) * Math.sin(angDist) * Math.cos(brg),
+    );
+    const lon2 =
+      lon1 +
+      Math.atan2(
+        Math.sin(brg) * Math.sin(angDist) * Math.cos(lat1),
+        Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2),
+      );
+    points.push([(lon2 * 180) / Math.PI, (lat2 * 180) / Math.PI]);
+  }
+  return {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [points] },
+  };
+}
+
+/** Great-circle distance in metres between two lat/lon pairs. */
+function haversineM(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const R = 6371000;
+  const φ1 = (lat1 * Math.PI) / 180;
+  const φ2 = (lat2 * Math.PI) / 180;
+  const dφ = ((lat2 - lat1) * Math.PI) / 180;
+  const dλ = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dφ / 2) ** 2 +
+    Math.cos(φ1) * Math.cos(φ2) * Math.sin(dλ / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/** Offset a lat/lon by `radiusM` metres along the given bearing
+ *  (radians). Used to place the radius handle on the circle's edge. */
+function offsetLatLon(
+  lat: number,
+  lon: number,
+  radiusM: number,
+  bearingRad: number,
+): { lat: number; lon: number } {
+  const R = 6371000;
+  const lat1 = (lat * Math.PI) / 180;
+  const lon1 = (lon * Math.PI) / 180;
+  const angDist = radiusM / R;
+  const lat2 = Math.asin(
+    Math.sin(lat1) * Math.cos(angDist) +
+      Math.cos(lat1) * Math.sin(angDist) * Math.cos(bearingRad),
+  );
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(bearingRad) * Math.sin(angDist) * Math.cos(lat1),
+      Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2),
+    );
+  return { lat: (lat2 * 180) / Math.PI, lon: (lon2 * 180) / Math.PI };
+}
 
 /**
  * Tells Mapbox how much of the canvas is hidden behind the HUD chrome
@@ -369,6 +452,144 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         scheduleFetch();
         map.on('moveend', scheduleFetch);
 
+        // ── Scan-picker overlay setup ─────────────────────────────
+        // A translucent green circle + draggable handle that the user
+        // sweeps over the map area they want to scan. Center follows
+        // the map's centre (user pans to reposition); radius follows
+        // the handle's drag distance from that centre.
+        map.addSource(SCAN_PICKER_SOURCE, {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        map.addLayer({
+          id: SCAN_PICKER_FILL,
+          type: 'fill',
+          source: SCAN_PICKER_SOURCE,
+          paint: {
+            'fill-color': '#22c55e',
+            'fill-opacity': 0.12,
+          },
+        });
+        map.addLayer({
+          id: SCAN_PICKER_LINE,
+          type: 'line',
+          source: SCAN_PICKER_SOURCE,
+          paint: {
+            'line-color': '#22c55e',
+            'line-width': 2,
+            'line-opacity': 0.9,
+            'line-dasharray': [3, 2],
+          },
+        });
+
+        // The draggable handle sits at the east edge of the circle.
+        // Stored as a Mapbox marker so dragging is built-in.
+        const handleEl = document.createElement('div');
+        handleEl.style.cssText = `
+          width: 22px; height: 22px; border-radius: 50%;
+          background: radial-gradient(circle at 35% 30%, #b9ffd3, #22c55e 55%, #166534 100%);
+          border: 2px solid #fff;
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.5),
+            0 0 12px rgba(34,197,94,0.7),
+            0 3px 8px rgba(0,0,0,0.5);
+          cursor: grab;
+        `;
+        handleEl.setAttribute('aria-label', 'Drag to set scan radius');
+        const handleMarker = new mapboxgl.Marker({
+          element: handleEl,
+          draggable: true,
+          anchor: 'center',
+        });
+
+        function pickerCenter(): mapboxgl.LngLat {
+          return map.getCenter();
+        }
+
+        function repaintPicker(radiusM: number): void {
+          const c = pickerCenter();
+          const src = map.getSource(SCAN_PICKER_SOURCE) as
+            | mapboxgl.GeoJSONSource
+            | undefined;
+          src?.setData({
+            type: 'FeatureCollection',
+            features: [circlePolygon(c.lat, c.lng, radiusM)],
+          });
+          // Keep the handle pinned to the east edge unless the user
+          // is mid-drag (in which case Mapbox owns its position).
+          if (!handleEl.matches(':active')) {
+            const edge = offsetLatLon(c.lat, c.lng, radiusM, Math.PI / 2);
+            handleMarker.setLngLat([edge.lon, edge.lat]);
+          }
+        }
+
+        function showPicker(): void {
+          map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'visible');
+          map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'visible');
+          const { radiusM } = useMapControl.getState().scanPicker;
+          repaintPicker(radiusM);
+          handleMarker.addTo(map);
+        }
+
+        function hidePicker(): void {
+          map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'none');
+          map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'none');
+          handleMarker.remove();
+        }
+
+        // Start hidden — picker is inactive on mount.
+        hidePicker();
+
+        // Drag handle → recompute radius based on distance from
+        // current map centre to handle's new lng/lat. Clamp to
+        // [500m, 25km] so the user can't accidentally request
+        // something absurd that'd time out on the backend.
+        handleMarker.on('drag', () => {
+          const c = pickerCenter();
+          const h = handleMarker.getLngLat();
+          const r = haversineM(c.lat, c.lng, h.lat, h.lng);
+          const clamped = Math.max(500, Math.min(25_000, r));
+          useMapControl.getState().setScanPicker({ radiusM: clamped });
+          // Live-redraw the circle while dragging.
+          const src = map.getSource(SCAN_PICKER_SOURCE) as
+            | mapboxgl.GeoJSONSource
+            | undefined;
+          src?.setData({
+            type: 'FeatureCollection',
+            features: [circlePolygon(c.lat, c.lng, clamped)],
+          });
+        });
+
+        // Map pans → if the picker is active, redraw the circle at
+        // the new centre and reposition the handle on its east edge.
+        map.on('move', () => {
+          if (useMapControl.getState().scanPicker.active) {
+            repaintPicker(useMapControl.getState().scanPicker.radiusM);
+          }
+        });
+
+        // Subscribe to picker state from anywhere — SCAN button,
+        // overlay, etc. Toggle layer visibility / handle marker on
+        // active flips; redraw when radius changes from outside.
+        let prevActive = false;
+        let prevRadius = useMapControl.getState().scanPicker.radiusM;
+        const unsubPicker = useMapControl.subscribe((state) => {
+          const { active, radiusM } = state.scanPicker;
+          if (active && !prevActive) {
+            showPicker();
+          } else if (!active && prevActive) {
+            hidePicker();
+          } else if (active && radiusM !== prevRadius) {
+            repaintPicker(radiusM);
+          }
+          prevActive = active;
+          prevRadius = radiusM;
+        });
+        // Stash on the map instance so the unmount-cleanup below can
+        // find and release it.
+        (map as unknown as { __ridezUnsubPicker?: () => void }).__ridezUnsubPicker =
+          unsubPicker;
+
         map.on('click', ROAD_INTEL_LAYER, (e) => {
           const feature = e.features?.[0];
           if (!feature) return;
@@ -417,6 +638,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       useMapControl.getState().setScan(null);
       useMapControl.getState().setTriggerFollow(null);
       useMapControl.getState().setFlyToRoute(null);
+      useMapControl.getState().setScanPicker({ active: false });
+      const unsub = (map as unknown as {
+        __ridezUnsubPicker?: () => void;
+      }).__ridezUnsubPicker;
+      if (unsub) unsub();
       window.removeEventListener('orientationchange', handleOrientationChange);
       portraitQuery.removeEventListener?.('change', handleOrientationChange);
       headingMarker.remove();
