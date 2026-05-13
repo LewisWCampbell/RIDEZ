@@ -457,11 +457,14 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
         });
 
-        // Coloured fill layer. Stepped (not interpolated) over the
-        // tier thresholds the rest of the HUD already uses — cyan for
-        // GOOD, pink for GREAT, red for EPIC — so a road's tier reads
-        // at a glance from its colour alone, even in a tight green-only
-        // scoring band where a smooth gradient blurred everything.
+        // Coloured fill layer. Smooth gradient matching the partner
+        // backend's convention — green for total_score near 70,
+        // transitioning through yellow/orange to bright red at 100.
+        // (The partner's reference fun_finder.html uses the same
+        // green → yellow → red ramp via its scoreColor() helper.)
+        // The black outline layer below the fill keeps overlapping
+        // roads visually separate even when their colours land close
+        // together within the gradient.
         map.addLayer({
           id: ROAD_INTEL_LAYER,
           type: 'line',
@@ -472,11 +475,14 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
           paint: {
             'line-color': [
-              'step',
+              'interpolate',
+              ['linear'],
               ['get', 'total_score'],
-              '#00f0ff',   // < 80 — GOOD  (cyan)
-              80, '#ff0080',   // 80 ≤ score < 90 — GREAT (pink)
-              90, '#e10600',   // ≥ 90 — EPIC  (red)
+              70, '#22c55e',   // 70 — green       (least exciting)
+              80, '#84cc16',   // 80 — lime
+              88, '#f59e0b',   // 88 — amber/yellow
+              94, '#f97316',   // 94 — orange
+              100, '#e10600',  // 100 — bright red (most exciting)
             ],
             'line-width': [
               'interpolate',
