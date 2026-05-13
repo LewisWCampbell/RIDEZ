@@ -52,6 +52,7 @@
     0 8px 22px rgba(0, 0, 0, 0.6);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
+/* Failed state — actual fetch / 5xx / timeout. Red theme + retry CTA. */
 .row[data-state='failed'] {
   border-color: color-mix(in oklab, var(--accent) 70%, transparent);
   box-shadow:
@@ -74,6 +75,38 @@
   color: var(--accent);
   -webkit-text-fill-color: var(--accent);
   text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+
+/* Empty state — backend ran fine but found no fun roads at this
+ * radius. Amber theme so the user clearly sees it's distinct from
+ * a fetch failure, no retry CTA (the request worked, retrying
+ * won't change the answer). */
+.row[data-state='empty'] {
+  border-color: color-mix(in oklab, var(--warn) 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 22px color-mix(in oklab, var(--warn) 45%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.6);
+}
+.row[data-state='empty'] .confirmBtn {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--warn) 32%, #050707),
+    color-mix(in oklab, var(--warn) 14%, #000) 100%
+  );
+  border-color: var(--warn);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 14px color-mix(in oklab, var(--warn) 55%, transparent);
+}
+.row[data-state='empty'] .confirmBtn:disabled {
+  opacity: 1; /* Override the default disabled fade — the amber styling
+                 already communicates "not interactive right now". */
+}
+.row[data-state='empty'] .radiusValue {
+  color: var(--warn);
+  -webkit-text-fill-color: var(--warn);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--warn) 55%, transparent);
 }
 
 .radiusBadge {

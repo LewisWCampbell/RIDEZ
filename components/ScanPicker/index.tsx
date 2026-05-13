@@ -26,7 +26,12 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
 
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Three distinct outcome states:
+  //   - idle:     pre-scan or after a successful close (green theme)
+  //   - empty:    backend was reached, returned 0 roads matching
+  //               min_score (amber theme, auto-dismiss after a beat)
+  //   - failed:   request actually broke (red theme, retry CTA)
+  const [outcome, setOutcome] = useState<'idle' | 'empty' | 'failed'>('idle');
 
   // SSR / portal-safety gate.
   const [mounted, setMounted] = useState(false);
@@ -38,7 +43,7 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     if (!scan || scanning) return;
     setScanning(true);
     setMessage(null);
-    setFailed(false);
+    setOutcome('idle');
     let result: Awaited<ReturnType<typeof scan>> | null = null;
     try {
       result = await scan(radiusM);
@@ -47,10 +52,7 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     }
     setScanning(false);
 
-    // Successful scan with at least one road → flash the count and
-    // auto-dismiss. Any other outcome (error, no roads, etc.) keeps
-    // the picker open with a "Try again" Retry button so the user
-    // doesn't have to redo the whole drag + confirm flow.
+    // ── Success with at least one road — flash + auto-dismiss ────
     if (result?.status === 'ok' && result.synced && result.synced > 0) {
       setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
       window.setTimeout(() => {
@@ -60,14 +62,28 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
       return;
     }
 
-    // Non-success outcomes — leave the picker open with a retry CTA.
-    setFailed(true);
-    if (!result) setMessage('NO MAP');
+    // ── Backend reached, but no roads matched the min-score floor.
+    //    This is NOT a failure — the user's area just doesn't have
+    //    fun roads on file. Show a soft amber message and auto-
+    //    dismiss; no retry CTA (a retry won't change the answer).
+    if (result?.status === 'ok' && (!result.synced || result.synced === 0)) {
+      setOutcome('empty');
+      setMessage('No fun roads here');
+      window.setTimeout(() => {
+        setScanPicker({ active: false });
+        onClose?.();
+      }, 3500);
+      return;
+    }
+
+    // ── Actual failure — request broke (network / 5xx / timeout).
+    //    Keep the picker open with a red retry button so the user
+    //    can try again without redoing the drag + confirm flow.
+    setOutcome('failed');
+    if (!result) setMessage('NO MAP REF');
     else if (result.status === 'skipped') setMessage('COVERED');
-    else if (result.status === 'ok') setMessage('NO ROADS');
-    else if (result.status === 'error')
-      setMessage('FAILED — try smaller radius');
-    else setMessage('FAILED');
+    else if (result.status === 'error') setMessage('SCAN FAILED');
+    else setMessage('SCAN FAILED');
   }
 
   function handleCancel(): void {
@@ -88,18 +104,21 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
 
   const confirmLabel = scanning
     ? 'SCANNING…'
-    : failed
+    : outcome === 'failed'
       ? (message ?? 'RETRY')
       : (message ?? 'SCAN HERE');
 
+  const hint =
+    outcome === 'failed'
+      ? 'Request didn’t make it through. Try a smaller radius or a different spot, then retry.'
+      : outcome === 'empty'
+        ? 'No roads here scored above the fun threshold. Try a different area.'
+        : 'Drag the map to centre the scan area · drag the handle to set radius';
+
   const overlay = (
     <div className={styles.wrap} role="dialog" aria-label="Scan area picker">
-      <div className={styles.hint}>
-        {failed
-          ? 'Backend timed out. Try a smaller radius, or pan to a less-dense area and retry.'
-          : 'Drag the map to centre the scan area · drag the handle to set radius'}
-      </div>
-      <div className={styles.row} data-state={failed ? 'failed' : 'idle'}>
+      <div className={styles.hint}>{hint}</div>
+      <div className={styles.row} data-state={outcome}>
         <div className={styles.radiusBadge}>
           <span className={styles.radiusLabel}>RADIUS</span>
           <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
@@ -117,7 +136,7 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
           type="button"
           className={styles.confirmBtn}
           onClick={handleConfirm}
-          disabled={scanning}
+          disabled={scanning || outcome === 'empty'}
         >
           {confirmLabel}
         </button>
