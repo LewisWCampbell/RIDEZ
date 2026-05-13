@@ -182,279 +182,6 @@
 .roadScore[data-tier='great'] { color: var(--neon-pink); text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 60%, transparent); }
 .roadScore[data-tier='epic']  { color: var(--accent);    text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 70%, transparent); }
 
-/* ── Quick-report dots (under the status bar) ───────────────────────
- *
- * Four typed marker controls rendered as small colored dots in a
- * single horizontal row. Each kind owns its accent color via the
- * --btn-color custom property (set by [data-kind]), so a single
- * rule body styles all four variants. */
-
-.reportGroup {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.reportBtn {
-  --btn-color: var(--accent);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: var(--font-mono);
-}
-
-/* The dot itself — a filled circle in the kind's accent color, with
- * the icon glyph centered. Drop-shadow + inner highlight give it a
- * slight 3-D pebble feel so it reads as a tappable control rather
- * than a decorative blob. */
-.reportDot {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  font-weight: 900;
-  line-height: 1;
-  color: #fff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
-  background: radial-gradient(
-    circle at 35% 30%,
-    color-mix(in oklab, var(--btn-color) 100%, white 18%),
-    var(--btn-color) 55%,
-    color-mix(in oklab, var(--btn-color) 70%, #000) 100%
-  );
-  border: 1.5px solid color-mix(in oklab, var(--btn-color) 80%, white);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 0 10px color-mix(in oklab, var(--btn-color) 55%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-  transition:
-    transform 0.1s ease,
-    box-shadow 0.15s ease;
-}
-.reportBtn:hover .reportDot,
-.reportBtn:focus-visible .reportDot {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 0 16px color-mix(in oklab, var(--btn-color) 80%, transparent),
-    0 3px 8px rgba(0, 0, 0, 0.55);
-  outline: none;
-}
-.reportBtn:active .reportDot {
-  transform: translateY(1px);
-}
-
-/* Per-kind accent colors. --warn is the amber/yellow token; we use a
- * true violet hex for priv tag so it reads as purple, not pink (the
- * closest palette token, --neon-pink, leans magenta). Hazard is red,
- * driven off --accent. */
-/* --accent shifts per theme (it's #f59e0b on the amber theme, which
- * read as orange not red on the hazard dot). --neon-red is fixed
- * across all themes, so hazard pulls from there instead. */
-.reportBtn[data-kind='hazard']  { --btn-color: var(--neon-red); }
-.reportBtn[data-kind='watcher'] { --btn-color: var(--neon-cyan); }
-.reportBtn[data-kind='closure'] { --btn-color: var(--warn); }
-.reportBtn[data-kind='privtag'] { --btn-color: #b347e6; }
-
-.reportLabel {
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--fg);
-  text-shadow:
-    0 0 5px color-mix(in oklab, var(--btn-color) 40%, transparent),
-    0 2px 3px rgba(0, 0, 0, 0.85);
-  line-height: 1;
-}
-
-/* ── Report confirmation modal ──────────────────────────────────────
- *
- * Opens when any of the four report dots is tapped. Single-tap on
- * the dot is intentionally NOT enough to drop a report — the modal
- * shows what the kind does and requires a second deliberate tap on
- * CONFIRM. Cancel / backdrop click / ESC all dismiss without firing.
- *
- * Per-kind accent colour flows through --btn-color (set by the
- * modal's data-kind attribute) so the big dot, headline, glow, and
- * confirm button all share one identity hue.
- */
-.reportModalBackdrop {
-  position: fixed;
-  inset: 0;
-  background: color-mix(in oklab, #000 65%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  backdrop-filter: blur(10px) saturate(140%);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  animation: reportModalFade 0.18s ease-out;
-}
-
-@keyframes reportModalFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.reportModal {
-  --btn-color: var(--neon-red);
-  width: 100%;
-  max-width: 340px;
-  padding: 22px 22px 20px;
-
-  background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      color-mix(in oklab, var(--btn-color) 18%, #0a0a0a),
-      #0a0a0a 70%
-    );
-  border: 1.5px solid color-mix(in oklab, var(--btn-color) 70%, transparent);
-  border-radius: 18px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 28px color-mix(in oklab, var(--btn-color) 40%, transparent),
-    0 18px 44px rgba(0, 0, 0, 0.7);
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-  animation: reportModalPop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
-}
-
-@keyframes reportModalPop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.reportModal[data-kind='hazard']  { --btn-color: var(--neon-red); }
-.reportModal[data-kind='watcher'] { --btn-color: var(--neon-cyan); }
-.reportModal[data-kind='closure'] { --btn-color: var(--warn); }
-.reportModal[data-kind='privtag'] { --btn-color: #b347e6; }
-
-/* Big preview of the dot — same gradient + outline as the small dot
- * in the corner cluster, just scaled up. */
-.reportModalDot {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
-  background: radial-gradient(
-    circle at 35% 30%,
-    color-mix(in oklab, var(--btn-color) 100%, white 18%),
-    var(--btn-color) 55%,
-    color-mix(in oklab, var(--btn-color) 70%, #000) 100%
-  );
-  border: 2px solid color-mix(in oklab, var(--btn-color) 80%, white);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
-    0 0 26px color-mix(in oklab, var(--btn-color) 65%, transparent),
-    0 6px 12px rgba(0, 0, 0, 0.55);
-}
-
-.reportModalKind {
-  font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--btn-color);
-  text-shadow: 0 0 14px color-mix(in oklab, var(--btn-color) 60%, transparent);
-  line-height: 1;
-}
-
-.reportModalDesc {
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--fg-2);
-  margin: 0;
-  max-width: 280px;
-}
-
-.reportModalActions {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  margin-top: 4px;
-}
-
-.reportModalCancel,
-.reportModalConfirm {
-  padding: 11px 14px;
-  border-radius: 11px;
-  font-family: var(--font-mono);
-  font-weight: 900;
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 0.08s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.reportModalCancel {
-  flex: 1;
-  background: transparent;
-  border: 1px solid color-mix(in oklab, var(--fg-3) 90%, transparent);
-  color: var(--fg-2);
-  font-size: 11px;
-}
-.reportModalCancel:hover {
-  border-color: var(--fg);
-  color: var(--fg);
-}
-
-.reportModalConfirm {
-  flex: 1.5;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--btn-color) 32%, #000),
-    color-mix(in oklab, var(--btn-color) 14%, #000)
-  );
-  border: 1.5px solid var(--btn-color);
-  color: #fff;
-  font-size: 12px;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 0 14px color-mix(in oklab, var(--btn-color) 55%, transparent);
-}
-.reportModalConfirm:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 0 22px color-mix(in oklab, var(--btn-color) 80%, transparent);
-}
-.reportModalConfirm:active {
-  transform: translateY(1px);
-}
-
 /* ── FOLLOW button slot (top-right of the map area) ────────────────── */
 /*
  * Replaces the Mapbox GeolocateControl icon (which we hide via CSS in
@@ -472,10 +199,10 @@
 /* ── Search bar slot (top-center) ─────────────────────────────────── */
 /*
  * Centered horizontally between the FOLLOW button (top-right) and the
- * top-left status / report cluster. Same vertical band as the FOLLOW
- * button. Pointer-events: none on the wrapper so the empty space
- * around the (intrinsically-sized) search pill doesn't block map
- * panning; the pill itself opts back in. */
+ * top-left status cluster. Same vertical band as the FOLLOW button.
+ * Pointer-events: none on the wrapper so the empty space around the
+ * (intrinsically-sized) search pill doesn't block map panning; the
+ * pill itself opts back in. */
 .searchSlot {
   position: absolute;
   top: calc(var(--total-tripmeter-h) + 12px);
@@ -652,8 +379,8 @@
 /* Slide handle — sits inside the bar, anchored to its top-right
  * corner so it floats just above the bar's right edge and moves
  * with the bar wherever it goes. Right-aligned (was centered) so it
- * lives in the same visual zone as FOLLOW + the report dots, leaving
- * the bar's centerline clear for the SCAN dome. */
+ * lives in the same visual zone as FOLLOW, leaving the bar's
+ * centerline clear for the SCAN dome. */
 .slideHandle {
   position: absolute;
   top: -26px;
@@ -849,9 +576,6 @@
   .topLeft {
     max-width: calc(100% - 24px);
   }
-  /* reportGroup stays at its intrinsic ~160 px width in portrait —
-   * stretching the dot row would just space the dots out across the
-   * screen, which defeats the "compact control cluster" look. */
 
   /* Bottom bar in portrait — same "built into the phone" treatment
    * as landscape. 3-row CSS grid (SCAN at top spanning both columns,
