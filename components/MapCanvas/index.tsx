@@ -220,6 +220,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     // GPS position so the camera snaps back without waiting for the
     // next telemetry tick.
     useMapControl.getState().setTriggerFollow(() => {
+      const inScanPicker = useMapControl.getState().scanPicker.active;
       followingRef.current = true;
       useMapControl.getState().setFollowing(true);
       geolocate.trigger();
@@ -228,7 +229,13 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       if (m && lastPos) {
         m.easeTo({
           center: [lastPos.lon, lastPos.lat],
-          bearing: lastPos.headingDeg ?? 0,
+          // During scan-pick mode, KEEP the current bearing — the
+          // user has set up a radius selection and rotating the
+          // map to GPS heading would spin it out from under them.
+          // The recentre alone is what the user wants here (snap
+          // scan back to my location). Outside scan mode, follow
+          // the GPS heading like always.
+          bearing: inScanPicker ? m.getBearing() : (lastPos.headingDeg ?? 0),
           pitch: 0,
           duration: 400,
         });

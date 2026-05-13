@@ -384,11 +384,12 @@
 .root[data-hud-hidden='true'] {
   --hud-slide-peek: 0px;
 }
-.root[data-hud-hidden='true'] .rightStack {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
+/* When the HUD is fully hidden (scan-pick / search modes), the
+ * rightStack stays mounted so the FOLLOW button is still reachable
+ * — useful in scan mode to snap the picker centre back to the
+ * user's current location. The ScoredRoadsList inside hides
+ * itself separately via its own JSX gate, so the FOLLOW button is
+ * the only thing visible in this state. */
 
 /* ── Floating tool stack (search + scan, slid-down state) ──────────
  *
