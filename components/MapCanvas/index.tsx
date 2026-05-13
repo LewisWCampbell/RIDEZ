@@ -21,6 +21,7 @@ if (TOKEN) mapboxgl.accessToken = TOKEN;
 const ROAD_INTEL_URL = process.env['NEXT_PUBLIC_ROAD_INTEL_URL'] ?? '';
 
 const ROAD_INTEL_SOURCE = 'road-intel';
+const ROAD_INTEL_OUTLINE = 'road-intel-outline';
 const ROAD_INTEL_LAYER = 'road-intel-line';
 const SCAN_PICKER_SOURCE = 'scan-picker';
 const SCAN_PICKER_FILL = 'scan-picker-fill';
@@ -429,6 +430,38 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       if (roadIntel) {
         map.addSource(ROAD_INTEL_SOURCE, { type: 'geojson', data: EMPTY_FC });
 
+        // Black outline layer — drawn BENEATH the colored fill layer
+        // by adding it first. Slightly wider than the fill so a ~2-px
+        // black border shows on each side of every road, which
+        // visually separates overlapping roads in dense scan areas
+        // instead of melting them into one blob of colour.
+        map.addLayer({
+          id: ROAD_INTEL_OUTLINE,
+          type: 'line',
+          source: ROAD_INTEL_SOURCE,
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+          },
+          paint: {
+            'line-color': '#000',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              10, 4,
+              13, 7,
+              16, 11,
+            ],
+            'line-opacity': 0.85,
+          },
+        });
+
+        // Coloured fill layer. Stepped (not interpolated) over the
+        // tier thresholds the rest of the HUD already uses — cyan for
+        // GOOD, pink for GREAT, red for EPIC — so a road's tier reads
+        // at a glance from its colour alone, even in a tight green-only
+        // scoring band where a smooth gradient blurred everything.
         map.addLayer({
           id: ROAD_INTEL_LAYER,
           type: 'line',
@@ -439,14 +472,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
           paint: {
             'line-color': [
-              'interpolate',
-              ['linear'],
+              'step',
               ['get', 'total_score'],
-              70, '#22c55e',
-              80, '#84cc16',
-              88, '#f59e0b',
-              94, '#f97316',
-              100, '#e10600',
+              '#00f0ff',   // < 80 — GOOD  (cyan)
+              80, '#ff0080',   // 80 ≤ score < 90 — GREAT (pink)
+              90, '#e10600',   // ≥ 90 — EPIC  (red)
             ],
             'line-width': [
               'interpolate',
@@ -456,7 +486,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
               13, 4,
               16, 7,
             ],
-            'line-opacity': 0.85,
+            'line-opacity': 0.92,
           },
         });
 
