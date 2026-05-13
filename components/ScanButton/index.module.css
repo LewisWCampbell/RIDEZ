@@ -137,3 +137,97 @@
   text-align: center;
   text-shadow: 0 0 5px color-mix(in oklab, currentColor 50%, transparent);
 }
+
+/* ── Radius picker (step 2) ─────────────────────────────────────────
+ *
+ * Replaces the SCAN pill in place when the user taps it. Same green
+ * glass shell so the transition reads as the same control, just
+ * showing its inner options. */
+.radiusPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 5px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-green) 26%, #050a07),
+    color-mix(in oklab, var(--neon-green) 10%, #000) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1.5px solid color-mix(in oklab, var(--neon-green) 70%, transparent);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 14px color-mix(in oklab, var(--neon-green) 45%, transparent),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.radiusChip {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--neon-green) 35%, transparent);
+  border-radius: 999px;
+  color: var(--neon-green);
+  -webkit-text-fill-color: var(--neon-green);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  text-shadow: 0 0 4px color-mix(in oklab, var(--neon-green) 55%, transparent);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.08s ease;
+}
+.radiusChip:hover,
+.radiusChip:focus-visible {
+  background: color-mix(in oklab, var(--neon-green) 25%, transparent);
+  border-color: var(--neon-green);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  outline: none;
+}
+.radiusChip:active {
+  transform: translateY(1px);
+}
+
+.cancelChip {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 55%, transparent);
+  border-radius: 999px;
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.cancelChip:hover,
+.cancelChip:focus-visible {
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  outline: none;
+}

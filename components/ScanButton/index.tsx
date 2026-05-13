@@ -3,23 +3,35 @@ import { useState } from 'react';
 import styles from './index.module.css';
 import { useMapControl } from '@/stores/mapControlStore';
 
+/** Preset scan radii (metres) — shown as chips after the first tap. */
+const RADII_M = [1000, 3000, 5000, 10000] as const;
+
+function fmtRadius(m: number): string {
+  return m >= 1000 ? `${m / 1000}km` : `${m}m`;
+}
+
 /**
- * SCAN-THIS-AREA button. Calls the scan handler registered by MapCanvas
- * to trigger an on-demand fun-finder pull around the map's current
- * center. Rendered as a pill stacked beneath the SearchBar at the top
- * of the HUD; degrades to disabled if no scan handler is registered
- * (e.g. NEXT_PUBLIC_ROAD_INTEL_URL unset).
+ * SCAN-THIS-AREA button. Two-tap flow:
+ *   1. Tap the green pill → it expands into a row of radius chips.
+ *   2. Tap a radius chip   → the live fun-finder runs against the
+ *                            map's current centre with that radius.
+ * The middle X cancels the picker without scanning.
+ *
+ * Calls the scan handler registered by MapCanvas via mapControlStore.
+ * Degrades to disabled if no scan handler is registered (e.g.
+ * NEXT_PUBLIC_ROAD_INTEL_URL unset).
  */
 export function ScanButton() {
   const scan = useMapControl((s) => s.scan);
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
 
-  async function handleClick() {
+  async function runScan(radiusM: number) {
     if (!scan || scanning) return;
     setScanning(true);
     setMessage('SCANNING…');
-    const result = await scan(3000);
+    const result = await scan(radiusM);
     if (!result) {
       setMessage('NO MAP');
     } else if (result.status === 'ok' && result.synced && result.synced > 0) {
@@ -37,11 +49,48 @@ export function ScanButton() {
 
   const disabled = !scan || scanning;
 
+  // ── Step 2: radius picker — replaces the pill in place ──────────
+  if (picking && !scanning) {
+    return (
+      <div
+        className={styles.radiusPicker}
+        role="group"
+        aria-label="Pick scan radius"
+      >
+        {RADII_M.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={styles.radiusChip}
+            onClick={() => {
+              setPicking(false);
+              void runScan(r);
+            }}
+          >
+            {fmtRadius(r)}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={styles.cancelChip}
+          onClick={() => setPicking(false)}
+          aria-label="Cancel scan"
+        >
+          ✕
+        </button>
+      </div>
+    );
+  }
+
+  // ── Step 1: SCAN AREA pill ──────────────────────────────────────
   return (
     <button
       type="button"
       className={styles.btn}
-      onClick={handleClick}
+      onClick={() => {
+        if (disabled) return;
+        setPicking(true);
+      }}
       disabled={disabled}
       aria-label="Scan this area for fun roads"
       data-state={scanning ? 'scanning' : message ? 'message' : 'idle'}

@@ -161,6 +161,47 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       roadIntel = createRoadIntelClient(ROAD_INTEL_URL);
     }
 
+    // Live fun-finder roads aren't written to the DB, so a follow-up
+    // /routes/search bbox query won't see them. Without help they
+    // disappear from the map the next time the user pans (because
+    // setData() replaces the geojson on every moveend). Keep a sticky
+    // accumulator of "roads the user has explicitly scanned in this
+    // session" and merge it back in on every bbox render — de-duped
+    // by geometry_wkt so a road that later shows up in the DB doesn't
+    // appear twice. */
+    let stickyRoutes: RouteFeature[] = [];
+    let lastBboxRoutes: RouteFeature[] = [];
+
+    function mergeRoutes(
+      bbox: RouteFeature[],
+      sticky: RouteFeature[],
+    ): RouteFeature[] {
+      const seen = new Set<string>();
+      const out: RouteFeature[] = [];
+      for (const r of bbox) {
+        if (seen.has(r.geometry_wkt)) continue;
+        seen.add(r.geometry_wkt);
+        out.push(r);
+      }
+      for (const r of sticky) {
+        if (seen.has(r.geometry_wkt)) continue;
+        seen.add(r.geometry_wkt);
+        out.push(r);
+      }
+      return out;
+    }
+
+    function paintMerged(): void {
+      const m = mapRef.current;
+      if (!m) return;
+      const merged = mergeRoutes(lastBboxRoutes, stickyRoutes);
+      const src = m.getSource(ROAD_INTEL_SOURCE) as
+        | mapboxgl.GeoJSONSource
+        | undefined;
+      src?.setData(routesToGeoJson(merged));
+      useRoadIntelRoutes.getState().setRoutes(merged);
+    }
+
     const fetchAndRender = async (): Promise<void> => {
       if (!roadIntel) return;
       const m = mapRef.current;
@@ -169,7 +210,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       if (!bounds) return;
       inFlight?.abort();
       inFlight = new AbortController();
-      const routes = await roadIntel.fetchInBbox(
+      lastBboxRoutes = await roadIntel.fetchInBbox(
         {
           min_lon: bounds.getWest(),
           min_lat: bounds.getSouth(),
@@ -178,9 +219,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         },
         inFlight.signal,
       );
-      const src = m.getSource(ROAD_INTEL_SOURCE) as mapboxgl.GeoJSONSource | undefined;
-      src?.setData(routesToGeoJson(routes));
-      useRoadIntelRoutes.getState().setRoutes(routes);
+      paintMerged();
     };
 
     const scheduleFetch = (): void => {
@@ -198,18 +237,18 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         const m = mapRef.current;
         if (!m || !roadIntel) return null;
         const center = m.getCenter();
-        // Hit the live fun-finder endpoint and push the resulting roads
-        // straight onto the geojson overlay — the new backend doesn't
-        // write fun-finder results to the DB, so a follow-up bbox
-        // search wouldn't see them. The next moveend will replace
-        // these transient roads with whatever /routes/search returns.
         const roads = await roadIntel.funFinder(center.lat, center.lng, radiusM);
         if (roads.length > 0) {
-          const src = m.getSource(ROAD_INTEL_SOURCE) as
-            | mapboxgl.GeoJSONSource
-            | undefined;
-          src?.setData(routesToGeoJson(roads));
-          useRoadIntelRoutes.getState().setRoutes(roads);
+          // Upsert into the sticky set so subsequent bbox refreshes
+          // keep these roads on screen until the user reloads.
+          const seen = new Set(stickyRoutes.map((r) => r.geometry_wkt));
+          for (const r of roads) {
+            if (!seen.has(r.geometry_wkt)) {
+              stickyRoutes.push(r);
+              seen.add(r.geometry_wkt);
+            }
+          }
+          paintMerged();
         }
         return { status: 'ok', synced: roads.length, found: roads.length };
       };
