@@ -106,14 +106,18 @@ export type RoadIntelClient = {
    * upstream service emits 0-10) so they're directly comparable to
    * /routes/search results and feed the same color expression.
    *
-   * Returns [] on any failure.
+   * Return values:
+   *   - `RouteFeature[]` (possibly empty) on a successful 2xx response
+   *   - `null` on a failed request (HTTP non-2xx, network error, or
+   *      Railway 502 from a backend timeout). Callers should treat
+   *      this as "fetch broke" not "no roads in this area".
    */
   funFinder: (
     centerLat: number,
     centerLon: number,
     radiusM?: number,
     signal?: AbortSignal,
-  ) => Promise<RouteFeature[]>;
+  ) => Promise<RouteFeature[] | null>;
 
   /**
    * @deprecated The new backend dropped POST /routes/sync. Kept here only
@@ -203,7 +207,7 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
           console.warn(
             `[RoadIntel] fun-finder ${res.status} ${res.statusText} — ${urlStr}`,
           );
-          return [];
+          return null;
         }
         const json = (await res.json()) as {
           roads?: Array<{
@@ -240,7 +244,7 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
         return features;
       } catch (e) {
         console.error(`[RoadIntel] fun-finder fetch failed — ${urlStr}`, e);
-        return [];
+        return null;
       }
     },
 
@@ -249,6 +253,9 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       // through funFinder and report the count under the same shape.
       try {
         const roads = await this.funFinder(centerLat, centerLon, radiusM, signal);
+        if (roads === null) {
+          return { status: 'error', reason: 'backend unreachable (HTTP error / timeout)' };
+        }
         return { status: 'ok', synced: roads.length, found: roads.length };
       } catch (e) {
         const reason = e instanceof Error ? e.message : 'network';

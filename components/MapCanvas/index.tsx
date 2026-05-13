@@ -340,6 +340,16 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
             `via ${ROAD_INTEL_URL}`,
         );
         const roads = await roadIntel.funFinder(center.lat, center.lng, radiusM);
+        if (roads === null) {
+          console.warn(
+            '[ScanArea] backend returned an error (likely Railway 502 — ' +
+              'Overpass+scoring timed out). Try a smaller radius.',
+          );
+          return {
+            status: 'error',
+            reason: 'backend unreachable or timed out',
+          };
+        }
         console.info(`[ScanArea] resolved with ${roads.length} road feature(s)`);
         if (roads.length > 0) {
           // Upsert into the sticky set so subsequent bbox refreshes
@@ -568,8 +578,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           anchor: 'center',
         });
         const MIN_RADIUS_M = 160; // ≈ 0.1 mi
-        const MAX_RADIUS_M = 40234; // ≈ 25 mi — generous; Overpass
-        // tends to slow past this but won't always time out.
+        // ≈ 10 mi. The partner's fun-finder backend runs a live
+        // Overpass pull + Python scoring; past ~10 mi Railway's edge
+        // proxy starts returning 502 before the worker can respond.
+        // 25 mi was too generous — we kept hitting "Bad Gateway".
+        const MAX_RADIUS_M = 16093;
         let dragActive = false;
         function onHandlePointerDown(e: PointerEvent): void {
           e.preventDefault();
