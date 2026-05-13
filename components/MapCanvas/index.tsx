@@ -14,6 +14,7 @@ import {
 } from '@/services/RoadIntelService';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
+import { LEGENDARY_ROADS } from '@/data/legendaryRoads';
 
 const TOKEN = process.env['NEXT_PUBLIC_MAPBOX_TOKEN'] ?? '';
 if (TOKEN) mapboxgl.accessToken = TOKEN;
@@ -391,6 +392,68 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     };
     useMapControl.getState().setFlyToRoute(flyToRouteHandler);
 
+    // Fly-to-point handler — for legendary roads (which only carry
+    // a single reference point, not a geometry) and any other future
+    // single-coordinate camera target.
+    const flyToPointHandler = (lat: number, lon: number, zoom = 12): void => {
+      const m = mapRef.current;
+      if (!m) return;
+      m.flyTo({ center: [lon, lat], zoom, duration: 800, essential: true });
+      useMapControl.getState().setFollowing(false);
+    };
+    useMapControl.getState().setFlyToPoint(flyToPointHandler);
+
+    // ── Legendary California roads — gold-star pins always visible ─
+    //
+    // Mirrors the curated list in the partner's fun_finder.html.
+    // Markers stay on the map regardless of scan/search state so the
+    // user can always see + tap them. Each marker carries a small
+    // popup with the road's "why it's famous" blurb.
+    const legendaryMarkers: mapboxgl.Marker[] = [];
+    for (const road of LEGENDARY_ROADS) {
+      const el = document.createElement('div');
+      el.style.cssText = `
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px 3px 6px;
+        background: rgba(20, 20, 20, 0.85);
+        border: 1.5px solid #f5a623;
+        border-radius: 999px;
+        box-shadow: 0 0 10px rgba(245, 166, 35, 0.4);
+        font-family: var(--font-mono, system-ui);
+        font-size: 10px;
+        font-weight: 800;
+        color: #f5a623;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+        -webkit-text-fill-color: #f5a623;
+      `;
+      el.innerHTML = `<span style="font-size:11px">⭐</span><span>${road.shortName}</span>`;
+      const popup = new mapboxgl.Popup({
+        offset: 14,
+        maxWidth: '280px',
+        className: 'ridez-road-popup',
+      }).setHTML(`
+        <div style="font-family: var(--font-mono); padding: 8px 4px;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+            <span style="font-size:14px">⭐</span>
+            <strong style="font-size:13px;color:#f5a623;letter-spacing:0.02em">${road.name}</strong>
+          </div>
+          <div style="font-size:10px;color:#f5a623;text-transform:uppercase;letter-spacing:0.15em;margin-bottom:8px">
+            Legendary California Road
+          </div>
+          <div style="font-size:11px;color:#ccc;line-height:1.5">${road.why}</div>
+        </div>
+      `);
+      const marker = new mapboxgl.Marker({ element: el, anchor: 'left' })
+        .setLngLat([road.lon, road.lat])
+        .setPopup(popup)
+        .addTo(map);
+      legendaryMarkers.push(marker);
+    }
+
     const popup = new mapboxgl.Popup({
       closeButton: true,
       closeOnClick: true,
@@ -452,11 +515,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       if (roadIntel) {
         map.addSource(ROAD_INTEL_SOURCE, { type: 'geojson', data: EMPTY_FC });
 
-        // Black outline layer — drawn BENEATH the colored fill layer
-        // by adding it first. Slightly wider than the fill so a ~2-px
-        // black border shows on each side of every road, which
-        // visually separates overlapping roads in dense scan areas
-        // instead of melting them into one blob of colour.
+        // Black outline layer — drawn BENEATH the coloured fill so a
+        // hard border shows on each side of every road. Scales with
+        // both zoom AND score so the outline keeps proportional ~2 px
+        // around the fill regardless of how thick the fill is. Without
+        // it, overlapping roads in dense scan areas melt together.
         map.addLayer({
           id: ROAD_INTEL_OUTLINE,
           type: 'line',
@@ -468,25 +531,29 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           paint: {
             'line-color': '#000',
             'line-width': [
-              'interpolate',
-              ['linear'],
-              ['zoom'],
-              10, 4,
-              13, 7,
-              16, 11,
+              'interpolate', ['linear'], ['zoom'],
+              10, ['interpolate', ['linear'], ['get', 'total_score'], 40, 2.5, 100, 5],
+              13, ['interpolate', ['linear'], ['get', 'total_score'], 40, 4.5, 100, 7],
+              16, ['interpolate', ['linear'], ['get', 'total_score'], 40, 7, 100, 11],
             ],
             'line-opacity': 0.85,
           },
         });
 
-        // Coloured fill layer. Smooth gradient matching the partner
-        // backend's convention — green for total_score near 70,
-        // transitioning through yellow/orange to bright red at 100.
-        // (The partner's reference fun_finder.html uses the same
-        // green → yellow → red ramp via its scoreColor() helper.)
-        // The black outline layer below the fill keeps overlapping
-        // roads visually separate even when their colours land close
-        // together within the gradient.
+        // Coloured fill layer. Mimics the partner's fun_finder.html
+        // scoreColor() / opacity / weight scaling so the visual
+        // hierarchy ports over verbatim:
+        //
+        //   - colour:  green (low score) → yellow → red (high score)
+        //   - opacity: 0.40 at score 40 → 0.95 at score 100
+        //              (so a barely-fun road fades into the basemap
+        //              while a hero road pops)
+        //   - width:   scales with score AND zoom — wider for higher
+        //              scores at every zoom level
+        //
+        // The partner's gradient is hand-tuned in JS; we just
+        // approximate it with Mapbox interpolation stops, which keeps
+        // everything declarative and GPU-friendly.
         map.addLayer({
           id: ROAD_INTEL_LAYER,
           type: 'line',
@@ -497,24 +564,24 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
           paint: {
             'line-color': [
-              'interpolate',
-              ['linear'],
-              ['get', 'total_score'],
-              70, '#22c55e',   // 70 — green       (least exciting)
-              80, '#84cc16',   // 80 — lime
-              88, '#f59e0b',   // 88 — amber/yellow
-              94, '#f97316',   // 94 — orange
-              100, '#e10600',  // 100 — bright red (most exciting)
+              'interpolate', ['linear'], ['get', 'total_score'],
+              40, '#22c55e',   // 40 (min_score floor) — green
+              60, '#84cc16',   // 60 — lime
+              75, '#f59e0b',   // 75 — amber/yellow
+              88, '#f97316',   // 88 — orange
+              100, '#e10600',  // 100 — bright red
             ],
             'line-width': [
-              'interpolate',
-              ['linear'],
-              ['zoom'],
-              10, 2,
-              13, 4,
-              16, 7,
+              'interpolate', ['linear'], ['zoom'],
+              10, ['interpolate', ['linear'], ['get', 'total_score'], 40, 1.5, 100, 3],
+              13, ['interpolate', ['linear'], ['get', 'total_score'], 40, 3, 100, 5],
+              16, ['interpolate', ['linear'], ['get', 'total_score'], 40, 5, 100, 8],
             ],
-            'line-opacity': 0.92,
+            'line-opacity': [
+              'interpolate', ['linear'], ['get', 'total_score'],
+              40, 0.40,
+              100, 0.95,
+            ],
           },
         });
 
@@ -805,7 +872,9 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       useMapControl.getState().setScan(null);
       useMapControl.getState().setTriggerFollow(null);
       useMapControl.getState().setFlyToRoute(null);
+      useMapControl.getState().setFlyToPoint(null);
       useMapControl.getState().setScanPicker({ active: false });
+      legendaryMarkers.forEach((m) => m.remove());
       const unsub = (map as unknown as {
         __ridezUnsubPicker?: () => void;
       }).__ridezUnsubPicker;

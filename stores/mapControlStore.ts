@@ -18,6 +18,11 @@ import type { RouteFeature, SyncResult } from '@/services/RoadIntelService';
 export type ScanHandler = (radiusM?: number) => Promise<SyncResult | null>;
 export type FollowTriggerHandler = () => void;
 export type FlyToRouteHandler = (route: RouteFeature) => void;
+export type FlyToPointHandler = (
+  lat: number,
+  lon: number,
+  zoom?: number,
+) => void;
 
 /** UI state for the "pick scan area" mode triggered by the SCAN
  *  button. While `active`, the map renders a translucent circle at
@@ -49,6 +54,12 @@ type State = {
    *  MapCanvas registers it on mount. */
   flyToRoute: FlyToRouteHandler | null;
   setFlyToRoute: (handler: FlyToRouteHandler | null) => void;
+
+  /** Fly the camera to a single lat/lon (no bounds — for things like
+   *  legendary-road markers that only carry a reference point, not
+   *  a full geometry). MapCanvas registers it on mount. */
+  flyToPoint: FlyToPointHandler | null;
+  setFlyToPoint: (handler: FlyToPointHandler | null) => void;
 
   /** Scan-picker UI state. SCAN button activates; MapCanvas renders
    *  the circle + handle; ScanPicker confirms or cancels. */
@@ -88,6 +99,11 @@ export const useMapControl = create<State>((set) => ({
   flyToRoute: null,
   setFlyToRoute(handler) {
     set({ flyToRoute: handler });
+  },
+
+  flyToPoint: null,
+  setFlyToPoint(handler) {
+    set({ flyToPoint: handler });
   },
 
   scanPicker: { active: false, radiusM: 5000 },
