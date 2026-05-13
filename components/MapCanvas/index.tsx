@@ -332,6 +332,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
             }
           }
           paintMerged();
+          // Flip the "we have scan results" flag so the top-roads
+          // list comes into view. (Stays true for the rest of the
+          // session — subsequent scans just append more.)
+          useMapControl.getState().setHasScannedRoads(true);
         }
         return { status: 'ok', synced: roads.length, found: roads.length };
       };
@@ -550,12 +554,12 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
             type: 'FeatureCollection',
             features: [circlePolygon(c.lat, c.lng, radiusM)],
           });
-          // Keep the handle pinned to the east edge unless the user
-          // is mid-drag (in which case Mapbox owns its position).
-          if (!handleEl.matches(':active')) {
-            const edge = offsetLatLon(c.lat, c.lng, radiusM, Math.PI / 2);
-            handleMarker.setLngLat([edge.lon, edge.lat]);
-          }
+          // Handle is FIXED to the east edge of the circle — it's a
+          // slider along the radius, not a free pin. We snap on every
+          // repaint (incl. during a user drag) so dragging just sizes
+          // the radius; the handle visual stays anchored right.
+          const edge = offsetLatLon(c.lat, c.lng, radiusM, Math.PI / 2);
+          handleMarker.setLngLat([edge.lon, edge.lat]);
         }
 
         function showPicker(): void {
@@ -595,27 +599,21 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         // Start hidden — picker is inactive on mount.
         hidePicker();
 
-        // Drag handle → recompute radius based on distance from
-        // current map centre to handle's new lng/lat. Clamp to
-        // [500m, 25km] so the user can't accidentally request
-        // something absurd that'd time out on the backend.
+        // Drag handle → recompute radius from how far the user
+        // pulled the marker from the map centre, then publish to
+        // the store. The picker subscription below picks it up and
+        // calls repaintPicker(), which redraws the circle AND snaps
+        // the handle visually back to the circle's east edge — so
+        // the slider always rests on the right of the radius.
+        // Clamp aligned to mile bounds the user sees in the picker:
+        // 0.1 mi → 6 mi. Beyond ~6 mi (~9.6 km) the fun-finder's
+        // Overpass call tends to time out.
         handleMarker.on('drag', () => {
           const c = pickerCenter();
           const h = handleMarker.getLngLat();
           const r = haversineM(c.lat, c.lng, h.lat, h.lng);
-          // Clamp aligned to mile bounds the user sees in the picker:
-          // 0.1 mi → 6 mi. Beyond ~6 mi (~9.6 km) the fun-finder's
-          // Overpass call tends to time out.
           const clamped = Math.max(160, Math.min(9_656, r));
           useMapControl.getState().setScanPicker({ radiusM: clamped });
-          // Live-redraw the circle while dragging.
-          const src = map.getSource(SCAN_PICKER_SOURCE) as
-            | mapboxgl.GeoJSONSource
-            | undefined;
-          src?.setData({
-            type: 'FeatureCollection',
-            features: [circlePolygon(c.lat, c.lng, clamped)],
-          });
         });
 
         // Map pans → if the picker is active, redraw the circle at

@@ -54,6 +54,12 @@ type State = {
    *  the circle + handle; ScanPicker confirms or cancels. */
   scanPicker: ScanPickerState;
   setScanPicker: (patch: Partial<ScanPickerState>) => void;
+
+  /** Flips true after a successful scan returns at least one road.
+   *  Drives the visibility of the top-roads list — it stays hidden
+   *  until the user has actually scanned something. */
+  hasScannedRoads: boolean;
+  setHasScannedRoads: (b: boolean) => void;
 };
 
 export const useMapControl = create<State>((set) => ({
@@ -80,5 +86,10 @@ export const useMapControl = create<State>((set) => ({
   scanPicker: { active: false, radiusM: 5000 },
   setScanPicker(patch) {
     set((s) => ({ scanPicker: { ...s.scanPicker, ...patch } }));
+  },
+
+  hasScannedRoads: false,
+  setHasScannedRoads(b) {
+    set({ hasScannedRoads: b });
   },
 }));

@@ -21,6 +21,17 @@ function tierOf(score: number): 'good' | 'great' | 'epic' {
 export function ScoredRoadsList() {
   const routes = useRoadIntelRoutes((s) => s.routes);
   const flyToRoute = useMapControl((s) => s.flyToRoute);
+  // Two visibility gates:
+  //   - hasScannedRoads — flips true after the first successful scan
+  //     returns at least one road. Keeps the panel out of the way
+  //     until the user has actively discovered something.
+  //   - scanPicker.active — hidden entirely while the user is in the
+  //     middle of picking a new scan area (would visually compete
+  //     with the radius picker overlay).
+  const hasScannedRoads = useMapControl((s) => s.hasScannedRoads);
+  const pickerActive = useMapControl((s) => s.scanPicker.active);
+
+  if (!hasScannedRoads || pickerActive) return null;
 
   // De-dupe by name (multi-segment roads share a name), then keep
   // the top MAX_ITEMS by total_score descending.
