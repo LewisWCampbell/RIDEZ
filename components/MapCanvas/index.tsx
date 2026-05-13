@@ -196,12 +196,20 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         const m = mapRef.current;
         if (!m || !roadIntel) return null;
         const center = m.getCenter();
-        const result = await roadIntel.syncArea(center.lat, center.lng, radiusM);
-        if (result.status === 'ok' && result.synced > 0) {
-          // Refresh the map's road overlay layer to show the newly-added roads.
-          scheduleFetch();
+        // Hit the live fun-finder endpoint and push the resulting roads
+        // straight onto the geojson overlay — the new backend doesn't
+        // write fun-finder results to the DB, so a follow-up bbox
+        // search wouldn't see them. The next moveend will replace
+        // these transient roads with whatever /routes/search returns.
+        const roads = await roadIntel.funFinder(center.lat, center.lng, radiusM);
+        if (roads.length > 0) {
+          const src = m.getSource(ROAD_INTEL_SOURCE) as
+            | mapboxgl.GeoJSONSource
+            | undefined;
+          src?.setData(routesToGeoJson(roads));
+          useRoadIntelRoutes.getState().setRoutes(roads);
         }
-        return result;
+        return { status: 'ok', synced: roads.length, found: roads.length };
       };
       useMapControl.getState().setScan(scanHandler);
     }

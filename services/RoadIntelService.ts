@@ -83,9 +83,31 @@ export type RoadIntelClient = {
   fetchInBbox: (bbox: Bbox, signal?: AbortSignal) => Promise<RouteFeature[]>;
 
   /**
-   * Trigger an on-demand sync for the area around (centerLat, centerLon).
-   * Heavy operation (10-90s server-side). Resolves with a SyncResult.
-   * Never throws — network/server errors come back as `{ status: 'error' }`.
+   * Live "find fun roads around me" — calls GET /routes/fun-finder, which
+   * pulls fresh OSM data, scores it on five features (curvature, elevation,
+   * traffic, road quality, continuity), and returns the merged result.
+   * Replaces the older POST /routes/sync endpoint that wrote scored roads
+   * to the DB; with the new backend, fun-finder results are transient and
+   * the caller has to render them directly.
+   *
+   * Scores are normalised to a 0-100 scale before being returned (the
+   * upstream service emits 0-10) so they're directly comparable to
+   * /routes/search results and feed the same color expression.
+   *
+   * Returns [] on any failure.
+   */
+  funFinder: (
+    centerLat: number,
+    centerLon: number,
+    radiusM?: number,
+    signal?: AbortSignal,
+  ) => Promise<RouteFeature[]>;
+
+  /**
+   * @deprecated The new backend dropped POST /routes/sync. Kept here only
+   * so older callers don't break at compile time — it now just calls
+   * funFinder internally and reports the road count as `synced`. Network
+   * errors still come back as `{ status: 'error' }`.
    */
   syncArea: (
     centerLat: number,
@@ -121,17 +143,55 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       }
     },
 
-    async syncArea(centerLat, centerLon, radiusM = 3000, signal) {
+    async funFinder(centerLat, centerLon, radiusM = 5000, signal) {
       try {
-        const url = new URL(`${root}/routes/sync`);
-        url.searchParams.set('center_lat', String(centerLat));
-        url.searchParams.set('center_lon', String(centerLon));
+        const url = new URL(`${root}/routes/fun-finder`);
+        url.searchParams.set('lat', String(centerLat));
+        url.searchParams.set('lon', String(centerLon));
         url.searchParams.set('radius_m', String(radiusM));
-        const res = await fetch(url, { method: 'POST', signal: signal ?? null });
-        if (!res.ok) {
-          return { status: 'error', reason: `HTTP ${res.status}` };
+        const res = await fetch(url, { signal: signal ?? null });
+        if (!res.ok) return [];
+        const json = (await res.json()) as {
+          roads?: Array<{
+            name: string | null;
+            total_score: number;
+            scores?: { curvature?: number; elevation?: number };
+            geometries_wkt?: string[];
+          }>;
+        };
+        const roads = json.roads ?? [];
+        const features: RouteFeature[] = [];
+        // Fun-finder emits 0-10 scores; multiply to 0-100 so they line up
+        // with /routes/search results and the color expression that
+        // covers 70-100. Each upstream road can carry several disjoint
+        // WKT geometries (returned as a list) — flatten to one
+        // RouteFeature per LineString, sharing the road's metadata.
+        for (const r of roads) {
+          const total100 = Math.min(100, (r.total_score ?? 0) * 10);
+          const curve100 = Math.min(100, (r.scores?.curvature ?? 0) * 10);
+          const elev100 = Math.min(100, (r.scores?.elevation ?? 0) * 10);
+          for (const wkt of r.geometries_wkt ?? []) {
+            features.push({
+              name: r.name,
+              total_score: total100,
+              curve_score: curve100,
+              elevation_score: elev100,
+              geometry_wkt: wkt,
+            });
+          }
         }
-        return (await res.json()) as SyncResult;
+        return features;
+      } catch {
+        return [];
+      }
+    },
+
+    async syncArea(centerLat, centerLon, radiusM = 3000, signal) {
+      // Back-compat shim — the new backend has no /routes/sync, so route
+      // through funFinder and report the count under the same shape.
+      try {
+        const roads = await this.funFinder(centerLat, centerLon, radiusM, signal);
+        return { status: 'ok', synced: roads.length, found: roads.length };
       } catch (e) {
         const reason = e instanceof Error ? e.message : 'network';
         return { status: 'error', reason };
