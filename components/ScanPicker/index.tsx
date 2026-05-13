@@ -44,21 +44,31 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
   async function handleConfirm(): Promise<void> {
     if (!scan || scanning) return;
     setScanning(true);
-    const result = await scan(radiusM);
-    setScanning(false);
-    if (!result) {
-      setMessage('NO MAP');
-    } else if (result.status === 'ok' && result.synced && result.synced > 0) {
-      setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
-    } else if (result.status === 'ok') {
-      setMessage('NO ROADS');
-    } else if (result.status === 'skipped') {
-      setMessage('COVERED');
-    } else {
-      setMessage('FAILED');
+    setMessage(null);
+    let result: Awaited<ReturnType<typeof scan>> | null = null;
+    try {
+      result = await scan(radiusM);
+    } catch (e) {
+      console.error('[ScanPicker] scan handler threw', e);
     }
-    setScanPicker({ active: false });
-    onClose?.();
+    setScanning(false);
+
+    let outcome = 'FAILED';
+    if (!result) outcome = 'NO MAP';
+    else if (result.status === 'ok' && result.synced && result.synced > 0)
+      outcome = `+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`;
+    else if (result.status === 'ok') outcome = 'NO ROADS';
+    else if (result.status === 'skipped') outcome = 'COVERED';
+
+    setMessage(outcome);
+    // Hold the result visible for a beat so the user can read it
+    // before the picker dismisses itself. Previously the picker
+    // closed the same tick the scan resolved, so the success or
+    // failure message was never on screen long enough to register.
+    window.setTimeout(() => {
+      setScanPicker({ active: false });
+      onClose?.();
+    }, 2500);
   }
 
   function handleCancel(): void {

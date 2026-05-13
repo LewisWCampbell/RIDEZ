@@ -527,6 +527,21 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'visible');
           map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'visible');
           const { radiusM } = useMapControl.getState().scanPicker;
+          // Zoom out enough that the whole circle + drag handle are
+          // visible. Without this the default 1-km radius can still
+          // overflow a tightly-zoomed driving view, and the user
+          // would never find the handle.
+          const c = map.getCenter();
+          const latDeg = radiusM / 111000;
+          const lonDeg =
+            radiusM / (111000 * Math.cos((c.lat * Math.PI) / 180));
+          map.fitBounds(
+            [
+              [c.lng - lonDeg, c.lat - latDeg],
+              [c.lng + lonDeg, c.lat + latDeg],
+            ],
+            { padding: 100, duration: 500, maxZoom: 16 },
+          );
           repaintPicker(radiusM);
           handleMarker.addTo(map);
         }
@@ -548,7 +563,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           const c = pickerCenter();
           const h = handleMarker.getLngLat();
           const r = haversineM(c.lat, c.lng, h.lat, h.lng);
-          const clamped = Math.max(500, Math.min(25_000, r));
+          // Cap at 10 km — fun-finder does live OSM pulls and Overpass
+          // tends to time out beyond that. Floor at 200 m so the user
+          // can fine-tune a tight area.
+          const clamped = Math.max(200, Math.min(10_000, r));
           useMapControl.getState().setScanPicker({ radiusM: clamped });
           // Live-redraw the circle while dragging.
           const src = map.getSource(SCAN_PICKER_SOURCE) as
