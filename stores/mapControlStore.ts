@@ -15,7 +15,15 @@ import type { RouteFeature, SyncResult } from '@/services/RoadIntelService';
  * null and the buttons degrade to disabled.
  */
 
-export type ScanHandler = (radiusM?: number) => Promise<SyncResult | null>;
+export type ScanHandler = (
+  radiusM?: number,
+  /** Override centre. When omitted, the handler uses the map's
+   *  current centre. Used by features like legendary-pin clicks
+   *  that want to scan around a specific point without first
+   *  waiting for the camera to ease there. */
+  centerLat?: number,
+  centerLon?: number,
+) => Promise<SyncResult | null>;
 export type FollowTriggerHandler = () => void;
 export type FlyToRouteHandler = (route: RouteFeature) => void;
 export type FlyToPointHandler = (

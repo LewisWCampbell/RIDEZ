@@ -48,25 +48,8 @@
   text-transform: none;
 }
 
-/* Legendary section header — gold instead of cyan so it reads as
- * a distinct, curated band above the discovered roads. */
-.header.headerLegendary {
-  color: #f5a623;
-  -webkit-text-fill-color: #f5a623;
-  background: linear-gradient(
-    90deg,
-    rgba(245, 166, 35, 0.22),
-    transparent
-  );
-  text-shadow: 0 0 6px rgba(245, 166, 35, 0.45);
-}
-.header.headerLegendary + .items {
-  /* Slightly tighter rows in the legendary block — they're a known
-   * list, no pagination needed. */
-  max-height: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  margin-bottom: 2px;
-}
+/* (Legendary-section header styles removed — the legendary roads
+ * are surfaced as gold pins on the map, not as a list row.) */
 
 .items {
   list-style: none;
@@ -130,33 +113,6 @@
 .row[data-tier='great'] .score { color: var(--neon-pink); -webkit-text-fill-color: var(--neon-pink); }
 .row[data-tier='epic']  .score { color: var(--accent);    -webkit-text-fill-color: var(--accent); }
 
-/* Legendary row styling — gold accent, star prefix, short
- * road designator (CA-1 / Mulholland Dr / etc.) on the right
- * in place of the scored ★ badge. */
-.legendaryRow {
-  border-left-color: rgba(245, 166, 35, 0.55);
-}
-.legendaryRow:hover,
-.legendaryRow:focus-visible {
-  background: rgba(245, 166, 35, 0.10);
-  border-left-color: #f5a623;
-}
-.legendaryStar {
-  font-size: 12px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-.legendaryTag {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: var(--tracking-tight);
-  color: #f5a623;
-  -webkit-text-fill-color: #f5a623;
-  text-transform: uppercase;
-  flex-shrink: 0;
-  text-shadow: 0 0 5px rgba(245, 166, 35, 0.45);
-}
 
 /* Load-more footer — sticky-feeling button inside the scroll area.
  * Shown only when there are more deduped roads than the current

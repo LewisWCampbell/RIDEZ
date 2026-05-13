@@ -325,7 +325,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     // SCAN button (rendered elsewhere) can trigger a sync without holding
     // a ref to MapCanvas.
     if (roadIntel) {
-      const scanHandler = async (radiusM = 3000): Promise<SyncResult | null> => {
+      const scanHandler = async (
+        radiusM = 3000,
+        centerLat?: number,
+        centerLon?: number,
+      ): Promise<SyncResult | null> => {
         const m = mapRef.current;
         if (!m || !roadIntel) {
           console.warn(
@@ -334,13 +338,16 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           );
           return null;
         }
-        const center = m.getCenter();
+        // Caller can override the scan centre (legendary-pin clicks
+        // use this so they don't have to wait for the camera flyTo
+        // before kicking off the request). Default = current centre.
+        const lat = centerLat ?? m.getCenter().lat;
+        const lon = centerLon ?? m.getCenter().lng;
         console.info(
-          `[ScanArea] requesting fun-finder lat=${center.lat.toFixed(4)} ` +
-            `lon=${center.lng.toFixed(4)} radius_m=${radiusM} ` +
-            `via ${ROAD_INTEL_URL}`,
+          `[ScanArea] requesting fun-finder lat=${lat.toFixed(4)} ` +
+            `lon=${lon.toFixed(4)} radius_m=${radiusM} via ${ROAD_INTEL_URL}`,
         );
-        const roads = await roadIntel.funFinder(center.lat, center.lng, radiusM);
+        const roads = await roadIntel.funFinder(lat, lon, radiusM);
         if (roads === null) {
           console.warn(
             '[ScanArea] backend returned an error (likely Railway 502 — ' +
@@ -442,11 +449,38 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
             <strong style="font-size:13px;color:#f5a623;letter-spacing:0.02em">${road.name}</strong>
           </div>
           <div style="font-size:10px;color:#f5a623;text-transform:uppercase;letter-spacing:0.15em;margin-bottom:8px">
-            Legendary California Road
+            Legendary California Road · loading route…
           </div>
           <div style="font-size:11px;color:#ccc;line-height:1.5">${road.why}</div>
         </div>
       `);
+
+      // Click handler — fly the camera in, then auto-trigger a scan
+      // at the road's reference point with a 5-km radius so the
+      // actual road geometry (and any nearby fun roads) shows up on
+      // the map underneath the popup. Bypass the manual scan picker;
+      // the user has already expressed intent by tapping the pin.
+      el.addEventListener('click', (ev) => {
+        // Stop the click from bubbling into the map's own pan
+        // handlers — we want the marker to own this gesture.
+        ev.stopPropagation();
+        map.flyTo({
+          center: [road.lon, road.lat],
+          zoom: 13,
+          duration: 700,
+          essential: true,
+        });
+        const scanFn = useMapControl.getState().scan;
+        if (scanFn) {
+          void scanFn(5000, road.lat, road.lon);
+        } else {
+          console.warn(
+            '[Legendary] scan handler not registered — pin click ' +
+              "won't fetch the route. Is NEXT_PUBLIC_ROAD_INTEL_URL set?",
+          );
+        }
+      });
+
       const marker = new mapboxgl.Marker({ element: el, anchor: 'left' })
         .setLngLat([road.lon, road.lat])
         .setPopup(popup)
