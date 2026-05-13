@@ -229,8 +229,9 @@
     grid-template-areas:
       'brand   side'
       'preview side'
-      'cta     side';
-    grid-template-rows: auto 1fr auto;
+      'cta     side'
+      'check   check';
+    grid-template-rows: auto 1fr auto auto;
     gap: 10px 22px;
     /* Side padding respects the iPhone Dynamic Island / curved-corner
      * insets in landscape so the brand + preview column doesn't slide
@@ -290,6 +291,12 @@
   .readyHint {
     grid-area: side;
     align-self: center;
+  }
+
+  .checklistSlot {
+    grid-area: check;
+    width: 100%;
+    max-width: 100%;
   }
 
   .primaryCta {

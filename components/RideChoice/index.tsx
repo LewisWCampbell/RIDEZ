@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import styles from './index.module.css';
 import { TopBar } from '@/components/TopBar';
 import { BasicPreview } from '@/components/ModePreview';
+import { SetupChecklist } from '@/components/SetupChecklist';
+import { startSpotifyLogin } from '@/services/SpotifyAuth';
 
 type ModeKey = 'basic';
 
@@ -132,6 +134,21 @@ export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
             <span className={styles.readyDot} /> Installed — ready to drive.
           </div>
         )}
+
+        {/* Recommended-setup checklist — explains the iOS / browser
+            settings that matter for the driving HUD (Auto-Lock,
+            Focus mode, brightness, Safari motion access, optional
+            Spotify) so new users don't bounce off the first time
+            their screen dims or notifications cover the gauges.
+            Wrapped in a RideChoice-scoped slot so the landscape
+            grid can position it explicitly. */}
+        <div className={styles.checklistSlot}>
+          <SetupChecklist
+            onConnectSpotify={() => {
+              void startSpotifyLogin('/');
+            }}
+          />
+        </div>
 
         <button
           className={styles.primaryCta}
