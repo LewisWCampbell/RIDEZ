@@ -173,7 +173,13 @@
   background: transparent;
   border: none;
   border-left: 3px solid transparent;
-  color: var(--fg);
+  /* iOS Safari forces system text colors on <button> elements;
+   * -webkit-text-fill-color is what it actually honours. Locked to
+   * #fff so the road name stays readable on the dark glass surface. */
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  appearance: none;
+  -webkit-appearance: none;
   font-family: var(--font-mono);
   font-size: 12px;
   text-align: left;
@@ -195,6 +201,8 @@
   white-space: nowrap;
   flex: 1;
   min-width: 0;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
 }
 
 .resultScore {
@@ -203,6 +211,6 @@
   letter-spacing: 0.04em;
   flex-shrink: 0;
 }
-.resultRow[data-tier='good']  .resultScore { color: var(--neon-cyan); }
-.resultRow[data-tier='great'] .resultScore { color: var(--neon-pink); }
-.resultRow[data-tier='epic']  .resultScore { color: var(--accent); }
+.resultRow[data-tier='good']  .resultScore { color: var(--neon-cyan); -webkit-text-fill-color: var(--neon-cyan); }
+.resultRow[data-tier='great'] .resultScore { color: var(--neon-pink); -webkit-text-fill-color: var(--neon-pink); }
+.resultRow[data-tier='epic']  .resultScore { color: var(--accent);    -webkit-text-fill-color: var(--accent); }
