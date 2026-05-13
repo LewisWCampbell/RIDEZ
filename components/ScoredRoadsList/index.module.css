@@ -16,6 +16,10 @@
 }
 
 .header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 6px 10px;
   font-family: var(--font-mono);
   font-size: 9px;
@@ -31,7 +35,17 @@
   );
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 55%, transparent);
-  text-align: center;
+}
+
+.headerCount {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  text-shadow: none;
+  text-transform: none;
 }
 
 .items {
@@ -95,3 +109,52 @@
 .row[data-tier='good']  .score { color: var(--neon-cyan); -webkit-text-fill-color: var(--neon-cyan); }
 .row[data-tier='great'] .score { color: var(--neon-pink); -webkit-text-fill-color: var(--neon-pink); }
 .row[data-tier='epic']  .score { color: var(--accent);    -webkit-text-fill-color: var(--accent); }
+
+/* Load-more footer — sticky-feeling button inside the scroll area.
+ * Shown only when there are more deduped roads than the current
+ * visible window. Tap reveals the next PAGE_SIZE items. */
+.loadMoreSlot {
+  list-style: none;
+  padding: 6px 8px 8px;
+}
+
+.loadMoreBtn {
+  width: 100%;
+  padding: 7px 10px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-cyan) 18%, #050a0c),
+    color-mix(in oklab, var(--neon-cyan) 6%, #000) 100%
+  );
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  border-radius: 999px;
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  text-shadow: 0 0 5px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.08s ease;
+}
+.loadMoreBtn:hover,
+.loadMoreBtn:focus-visible {
+  border-color: var(--neon-cyan);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-cyan) 28%, #050a0c),
+    color-mix(in oklab, var(--neon-cyan) 10%, #000) 100%
+  );
+  box-shadow: 0 0 12px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  outline: none;
+}
+.loadMoreBtn:active {
+  transform: translateY(1px);
+}
