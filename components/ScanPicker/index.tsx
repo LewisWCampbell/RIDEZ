@@ -26,18 +26,11 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
 
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   // SSR / portal-safety gate.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-
-  // Clear transient message after a beat so the next picker session
-  // starts fresh.
-  useEffect(() => {
-    if (!message) return;
-    const id = window.setTimeout(() => setMessage(null), 4500);
-    return () => window.clearTimeout(id);
-  }, [message]);
 
   if (!active || !mounted) return null;
 
@@ -45,6 +38,7 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     if (!scan || scanning) return;
     setScanning(true);
     setMessage(null);
+    setFailed(false);
     let result: Awaited<ReturnType<typeof scan>> | null = null;
     try {
       result = await scan(radiusM);
@@ -53,22 +47,27 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     }
     setScanning(false);
 
-    let outcome = 'FAILED';
-    if (!result) outcome = 'NO MAP';
-    else if (result.status === 'ok' && result.synced && result.synced > 0)
-      outcome = `+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`;
-    else if (result.status === 'ok') outcome = 'NO ROADS';
-    else if (result.status === 'skipped') outcome = 'COVERED';
+    // Successful scan with at least one road → flash the count and
+    // auto-dismiss. Any other outcome (error, no roads, etc.) keeps
+    // the picker open with a "Try again" Retry button so the user
+    // doesn't have to redo the whole drag + confirm flow.
+    if (result?.status === 'ok' && result.synced && result.synced > 0) {
+      setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
+      window.setTimeout(() => {
+        setScanPicker({ active: false });
+        onClose?.();
+      }, 2500);
+      return;
+    }
 
-    setMessage(outcome);
-    // Hold the result visible for a beat so the user can read it
-    // before the picker dismisses itself. Previously the picker
-    // closed the same tick the scan resolved, so the success or
-    // failure message was never on screen long enough to register.
-    window.setTimeout(() => {
-      setScanPicker({ active: false });
-      onClose?.();
-    }, 2500);
+    // Non-success outcomes — leave the picker open with a retry CTA.
+    setFailed(true);
+    if (!result) setMessage('NO MAP');
+    else if (result.status === 'skipped') setMessage('COVERED');
+    else if (result.status === 'ok') setMessage('NO ROADS');
+    else if (result.status === 'error')
+      setMessage('FAILED — try smaller radius');
+    else setMessage('FAILED');
   }
 
   function handleCancel(): void {
@@ -87,12 +86,20 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     return `${Math.round(miles)} mi`;
   };
 
+  const confirmLabel = scanning
+    ? 'SCANNING…'
+    : failed
+      ? (message ?? 'RETRY')
+      : (message ?? 'SCAN HERE');
+
   const overlay = (
     <div className={styles.wrap} role="dialog" aria-label="Scan area picker">
       <div className={styles.hint}>
-        Drag the map to centre the scan area · drag the handle to set radius
+        {failed
+          ? 'Backend timed out. Try a smaller radius, or pan to a less-dense area and retry.'
+          : 'Drag the map to centre the scan area · drag the handle to set radius'}
       </div>
-      <div className={styles.row}>
+      <div className={styles.row} data-state={failed ? 'failed' : 'idle'}>
         <div className={styles.radiusBadge}>
           <span className={styles.radiusLabel}>RADIUS</span>
           <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
@@ -112,7 +119,7 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
           onClick={handleConfirm}
           disabled={scanning}
         >
-          {scanning ? 'SCANNING…' : message ?? 'SCAN HERE'}
+          {confirmLabel}
         </button>
       </div>
     </div>

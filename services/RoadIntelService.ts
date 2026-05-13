@@ -139,6 +139,22 @@ export type RoadIntelClient = {
  * The base URL should be the API root WITHOUT a trailing slash and WITHOUT
  * the /routes/search path — typically `http://localhost:8000/api/v1` in dev.
  */
+/**
+ * Forward an abort from EITHER input AbortSignal to a new one. Browsers
+ * are starting to ship AbortSignal.any() but support is uneven, so we
+ * do the manual plumbing here.
+ */
+function mergeSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
+  const ctl = new AbortController();
+  const onA = (): void => ctl.abort(a.reason);
+  const onB = (): void => ctl.abort(b.reason);
+  if (a.aborted) ctl.abort(a.reason);
+  else a.addEventListener('abort', onA, { once: true });
+  if (b.aborted) ctl.abort(b.reason);
+  else b.addEventListener('abort', onB, { once: true });
+  return ctl.signal;
+}
+
 export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
   const root = baseUrl.replace(/\/$/, '');
   return {
@@ -201,8 +217,21 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       url.searchParams.set('lon', String(centerLon));
       url.searchParams.set('radius_m', String(radiusM));
       const urlStr = url.toString();
+      // Combine the caller's signal with a hard 75-second timeout —
+      // Railway's edge proxy 502s past that anyway, and a clean
+      // client-side abort gives us a TypeError we can map to a
+      // sensible "FAILED — timed out" message rather than letting
+      // the user stare at SCANNING… forever.
+      const timeoutCtl = new AbortController();
+      const timeoutId = setTimeout(() => timeoutCtl.abort(), 75_000);
+      const combined =
+        signal?.aborted === true
+          ? timeoutCtl.signal // caller already cancelled
+          : signal
+            ? mergeSignals(signal, timeoutCtl.signal)
+            : timeoutCtl.signal;
       try {
-        const res = await fetch(url, { signal: signal ?? null });
+        const res = await fetch(url, { signal: combined });
         if (!res.ok) {
           console.warn(
             `[RoadIntel] fun-finder ${res.status} ${res.statusText} — ${urlStr}`,
@@ -243,8 +272,20 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
         );
         return features;
       } catch (e) {
-        console.error(`[RoadIntel] fun-finder fetch failed — ${urlStr}`, e);
+        // Distinguish timeout from generic fetch failure for debug
+        // purposes — the user only sees the picker's "FAILED" badge
+        // either way, but the log line tells us which it was.
+        if ((e as Error)?.name === 'AbortError') {
+          console.error(
+            `[RoadIntel] fun-finder TIMED OUT after 75s — ${urlStr}. ` +
+              'Try a smaller radius or a less-dense area.',
+          );
+        } else {
+          console.error(`[RoadIntel] fun-finder fetch failed — ${urlStr}`, e);
+        }
         return null;
+      } finally {
+        clearTimeout(timeoutId);
       }
     },
 
