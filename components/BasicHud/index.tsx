@@ -14,6 +14,7 @@ import { SpotifyBar } from '@/components/SpotifyBar';
 import { FollowButton } from '@/components/FollowButton';
 import { SearchBar } from '@/components/SearchBar';
 import { ScanPicker } from '@/components/ScanPicker';
+import { ScoredRoadsList } from '@/components/ScoredRoadsList';
 import { useMapControl } from '@/stores/mapControlStore';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
@@ -93,12 +94,14 @@ export function BasicHud({
         />
       </div>
 
-      {/* FOLLOW button — overlays the map's top-right. Replaces the
-       * default Mapbox GeolocateControl icon (which we hide via CSS in
-       * MapCanvas) with a labeled, color-coded pill. Blinks blue when
-       * auto-following the user dot, greys out when broken. */}
-      <div className={styles.followSlot}>
+      {/* Right-side stack: FOLLOW button on top, top-roads list
+       * underneath. Both pinned to the map's top-right. The list
+       * auto-hides itself when the routes store is empty so the
+       * stack collapses to just the FOLLOW button until there's
+       * scored data to show. */}
+      <div className={styles.rightStack}>
         <FollowButton />
+        <ScoredRoadsList />
       </div>
 
 

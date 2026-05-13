@@ -182,17 +182,28 @@
 .roadScore[data-tier='great'] { color: var(--neon-pink); text-shadow: 0 0 6px color-mix(in oklab, var(--neon-pink) 60%, transparent); }
 .roadScore[data-tier='epic']  { color: var(--accent);    text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 70%, transparent); }
 
-/* ── FOLLOW button slot (top-right of the map area) ────────────────── */
-/*
- * Replaces the Mapbox GeolocateControl icon (which we hide via CSS in
- * MapCanvas). Floats above the map at the top-right; same vertical
- * position as the Mapbox icon used to occupy. */
-.followSlot {
+/* ── Right-side stack (FOLLOW + top-roads list) ─────────────────────
+ *
+ * Pinned to the map's top-right corner. FOLLOW button sits at the
+ * top (replacing the Mapbox GeolocateControl icon, which is hidden
+ * via CSS in MapCanvas); the ScoredRoadsList sits below it when
+ * scored roads are loaded. The wrapper has pointer-events: none so
+ * the gap between children doesn't block map panning; the children
+ * opt back in. */
+.rightStack {
   position: absolute;
   top: calc(var(--total-tripmeter-h) + 12px);
   /* Respect right-side notch in landscape orientation. */
   right: max(12px, env(safe-area-inset-right));
   z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-height: calc(100vh - var(--total-tripmeter-h) - var(--bottom-bar-h) - 80px);
+}
+.rightStack > * {
   pointer-events: auto;
 }
 

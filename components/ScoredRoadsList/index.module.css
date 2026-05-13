@@ -1,0 +1,97 @@
+/* Compact dark-glass list of top-scored roads. Sits on the right
+ * edge of the HUD, just below the FOLLOW button. Auto-hides itself
+ * (returns null in JSX) when no roads are loaded. */
+.list {
+  width: min(220px, 42vw);
+  background: color-mix(in oklab, #000 70%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.header {
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+    transparent
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  text-align: center;
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.items li {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-left-color 0.12s ease;
+}
+.row:hover,
+.row:focus-visible {
+  background: color-mix(in oklab, var(--neon-cyan) 12%, transparent);
+  border-left-color: var(--neon-cyan);
+  outline: none;
+}
+
+.name {
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+
+.score {
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+.row[data-tier='good']  .score { color: var(--neon-cyan); -webkit-text-fill-color: var(--neon-cyan); }
+.row[data-tier='great'] .score { color: var(--neon-pink); -webkit-text-fill-color: var(--neon-pink); }
+.row[data-tier='epic']  .score { color: var(--accent);    -webkit-text-fill-color: var(--accent); }

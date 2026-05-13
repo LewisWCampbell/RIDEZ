@@ -77,8 +77,15 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     onClose?.();
   }
 
-  const fmtRadius = (m: number): string =>
-    m >= 1000 ? `${(m / 1000).toFixed(m % 1000 === 0 ? 0 : 1)}km` : `${m}m`;
+  // Backend speaks metres (the radius_m query param), but the user
+  // sees miles since that matches the rest of the HUD. One decimal
+  // up to 1 mi for tighter sub-mile precision, then full miles.
+  const fmtRadius = (m: number): string => {
+    const miles = m / 1609.344;
+    if (miles < 1) return `${miles.toFixed(2)} mi`;
+    if (miles < 10) return `${miles.toFixed(1)} mi`;
+    return `${Math.round(miles)} mi`;
+  };
 
   const overlay = (
     <div className={styles.wrap} role="dialog" aria-label="Scan area picker">

@@ -502,6 +502,41 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           anchor: 'center',
         });
 
+        // Small translucent red dot pinned to the centre of the scan
+        // circle — only added to the map when the user has dragged
+        // the map away from their GPS location (auto-follow off).
+        // It marks "scan happens HERE, not at your current
+        // location" so the picker centre is unambiguous.
+        const centerDotEl = document.createElement('div');
+        centerDotEl.style.cssText = `
+          width: 12px; height: 12px; border-radius: 50%;
+          background: #ff1a35;
+          opacity: 0.5;
+          border: 1.5px solid rgba(255,255,255,0.75);
+          box-shadow: 0 0 6px rgba(255,26,53,0.6);
+          pointer-events: none;
+        `;
+        centerDotEl.setAttribute('aria-hidden', 'true');
+        const centerDotMarker = new mapboxgl.Marker({
+          element: centerDotEl,
+          anchor: 'center',
+        });
+        let centerDotOnMap = false;
+        function syncCenterDot(): void {
+          const { active } = useMapControl.getState().scanPicker;
+          const following = useMapControl.getState().isFollowing;
+          const c = map.getCenter();
+          centerDotMarker.setLngLat(c);
+          const shouldShow = active && !following;
+          if (shouldShow && !centerDotOnMap) {
+            centerDotMarker.addTo(map);
+            centerDotOnMap = true;
+          } else if (!shouldShow && centerDotOnMap) {
+            centerDotMarker.remove();
+            centerDotOnMap = false;
+          }
+        }
+
         function pickerCenter(): mapboxgl.LngLat {
           return map.getCenter();
         }
@@ -544,12 +579,17 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           );
           repaintPicker(radiusM);
           handleMarker.addTo(map);
+          syncCenterDot();
         }
 
         function hidePicker(): void {
           map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'none');
           map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'none');
           handleMarker.remove();
+          if (centerDotOnMap) {
+            centerDotMarker.remove();
+            centerDotOnMap = false;
+          }
         }
 
         // Start hidden — picker is inactive on mount.
@@ -563,10 +603,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           const c = pickerCenter();
           const h = handleMarker.getLngLat();
           const r = haversineM(c.lat, c.lng, h.lat, h.lng);
-          // Cap at 10 km — fun-finder does live OSM pulls and Overpass
-          // tends to time out beyond that. Floor at 200 m so the user
-          // can fine-tune a tight area.
-          const clamped = Math.max(200, Math.min(10_000, r));
+          // Clamp aligned to mile bounds the user sees in the picker:
+          // 0.1 mi → 6 mi. Beyond ~6 mi (~9.6 km) the fun-finder's
+          // Overpass call tends to time out.
+          const clamped = Math.max(160, Math.min(9_656, r));
           useMapControl.getState().setScanPicker({ radiusM: clamped });
           // Live-redraw the circle while dragging.
           const src = map.getSource(SCAN_PICKER_SOURCE) as
@@ -579,10 +619,12 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         });
 
         // Map pans → if the picker is active, redraw the circle at
-        // the new centre and reposition the handle on its east edge.
+        // the new centre, reposition the handle on its east edge,
+        // and keep the centre dot pinned at the new centre.
         map.on('move', () => {
           if (useMapControl.getState().scanPicker.active) {
             repaintPicker(useMapControl.getState().scanPicker.radiusM);
+            syncCenterDot();
           }
         });
 
@@ -591,8 +633,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         // active flips; redraw when radius changes from outside.
         let prevActive = false;
         let prevRadius = useMapControl.getState().scanPicker.radiusM;
+        let prevFollowing = useMapControl.getState().isFollowing;
         const unsubPicker = useMapControl.subscribe((state) => {
           const { active, radiusM } = state.scanPicker;
+          const { isFollowing } = state;
           if (active && !prevActive) {
             showPicker();
           } else if (!active && prevActive) {
@@ -600,8 +644,15 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           } else if (active && radiusM !== prevRadius) {
             repaintPicker(radiusM);
           }
+          // Follow-state flips while the picker is open need to
+          // toggle the centre dot — e.g. user re-taps FOLLOW after
+          // dragging, dot should disappear.
+          if (active && isFollowing !== prevFollowing) {
+            syncCenterDot();
+          }
           prevActive = active;
           prevRadius = radiusM;
+          prevFollowing = isFollowing;
         });
         // Stash on the map instance so the unmount-cleanup below can
         // find and release it.

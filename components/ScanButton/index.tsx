@@ -2,11 +2,11 @@
 import styles from './index.module.css';
 import { useMapControl } from '@/stores/mapControlStore';
 
-/** Default radius the picker spawns at (metres). Kept small enough
- *  that the circle + drag handle fit inside the visible map at the
- *  default driving zoom — the user can always drag the handle out
- *  to expand the area. */
-const DEFAULT_RADIUS_M = 1000;
+/** Default radius the picker spawns at (metres ≈ 1 mile). Kept
+ *  small so the circle + drag handle fit inside the visible map at
+ *  the default driving zoom — the user can always drag the handle
+ *  out to expand the area. */
+const DEFAULT_RADIUS_M = 1609;
 
 export type ScanButtonProps = {
   /** Fires when the user taps the SCAN pill — host (BasicHud) uses
