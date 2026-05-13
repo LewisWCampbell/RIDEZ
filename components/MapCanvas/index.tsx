@@ -500,11 +500,59 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           cursor: grab;
         `;
         handleEl.setAttribute('aria-label', 'Drag to set scan radius');
+        // Mapbox's built-in draggable Markers sync the marker's
+        // lng/lat to the pointer on every move. That fights our
+        // "snap back to the east edge of the radius" repaint — at
+        // the max-radius boundary the marker oscillated between the
+        // cursor and the snapped position. We replace it with a
+        // custom pointer-capture drag so the marker visual stays
+        // anchored east and only the RADIUS reads off the cursor.
         const handleMarker = new mapboxgl.Marker({
           element: handleEl,
-          draggable: true,
+          draggable: false,
           anchor: 'center',
         });
+        const MIN_RADIUS_M = 160; // ≈ 0.1 mi
+        const MAX_RADIUS_M = 40234; // ≈ 25 mi — generous; Overpass
+        // tends to slow past this but won't always time out.
+        let dragActive = false;
+        function onHandlePointerDown(e: PointerEvent): void {
+          e.preventDefault();
+          e.stopPropagation();
+          dragActive = true;
+          handleEl.setPointerCapture(e.pointerId);
+          handleEl.style.cursor = 'grabbing';
+        }
+        function onHandlePointerMove(e: PointerEvent): void {
+          if (!dragActive) return;
+          e.preventDefault();
+          // Convert pointer client coords → lng/lat via the map's
+          // unproject. Project against the map container's bbox so
+          // the input is in the map's pixel space.
+          const rect = map.getContainer().getBoundingClientRect();
+          const point = map.unproject([
+            e.clientX - rect.left,
+            e.clientY - rect.top,
+          ]);
+          const c = pickerCenter();
+          const r = haversineM(c.lat, c.lng, point.lat, point.lng);
+          const clamped = Math.max(MIN_RADIUS_M, Math.min(MAX_RADIUS_M, r));
+          useMapControl.getState().setScanPicker({ radiusM: clamped });
+        }
+        function onHandlePointerUp(e: PointerEvent): void {
+          if (!dragActive) return;
+          dragActive = false;
+          try {
+            handleEl.releasePointerCapture(e.pointerId);
+          } catch {
+            // ignored — already released
+          }
+          handleEl.style.cursor = 'grab';
+        }
+        handleEl.addEventListener('pointerdown', onHandlePointerDown);
+        handleEl.addEventListener('pointermove', onHandlePointerMove);
+        handleEl.addEventListener('pointerup', onHandlePointerUp);
+        handleEl.addEventListener('pointercancel', onHandlePointerUp);
 
         // Small translucent red dot pinned to the centre of the scan
         // circle — only added to the map when the user has dragged
@@ -599,22 +647,6 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         // Start hidden — picker is inactive on mount.
         hidePicker();
 
-        // Drag handle → recompute radius from how far the user
-        // pulled the marker from the map centre, then publish to
-        // the store. The picker subscription below picks it up and
-        // calls repaintPicker(), which redraws the circle AND snaps
-        // the handle visually back to the circle's east edge — so
-        // the slider always rests on the right of the radius.
-        // Clamp aligned to mile bounds the user sees in the picker:
-        // 0.1 mi → 6 mi. Beyond ~6 mi (~9.6 km) the fun-finder's
-        // Overpass call tends to time out.
-        handleMarker.on('drag', () => {
-          const c = pickerCenter();
-          const h = handleMarker.getLngLat();
-          const r = haversineM(c.lat, c.lng, h.lat, h.lng);
-          const clamped = Math.max(160, Math.min(9_656, r));
-          useMapControl.getState().setScanPicker({ radiusM: clamped });
-        });
 
         // Map pans → if the picker is active, redraw the circle at
         // the new centre, reposition the handle on its east edge,
