@@ -341,12 +341,39 @@
   white-space: nowrap;
 }
 
-/* Native range input — vertical via three browser-specific knobs
- * (see notes in the previous commit). */
+/* Native range input — vertical orientation + max-at-top across the
+ * three browser flavours we care about. The "max at top" behaviour
+ * matches the visible MAX / MIN endpoint labels in the JSX above
+ * the slider (and matches the natural "up = more" UX from volume
+ * sliders, audio mixers, etc.).
+ *
+ *   -webkit-appearance: slider-vertical
+ *     Legacy WebKit (iOS Safari < 17.4, older Chrome on macOS).
+ *     This mode is hard-coded to render max-at-top in WebKit's own
+ *     implementation, so no `direction` override is needed there.
+ *
+ *   writing-mode: vertical-lr  (was vertical-rl in the prior commit)
+ *     Modern browsers (Safari 17.4+, Chrome 119+, Firefox 119+) lay
+ *     the inline direction top-to-bottom and run the slider's value
+ *     along it — so by default the inline-end (the MAX value) lands
+ *     at the BOTTOM, not the top. That mismatched the labels.
+ *
+ *   direction: rtl
+ *     Flips the inline direction within the vertical writing-mode,
+ *     putting inline-end (MAX) at the TOP. Combined with the
+ *     writing-mode change above this gives the consistent
+ *     max-at-top behaviour we want across modern browsers.
+ *
+ * (Previous version was `writing-mode: vertical-rl` alone, which
+ * actually behaves the same as vertical-lr for inline direction on
+ * range inputs — the rl/lr suffix governs BLOCK direction, not
+ * inline. Both put min-at-top by default in modern browsers, which
+ * is why the labels read backwards.)  */
 .radiusSlider {
   -webkit-appearance: slider-vertical;
   appearance: slider-vertical;
-  writing-mode: vertical-rl;
+  writing-mode: vertical-lr;
+  direction: rtl;
   width: 24px;
   height: 200px;
   margin: 0;
