@@ -378,16 +378,18 @@ export function PitchRoll() {
           })}
         </g>
 
-        {/* Fixed center indicator — accent-red arrows pointing at the
-            current pitch value on the moving tape */}
-        <line x1={0} x2={TAPE_W} y1={TAPE_H / 2} y2={TAPE_H / 2} stroke="var(--accent)" strokeWidth={1.2} />
+        {/* Fixed center indicator — gauge-accent arrows pointing at the
+            current pitch value on the moving tape. Follows --gauge-accent
+            (red in dark themes, royal blue in light) for consistency
+            with the rest of the gauge tint. */}
+        <line x1={0} x2={TAPE_W} y1={TAPE_H / 2} y2={TAPE_H / 2} stroke="var(--gauge-accent)" strokeWidth={1.2} />
         <polygon
           points={`0,${TAPE_H / 2 - 3} 4,${TAPE_H / 2} 0,${TAPE_H / 2 + 3}`}
-          fill="var(--accent)"
+          fill="var(--gauge-accent)"
         />
         <polygon
           points={`${TAPE_W},${TAPE_H / 2 - 3} ${TAPE_W - 4},${TAPE_H / 2} ${TAPE_W},${TAPE_H / 2 + 3}`}
-          fill="var(--accent)"
+          fill="var(--gauge-accent)"
         />
       </svg>
 

@@ -37,9 +37,9 @@ export function SpeedGauge({ value, unit, speedMps, gpsActive }: SpeedGaugeProps
           <svg className={styles.tach} viewBox="0 0 200 110" aria-hidden="true">
             <defs>
               <linearGradient id="speedGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="var(--accent)" />
-                <stop offset="50%" stopColor="var(--accent)" />
-                <stop offset="100%" stopColor="var(--neon-cyan)" />
+                <stop offset="0%" stopColor="var(--gauge-accent)" />
+                <stop offset="50%" stopColor="var(--gauge-accent)" />
+                <stop offset="100%" stopColor="var(--gauge-accent)" />
               </linearGradient>
             </defs>
             {/* Track */}

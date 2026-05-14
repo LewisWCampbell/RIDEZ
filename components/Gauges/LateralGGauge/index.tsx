@@ -126,12 +126,12 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
         <svg className={styles.pad} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
           {/* Concentric rings — red-tinted so the gauge reads as a single
               red unit instead of a gray grid with red dots on top. */}
-          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (0.5 / MAX_G)} fill="none" stroke="color-mix(in oklab, var(--accent) 35%, transparent)" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (1 / MAX_G)} fill="none" stroke="color-mix(in oklab, var(--accent) 45%, transparent)" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={SIZE / 2 - 8} fill="none" stroke="color-mix(in oklab, var(--accent) 60%, transparent)" strokeWidth="1.2" />
+          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (0.5 / MAX_G)} fill="none" stroke="color-mix(in oklab, var(--gauge-accent) 35%, transparent)" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={(SIZE / 2 - 8) * (1 / MAX_G)} fill="none" stroke="color-mix(in oklab, var(--gauge-accent) 45%, transparent)" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={SIZE / 2 - 8} fill="none" stroke="color-mix(in oklab, var(--gauge-accent) 60%, transparent)" strokeWidth="1.2" />
           {/* Crosshair */}
-          <line x1={cx} y1={8} x2={cx} y2={SIZE - 8} stroke="color-mix(in oklab, var(--accent) 25%, transparent)" strokeWidth="1" />
-          <line x1={8} y1={cy} x2={SIZE - 8} y2={cy} stroke="color-mix(in oklab, var(--accent) 25%, transparent)" strokeWidth="1" />
+          <line x1={cx} y1={8} x2={cx} y2={SIZE - 8} stroke="color-mix(in oklab, var(--gauge-accent) 25%, transparent)" strokeWidth="1" />
+          <line x1={8} y1={cy} x2={SIZE - 8} y2={cy} stroke="color-mix(in oklab, var(--gauge-accent) 25%, transparent)" strokeWidth="1" />
           {/* Trail (older = more transparent) */}
           {trail.map((p, i) => (
             <circle
@@ -139,7 +139,7 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
               cx={toX(p.x)}
               cy={toY(p.y)}
               r="2"
-              fill="var(--accent)"
+              fill="var(--gauge-accent)"
               opacity={((i + 1) / trailLen) * 0.4}
             />
           ))}
@@ -149,7 +149,7 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
               cx={toX(gx)}
               cy={toY(gy)}
               r="5"
-              fill="var(--accent)"
+              fill="var(--gauge-accent)"
               className={styles.currentDot}
             />
           )}
@@ -179,19 +179,19 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
           y1={5}
           x2={LAT_BAR_W}
           y2={5}
-          stroke="color-mix(in oklab, var(--accent) 22%, transparent)"
+          stroke="color-mix(in oklab, var(--gauge-accent) 22%, transparent)"
           strokeWidth={1}
         />
         {/* Inner ticks at ±0.5G (33% of the way to the edge — MAX_G is 1.5) */}
-        <line x1={LAT_BAR_W * 0.333} y1={3} x2={LAT_BAR_W * 0.333} y2={7} stroke="color-mix(in oklab, var(--accent) 30%, transparent)" strokeWidth={0.8} />
-        <line x1={LAT_BAR_W * 0.667} y1={3} x2={LAT_BAR_W * 0.667} y2={7} stroke="color-mix(in oklab, var(--accent) 30%, transparent)" strokeWidth={0.8} />
+        <line x1={LAT_BAR_W * 0.333} y1={3} x2={LAT_BAR_W * 0.333} y2={7} stroke="color-mix(in oklab, var(--gauge-accent) 30%, transparent)" strokeWidth={0.8} />
+        <line x1={LAT_BAR_W * 0.667} y1={3} x2={LAT_BAR_W * 0.667} y2={7} stroke="color-mix(in oklab, var(--gauge-accent) 30%, transparent)" strokeWidth={0.8} />
         {/* Center tick — 0G */}
         <line
           x1={LAT_BAR_W / 2}
           y1={1}
           x2={LAT_BAR_W / 2}
           y2={9}
-          stroke="color-mix(in oklab, var(--accent) 55%, transparent)"
+          stroke="color-mix(in oklab, var(--gauge-accent) 55%, transparent)"
           strokeWidth={1}
         />
         {/* Peak markers — high-water marks on each side. Full-bar
@@ -204,7 +204,7 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
             y1={0}
             x2={peakNegX}
             y2={10}
-            stroke="color-mix(in oklab, var(--accent) 95%, white)"
+            stroke="color-mix(in oklab, var(--gauge-accent) 95%, white)"
             strokeWidth={1.6}
             opacity={0.95}
           />
@@ -215,7 +215,7 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
             y1={0}
             x2={peakPosX}
             y2={10}
-            stroke="color-mix(in oklab, var(--accent) 95%, white)"
+            stroke="color-mix(in oklab, var(--gauge-accent) 95%, white)"
             strokeWidth={1.6}
             opacity={0.95}
           />
@@ -227,7 +227,7 @@ export function LateralGGauge({ motionActive }: LateralGGaugeProps) {
             y={2.5}
             width={lateralFillWidth}
             height={5}
-            fill="var(--accent)"
+            fill="var(--gauge-accent)"
             opacity={0.85}
           />
         )}

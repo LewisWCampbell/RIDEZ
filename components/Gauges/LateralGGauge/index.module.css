@@ -9,10 +9,10 @@
   background: color-mix(in oklab, #000 60%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+  border: 1px solid color-mix(in oklab, var(--gauge-accent) 35%, transparent);
   border-radius: 8px;
   box-shadow:
-    0 0 10px color-mix(in oklab, var(--accent) 18%, transparent),
+    0 0 10px color-mix(in oklab, var(--gauge-accent) 18%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
@@ -66,7 +66,7 @@
   width: 100%;
   height: 10px;
   margin-top: 3px;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--accent) 50%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--gauge-accent) 50%, transparent));
 }
 [data-bar-mode='solid'] .lateralBar {
   height: 9px;
@@ -78,10 +78,10 @@
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: var(--tracking-wider);
-  color: var(--accent);
+  color: var(--gauge-accent);
   font-weight: 800;
   text-transform: uppercase;
-  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 50%, transparent);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--gauge-accent) 50%, transparent);
   line-height: 1;
 }
 
@@ -97,11 +97,11 @@
   width: 56px;
   height: 56px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 25%, transparent));
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--gauge-accent) 25%, transparent));
 }
 
 .currentDot {
-  filter: drop-shadow(0 0 6px var(--accent));
+  filter: drop-shadow(0 0 6px var(--gauge-accent));
 }
 
 .readout {
@@ -114,8 +114,8 @@
   /* Red to match the rest of the G-FORCE gauge identity — was --fg
    * (white) which read as a separate-element color, not part of the
    * red theme. */
-  color: var(--accent);
-  text-shadow: 0 0 5px color-mix(in oklab, var(--accent) 55%, transparent);
+  color: var(--gauge-accent);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--gauge-accent) 55%, transparent);
   line-height: 1.15;
 }
 
@@ -148,14 +148,14 @@
   font-size: 8.5px;
   font-weight: 900;
   letter-spacing: var(--tracking-tight);
-  color: color-mix(in oklab, var(--accent) 90%, white);
-  text-shadow: 0 0 5px color-mix(in oklab, var(--accent) 45%, transparent);
+  color: color-mix(in oklab, var(--gauge-accent) 90%, white);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--gauge-accent) 45%, transparent);
   line-height: 1;
   cursor: pointer;
 }
 .peakRow:hover,
 .peakRow:focus-visible {
-  color: var(--accent);
+  color: var(--gauge-accent);
   outline: none;
 }
 .peakL,

@@ -29,6 +29,19 @@
   --tracking-wider: 0.2em;
 }
 
+/* ── Gauge accent ────────────────────────────────────────────────
+ *
+ * Dedicated variable for the HUD gauges' primary tint colour
+ * (labels, needles, dial markings, glow, etc.). Kept SEPARATE
+ * from `--accent` because `--accent` drives a lot of other things
+ * (the START DRIVE button, scored-road styling, etc.) and we want
+ * gauge appearance to follow a single dark-vs-light rule
+ * independent of whatever the theme's brand colour is doing.
+ *
+ *   • Any dark theme:  bright neon red — high-contrast on black,
+ *                     reads as "performance instrumentation".
+ *   • Light theme:     royal blue — high-contrast on white,
+ *                     reads as classic chronograph dial. */
 [data-theme='classic-wrc'] {
   --bg: #0a0a0a;
   --bg-2: #141414;
@@ -41,6 +54,7 @@
   --accent-fg: #ffffff;
   --good: #22c55e;
   --warn: #fbbf24;
+  --gauge-accent: #ff1a35; /* neon red */
 }
 
 [data-theme='stealth-cyan'] {
@@ -55,6 +69,7 @@
   --accent-fg: #02212b;
   --good: #34d399;
   --warn: #fbbf24;
+  --gauge-accent: #ff1a35; /* dark mode → red, regardless of theme accent */
 }
 
 [data-theme='amber-night'] {
@@ -69,6 +84,7 @@
   --accent-fg: #1a1308;
   --good: #65a30d;
   --warn: #f59e0b;
+  --gauge-accent: #ff1a35; /* dark mode → red */
 }
 
 [data-theme='snow-day'] {
@@ -84,6 +100,7 @@
   --accent-fg: #ffffff;
   --good: #15803d;
   --warn: #b45309;
+  --gauge-accent: #1e40af; /* royal blue — dial-instrument on white */
 }
 
 * { box-sizing: border-box; }

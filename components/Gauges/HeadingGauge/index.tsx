@@ -93,7 +93,7 @@ export function HeadingGauge({ headingDeg, gpsActive }: HeadingGaugeProps) {
                     textAnchor="middle"
                     fontSize="7"
                     fontFamily="var(--font-mono)"
-                    fill={m === 'N' ? 'var(--accent)' : 'var(--fg-3)'}
+                    fill={m === 'N' ? 'var(--gauge-accent)' : 'var(--fg-3)'}
                     letterSpacing="0"
                   >
                     {m}
@@ -109,10 +109,12 @@ export function HeadingGauge({ headingDeg, gpsActive }: HeadingGaugeProps) {
                   opacity: hasHeading ? 1 : 0.3,
                 }}
               >
-                {/* North-pointing needle (red) — rounded tip via path */}
+                {/* North-pointing needle — follows --gauge-accent so it
+                    matches the rest of the gauge tint (red in dark
+                    themes, royal blue in light) */}
                 <path
                   d="M32,11 Q29.5,21 29,32 L35,32 Q34.5,21 32,11 Z"
-                  fill="var(--accent)"
+                  fill="var(--gauge-accent)"
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />

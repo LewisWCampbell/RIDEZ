@@ -6,10 +6,10 @@
   background: color-mix(in oklab, #000 60%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
+  border: 1px solid color-mix(in oklab, var(--gauge-accent) 35%, transparent);
   border-radius: 8px;
   box-shadow:
-    0 0 10px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+    0 0 10px color-mix(in oklab, var(--gauge-accent) 18%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.5);
   height: 100%;
 }
@@ -97,11 +97,11 @@
   font-size: 10px;
   font-family: var(--font-mono);
   letter-spacing: var(--tracking-wider);
-  color: var(--neon-cyan);
+  color: var(--gauge-accent);
   font-weight: 800;
   text-transform: uppercase;
   line-height: 1;
-  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--gauge-accent) 50%, transparent);
 }
 
 .body {
@@ -116,7 +116,7 @@
 
 .compass {
   display: block;
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-cyan) 30%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--gauge-accent) 30%, transparent));
 }
 
 .readout {
@@ -132,9 +132,9 @@
   font-size: 18px;
   font-weight: 900;
   line-height: 1;
-  color: var(--neon-cyan);
+  color: var(--gauge-accent);
   letter-spacing: -0.04em;
-  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--gauge-accent) 50%, transparent);
 }
 
 .degrees {

@@ -291,14 +291,20 @@
   flex: 0 0 var(--tool-col-w);
 }
 
-/* Each label gets its colored neon glow as the FIRST shadow (top of
- * the stack) and a subtle dark drop as the LAST (behind everything),
- * so glyphs read against any map content underneath without losing
- * the neon halo. */
-.labelHeading { color: var(--neon-cyan);  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan)  50%, transparent), 0 2px 3px rgba(0, 0, 0, 0.85); }
-.labelGForce  { color: var(--accent);     text-shadow: 0 0 6px color-mix(in oklab, var(--accent)     50%, transparent), 0 2px 3px rgba(0, 0, 0, 0.85); }
-.labelHorizon { color: var(--warn);       text-shadow: 0 0 6px color-mix(in oklab, var(--warn)       50%, transparent), 0 2px 3px rgba(0, 0, 0, 0.85); }
-.labelRating  { color: var(--neon-red);   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-red)   55%, transparent), 0 2px 3px rgba(0, 0, 0, 0.85); }
+/* Each label follows --gauge-accent so the whole bottom HUD reads
+ * as a single instrumentation cluster — red in dark themes, royal
+ * blue in light. Used to be four different neon hues (cyan / red /
+ * amber / red) which fought each other for attention; one accent
+ * gives a calmer dash-like feel and matches the gauges underneath. */
+.labelHeading,
+.labelGForce,
+.labelHorizon,
+.labelRating {
+  color: var(--gauge-accent);
+  text-shadow:
+    0 0 6px color-mix(in oklab, var(--gauge-accent) 50%, transparent),
+    0 2px 3px rgba(0, 0, 0, 0.85);
+}
 
 /* ── Bottom bar — ONE unified surface ─────────────────────────────────
  *
