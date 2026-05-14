@@ -53,6 +53,16 @@ export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
       <div className={styles.hero}>
         <div className={styles.brand}>
           <div className={styles.title}>RIDEZ</div>
+          {/* Racing stripes — green → yellow → orange → red, mirroring
+              the road-score colour gradient elsewhere in the app
+              (low-score → high-score). Purely decorative, no
+              interaction. */}
+          <div className={styles.brandStripes} aria-hidden="true">
+            <span className={`${styles.stripe} ${styles.stripeGreen}`} />
+            <span className={`${styles.stripe} ${styles.stripeYellow}`} />
+            <span className={`${styles.stripe} ${styles.stripeOrange}`} />
+            <span className={`${styles.stripe} ${styles.stripeRed}`} />
+          </div>
           <div className={styles.subtitle}>Driving HUD · PWA</div>
         </div>
 

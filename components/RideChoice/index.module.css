@@ -73,6 +73,44 @@
     0 0 28px color-mix(in oklab, var(--neon-red) 45%, transparent);
   line-height: 1;
 }
+
+/* ── Racing stripes ──────────────────────────────────────────────
+ *
+ * Four short coloured bars in the road-score gradient order:
+ * green → yellow → orange → red. Purely decorative. Sized to span
+ * a touch narrower than the 38-px RIDEZ wordmark above them so
+ * they read as "underline accent" rather than a separate element.
+ * Each stripe has its own neon glow that picks up its own colour,
+ * tying back to the score-gradient identity used on scored roads
+ * on the map. */
+.brandStripes {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.stripe {
+  display: inline-block;
+  width: 30px;
+  height: 5px;
+  border-radius: 2px;
+}
+.stripeGreen {
+  background: #22c55e;
+  box-shadow: 0 0 8px color-mix(in oklab, #22c55e 65%, transparent);
+}
+.stripeYellow {
+  background: #facc15;
+  box-shadow: 0 0 8px color-mix(in oklab, #facc15 65%, transparent);
+}
+.stripeOrange {
+  background: #f97316;
+  box-shadow: 0 0 8px color-mix(in oklab, #f97316 70%, transparent);
+}
+.stripeRed {
+  background: #e10600;
+  box-shadow: 0 0 8px color-mix(in oklab, #e10600 70%, transparent);
+}
+
 .subtitle {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -286,6 +324,17 @@
   }
   .title {
     font-size: 28px;
+  }
+  /* Scale the racing stripes down with the title in landscape so
+   * the four-stripe block doesn't extend wider than the wordmark
+   * above it. */
+  .brandStripes {
+    margin-top: 4px;
+    gap: 3px;
+  }
+  .stripe {
+    width: 22px;
+    height: 4px;
   }
   .subtitle {
     font-size: 9px;
