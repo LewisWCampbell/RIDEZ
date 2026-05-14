@@ -17,8 +17,12 @@
 }
 
 /* Solid-bar mode — frame goes away; the bar provides the outer shell.
- * Compact paddings + smaller G-pad so the readout fits the partition,
- * and contents centered horizontally inside the section. */
+ * Compact paddings, contents centered horizontally inside the section.
+ * The pad gets the outer-left tach-pod cell since the HUD rearrange
+ * (1.8× flex share + curved bezel), so it can afford to be bigger
+ * than the prior compact 44 px sizing — bumped to 64 px so the
+ * cornering circles, axis lines, and current-G dot all read at a
+ * glance from a driving position. */
 [data-bar-mode='solid'] .wrap {
   background: transparent;
   border: none;
@@ -33,8 +37,8 @@
   justify-content: center;
 }
 [data-bar-mode='solid'] .pad {
-  width: 44px !important;
-  height: 44px !important;
+  width: 64px !important;
+  height: 64px !important;
 }
 [data-bar-mode='solid'] .body {
   gap: 5px;
@@ -94,10 +98,10 @@
 }
 
 .pad {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--gauge-accent) 25%, transparent));
+  filter: drop-shadow(0 0 8px color-mix(in oklab, var(--gauge-accent) 25%, transparent));
 }
 
 .currentDot {
