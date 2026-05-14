@@ -280,11 +280,14 @@
   text-overflow: ellipsis;
   padding: 0 4px;
 }
-/* Match the bar's flex weights below: HEADING + RATING cells get
+/* Match the bar's flex weights below: G-FORCE + HEADING cells get
  * ~1.8× share so labels stay centered above the wider tachometer
- * pods. TOOLS cell is fixed-width to match the bar's tool column. */
-.labelCell.labelHeading,
-.labelCell.labelRating {
+ * pods at the outer edges. TOOLS cell is fixed-width to match the
+ * bar's tool column. (Was HEADING + RATING getting 1.8×; with
+ * Rating removed and Heading promoted to the outer-right pod,
+ * G-Force takes over the outer-left pod and matches the same width.) */
+.labelCell.labelGForce,
+.labelCell.labelHeading {
   flex: 1.8 1 0;
 }
 .labelCell.labelTools {
@@ -293,13 +296,10 @@
 
 /* Each label follows --gauge-accent so the whole bottom HUD reads
  * as a single instrumentation cluster — red in dark themes, royal
- * blue in light. Used to be four different neon hues (cyan / red /
- * amber / red) which fought each other for attention; one accent
- * gives a calmer dash-like feel and matches the gauges underneath. */
+ * blue in light. */
 .labelHeading,
 .labelGForce,
-.labelHorizon,
-.labelRating {
+.labelHorizon {
   color: var(--gauge-accent);
   text-shadow:
     0 0 6px color-mix(in oklab, var(--gauge-accent) 50%, transparent),
@@ -530,11 +530,11 @@
 .bottomBar > .bottomTile:first-child {
   margin-left: 8px;
 }
-/* Right margin on the last gauge tile (RATING). Targeted by index
- * rather than :last-child because the slide handle is the last DOM
- * child of the bar (absolute-positioned, but :last-child would
- * still pick it up). */
-.bottomBar > .bottomTile:nth-child(5) {
+/* Right margin on the rightmost gauge tile (HEADING at nth-child(4)
+ * in the new 4-cell layout). Targeted by index rather than :last-child
+ * because the slide handle is the last DOM child of the bar
+ * (absolute-positioned, but :last-child would still pick it up). */
+.bottomBar > .bottomTile:nth-child(4) {
   margin-right: 8px;
 }
 
@@ -543,19 +543,19 @@
  * Each well's shape varies by position so the bar reads less like a
  * uniform strip of identical boxes and more like a classic dashboard
  * instrument cluster: oversized tachometer pods on the outer ends
- * (HEADING + RATING), smaller chamfered gauges flanking SCAN inside.
+ * (G-FORCE on the left, HEADING on the right) with a single smaller
+ * chamfered gauge (HORIZON) just to the right of SCAN.
  *
- * Per-position shapes:
- *   #1 HEADING  — tach pod, big radius on outer-left, small on inner-right
- *   #2 G-FORCE  — pentagon, top-right chamfer (points inward to SCAN)
- *   #3 SCAN     — direct child, no well (raised dome)
- *   #4 HORIZON  — pentagon, top-left chamfer (mirrors G-FORCE)
- *   #5 RATING   — tach pod, big radius on outer-right, small on inner-left
+ * Per-position shapes (4 cells + slide handle):
+ *   #1 G-FORCE — tach pod, big radius on outer-left
+ *   #2 SCAN    — direct child, no well (raised dome)
+ *   #3 HORIZON — pentagon, top-left chamfer (points inward to SCAN)
+ *   #4 HEADING — tach pod, big radius on outer-right
  *
- * Pods get ~1.8× the flex share of the inner gauges and a radial
- * color wash from their gauge's identity hue. Deep inset shadow with
- * a vignette makes the pod face read as "sunken bezel housing a
- * circular instrument" rather than a flat rectangle. */
+ * Pods get ~1.8× the flex share of the inner gauge and a radial wash
+ * in --gauge-accent so the dial face reads as "sunken bezel housing
+ * a circular instrument" with the same theme tint as the gauges
+ * inside. */
 
 .bottomBar > .bottomTile:nth-child(1) {
   flex: 1.8 1 0;
@@ -563,7 +563,7 @@
   border-radius: 38px 14px 14px 38px;
   background: radial-gradient(
     ellipse 70% 90% at 35% 50%,
-    color-mix(in oklab, var(--neon-cyan) 10%, color-mix(in oklab, #000 58%, transparent)),
+    color-mix(in oklab, var(--gauge-accent) 10%, color-mix(in oklab, #000 58%, transparent)),
     color-mix(in oklab, #000 68%, transparent) 75%
   );
   box-shadow:
@@ -572,16 +572,11 @@
     inset 0 -1px 0 rgba(255, 255, 255, 0.07),
     inset 0 0 22px rgba(0, 0, 0, 0.35);
 }
-.bottomBar > .bottomTile:nth-child(2) {
-  clip-path: polygon(
-    0 0,
-    calc(100% - 14px) 0,
-    100% 14px,
-    100% 100%,
-    0 100%
-  );
-}
-.bottomBar > .bottomTile:nth-child(4) {
+.bottomBar > .bottomTile:nth-child(3) {
+  /* Pentagon — top-left chamfer points inward toward the SCAN tool
+   * column sitting at nth-child(2). The mirror-pair pentagon
+   * (top-right chamfer) is gone now that G-FORCE has moved out to
+   * the outer pod position. */
   clip-path: polygon(
     14px 0,
     100% 0,
@@ -590,13 +585,13 @@
     0 14px
   );
 }
-.bottomBar > .bottomTile:nth-child(5) {
+.bottomBar > .bottomTile:nth-child(4) {
   flex: 1.8 1 0;
   clip-path: none;
   border-radius: 14px 38px 38px 14px;
   background: radial-gradient(
     ellipse 70% 90% at 65% 50%,
-    color-mix(in oklab, var(--neon-red) 10%, color-mix(in oklab, #000 58%, transparent)),
+    color-mix(in oklab, var(--gauge-accent) 10%, color-mix(in oklab, #000 58%, transparent)),
     color-mix(in oklab, #000 68%, transparent) 75%
   );
   box-shadow:
@@ -648,10 +643,12 @@
   }
 
   /* Bottom bar in portrait — same "built into the phone" treatment
-   * as landscape. 3-row CSS grid: gauges in 2×2 + tool column
-   * (search + scan stacked) spanning the bottom row. Chassis
-   * extends to the screen bottom; padding-bottom = home-indicator
-   * inset keeps the content above it. */
+   * as landscape. 3-row CSS grid for the new 3-gauge layout:
+   *   row 1: G-FORCE | HEADING       (mirrors landscape's outer pods)
+   *   row 2: HORIZON spans both cols (single full-width gauge)
+   *   row 3: toolColumn spans both cols (thumb-reachable bottom)
+   * Chassis extends to the screen bottom; padding-bottom =
+   * home-indicator inset keeps the content above it. */
   .bottomBar {
     left: 0;
     right: 0;
@@ -669,44 +666,37 @@
     grid-template-rows: auto auto auto;
   }
 
-  /* Children in source order:
-   *   1: HEADING tile  → row 1, col 1
-   *   2: G-FORCE tile  → row 1, col 2
-   *   3: toolColumn    → row 3, both cols (thumb-reachable bottom)
-   *   4: HORIZON tile  → row 2, col 1
-   *   5: RATING tile   → row 2, col 2
+  /* Children in source order (matches BasicHud JSX):
+   *   1: G-FORCE tile  → row 1, col 1
+   *   2: toolColumn    → row 3, both cols (thumb-reachable bottom)
+   *   3: HORIZON tile  → row 2, spans both cols
+   *   4: HEADING tile  → row 1, col 2
    *   (slideHandle is absolute-positioned, not in the grid flow.) */
   .bottomBar > :nth-child(1) { grid-row: 1; grid-column: 1; }
-  .bottomBar > :nth-child(2) { grid-row: 1; grid-column: 2; }
   .bottomBar > .toolColumn { grid-row: 3; grid-column: 1 / -1; }
-  .bottomBar > :nth-child(4) { grid-row: 2; grid-column: 1; }
-  .bottomBar > :nth-child(5) { grid-row: 2; grid-column: 2; }
+  .bottomBar > :nth-child(3) { grid-row: 2; grid-column: 1 / -1; }
+  .bottomBar > :nth-child(4) { grid-row: 1; grid-column: 2; }
 
   /* Each well is a fixed-height tile inside the grid cell, no flex
-   * sizing applies in grid mode. 120px gives the RATING tile's
-   * vertically-stacked content (2×2 records grid ~27px + 2px gap +
-   * 76px rev-counter + 8px tile padding ≈ 113px) ~7px of breathing
-   * room so nothing brushes the bottom. */
+   * sizing applies in grid mode. 120 px keeps the gauges legible
+   * without stretching the bar's overall height. */
   .bottomBar > .bottomTile {
     flex: none;
     margin: 0;
     width: 100%;
     height: 120px;
   }
-  /* In the portrait grid each cell is the same size — drop any flex
-   * sizing leftover from the landscape rules. */
-  .bottomBar > .bottomTile:nth-child(5) {
-    flex: none;
-    margin: 0;
-  }
-  /* Drop the landscape arcade clip-paths — in the grid layout the
-   * outer tach pods don't need their curved-end shape. */
+  /* Drop the landscape arcade clip-paths + tach-pod radial gradients
+   * — in the grid layout each cell is a uniform rectangle, no
+   * curved-end shape needed. The radial pod tint is also dropped so
+   * portrait reads as a simpler tile grid rather than the
+   * dashboard-cluster shaping landscape gets. */
   .bottomBar > .bottomTile:nth-child(1),
-  .bottomBar > .bottomTile:nth-child(2),
-  .bottomBar > .bottomTile:nth-child(4),
-  .bottomBar > .bottomTile:nth-child(5) {
+  .bottomBar > .bottomTile:nth-child(3),
+  .bottomBar > .bottomTile:nth-child(4) {
     clip-path: none;
     background: color-mix(in oklab, #000 55%, transparent);
+    border-radius: 10px;
   }
 
   /* Tool column in portrait: full-width row at the bottom, search
@@ -724,11 +714,17 @@
     display: none;
   }
 
-  /* Camera alert sits ABOVE the dock. 2 gauge rows × 120px + 1 gap
-   * × 6px + ~80px tool-column row + 6px top padding + 60px bottom
-   * buffer ≈ 392px content, plus the iOS home-indicator inset
-   * below for the chassis itself. */
+  /* Camera alert sits ABOVE the dock. Bar content height stayed
+   * structurally identical when the Rating tile was removed:
+   *   row 1 (G-FORCE | HEADING)   120 px
+   *   row 2 (HORIZON spans both)  120 px
+   *   row 3 (toolColumn)          ~80 px
+   *   2 gaps × 6 px               12 px
+   *   top padding                  6 px
+   *   bottom buffer               60 px
+   *   ≈ 398 px content, plus the iOS home-indicator inset below
+   *   for the chassis itself. */
   .cameraAlertSlot {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 392px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 398px);
   }
 }

@@ -8,7 +8,6 @@ import { MapCanvas } from '@/components/MapCanvas';
 import { HeadingGauge } from '@/components/Gauges/HeadingGauge';
 import { LateralGGauge } from '@/components/Gauges/LateralGGauge';
 import { PitchRoll } from '@/components/Gauges/PitchRoll';
-import { RatingRecordsTile } from '@/components/RatingRecordsTile';
 import { ScanButton } from '@/components/ScanButton';
 import { SpotifyBar } from '@/components/SpotifyBar';
 import { FollowButton } from '@/components/FollowButton';
@@ -179,27 +178,38 @@ export function BasicHud({
         </div>
       )}
 
-      {/* Label strip — 5 cells aligned to the bar's gauge sections + the
+      {/* Label strip — 4 cells aligned to the bar's gauge sections + the
        * center tool column (search + scan). Each label sits over its
-       * cell. The TOOLS cell label is hidden since the two pills under
-       * it (SearchBar + ScanButton) carry their own copy. */}
+       * cell. The TOOLS cell label is empty since the two pills under
+       * it (SearchBar + ScanButton) carry their own copy.
+       *
+       * Order matches the bar's DOM order below:
+       *   G-FORCE | (tools) | HORIZON | HEADING
+       *
+       * (Was HEADING / G-FORCE / tools / HORIZON / RATING · RECORDS;
+       * Rating was dropped + Heading promoted to the outer-right
+       * tachometer pod so HEADING — the primary navigation reading
+       * for a driver — gets the wider, easier-to-read instrument
+       * slot at the edge of the bar.) */}
       <div className={styles.labelStrip} aria-hidden="true">
-        <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
         <span className={`${styles.labelCell} ${styles.labelGForce}`}>G-FORCE</span>
         <span className={`${styles.labelCell} ${styles.labelTools}`} />
         <span className={`${styles.labelCell} ${styles.labelHorizon}`}>HORIZON</span>
-        <span className={`${styles.labelCell} ${styles.labelRating}`}>RATING · RECORDS</span>
+        <span className={`${styles.labelCell} ${styles.labelHeading}`}>HEADING</span>
       </div>
 
       {/* Bottom bar — ONE unified glass shell. Gauges sit in SUNKEN
        * wells; the center column holds the SearchBar + ScanButton
        * stacked as a "discovery tools" cluster. `data-bar-mode="solid"`
        * flips each gauge component to drop its own frame and use the
-       * bar's shell instead. */}
+       * bar's shell instead.
+       *
+       * Layout (4 cells, landscape):
+       *   #1 G-FORCE   — tach pod (was HEADING's slot)
+       *   #2 toolColumn — SCAN + SEARCH stack (unchanged)
+       *   #3 HORIZON   — pentagon (was at #4)
+       *   #4 HEADING   — tach pod, outer-right (was RATING's slot) */}
       <div className={styles.bottomBar} data-bar-mode="solid">
-        <div className={styles.bottomTile}>
-          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
-        </div>
         <div className={styles.bottomTile}>
           <LateralGGauge motionActive={motionActive} />
         </div>
@@ -218,7 +228,7 @@ export function BasicHud({
           <PitchRoll />
         </div>
         <div className={styles.bottomTile}>
-          <RatingRecordsTile />
+          <HeadingGauge headingDeg={sample?.headingDeg ?? null} gpsActive={gpsActive} />
         </div>
         {/* Slide handle — placed AFTER the tiles so `:nth-child(N)`
             rules on .bottomTile line up with the visual order. */}
