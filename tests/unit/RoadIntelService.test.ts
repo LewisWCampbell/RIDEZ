@@ -145,6 +145,78 @@ describe('createRoadIntelClient', () => {
     vi.unstubAllGlobals();
   });
 
+  it('funFinder returns features + source from a live response', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          source: 'live',
+          roads: [
+            {
+              name: 'Mulholland Drive',
+              total_score: 8.5,
+              scores: { curvature: 9.0, elevation: 7.5 },
+              geometries_wkt: ['LINESTRING(-118.41 34.12, -118.42 34.13)'],
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+    const client = createRoadIntelClient('http://localhost:8000/api/v1');
+    const result = await client.funFinder(34.12, -118.41, 3000);
+    expect(result).not.toBeNull();
+    expect(result?.source).toBe('live');
+    expect(result?.features).toHaveLength(1);
+    // 0-10 scale from backend → 0-100 internal
+    expect(result?.features[0]?.total_score).toBeCloseTo(85);
+    vi.unstubAllGlobals();
+  });
+
+  it('funFinder marks results as cached when the backend served from DB fallback', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          source: 'cache',
+          roads: [
+            {
+              name: 'PCH',
+              total_score: 7.2,
+              scores: { curvature: 7.5, elevation: 6.0 },
+              geometries_wkt: ['LINESTRING(-118.7 34.0, -118.8 34.05)'],
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+    // Different coords from the prior test so we don't hit the
+    // module-scope funFinderCache. (Quantised at 3 decimals.)
+    const client = createRoadIntelClient('http://localhost:8000/api/v1');
+    const result = await client.funFinder(34.05, -118.7, 3000);
+    expect(result?.source).toBe('cache');
+    expect(result?.features).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('funFinder returns null on a 503 (live failed AND cache empty)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ detail: 'Live scan failed and no cached results' }),
+          { status: 503 },
+        ),
+      ),
+    );
+    const client = createRoadIntelClient('http://localhost:8000/api/v1');
+    // Use yet another distinct coord pair to dodge the in-memory cache.
+    const result = await client.funFinder(40.0, -100.0, 3000);
+    expect(result).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it('strips trailing slash on baseUrl', async () => {
     const fetchSpy = vi.fn<typeof fetch>(async () =>
       new Response(JSON.stringify({ routes: [] }), { status: 200 }),

@@ -347,18 +347,25 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           `[ScanArea] requesting fun-finder lat=${lat.toFixed(4)} ` +
             `lon=${lon.toFixed(4)} radius_m=${radiusM} via ${ROAD_INTEL_URL}`,
         );
-        const roads = await roadIntel.funFinder(lat, lon, radiusM);
-        if (roads === null) {
+        const result = await roadIntel.funFinder(lat, lon, radiusM);
+        if (result === null) {
+          // 503 from backend (live failed AND DB cache was empty),
+          // 4xx, transport error, or the 75 s client timeout — the
+          // user gets a real failure state in the picker either way.
           console.warn(
-            '[ScanArea] backend returned an error (likely Railway 502 — ' +
-              'Overpass+scoring timed out). Try a smaller radius.',
+            '[ScanArea] backend returned an error. Live scan failed and ' +
+              'no cached results were available for this area. ' +
+              'Try a smaller radius or a different spot.',
           );
           return {
             status: 'error',
             reason: 'backend unreachable or timed out',
           };
         }
-        console.info(`[ScanArea] resolved with ${roads.length} road feature(s)`);
+        const { features: roads, source } = result;
+        console.info(
+          `[ScanArea] resolved with ${roads.length} road feature(s) (source=${source})`,
+        );
         if (roads.length > 0) {
           // Upsert into the sticky set so subsequent bbox refreshes
           // keep these roads on screen until the user reloads.
@@ -375,7 +382,12 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           // session — subsequent scans just append more.)
           useMapControl.getState().setHasScannedRoads(true);
         }
-        return { status: 'ok', synced: roads.length, found: roads.length };
+        return {
+          status: 'ok',
+          synced: roads.length,
+          found: roads.length,
+          source,
+        };
       };
       useMapControl.getState().setScan(scanHandler);
     }

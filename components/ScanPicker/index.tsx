@@ -26,12 +26,17 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
 
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  // Three distinct outcome states:
-  //   - idle:     pre-scan or after a successful close (green theme)
+  // Four distinct outcome states:
+  //   - idle:     pre-scan or after a successful live close (green theme)
+  //   - cached:   live osmnx pull failed but the backend served stored
+  //               roads from its DB cache — results are still good,
+  //               just possibly stale (cyan theme, auto-dismiss)
   //   - empty:    backend was reached, returned 0 roads matching
   //               min_score (amber theme, auto-dismiss after a beat)
   //   - failed:   request actually broke (red theme, retry CTA)
-  const [outcome, setOutcome] = useState<'idle' | 'empty' | 'failed'>('idle');
+  const [outcome, setOutcome] = useState<
+    'idle' | 'cached' | 'empty' | 'failed'
+  >('idle');
 
   // SSR / portal-safety gate.
   const [mounted, setMounted] = useState(false);
@@ -53,12 +58,29 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     setScanning(false);
 
     // ── Success with at least one road — flash + auto-dismiss ────
+    //
+    // We distinguish live vs cache here so the user knows when
+    // they're looking at fresh osmnx data vs the backend's stored
+    // snapshot. Both are valid results; cache just means "the live
+    // pull died but we had this on file from a previous scan".
     if (result?.status === 'ok' && result.synced && result.synced > 0) {
-      setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
+      const fromCache = result.source === 'cache';
+      if (fromCache) {
+        setOutcome('cached');
+        setMessage(
+          `+${result.synced} CACHED ROAD${result.synced === 1 ? '' : 'S'}`,
+        );
+      } else {
+        setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
+      }
+      // Hold cache badge ~1 s longer than the live success flash so
+      // the user has time to register that the result came from the
+      // fallback path.
+      const dismissMs = fromCache ? 3500 : 2500;
       window.setTimeout(() => {
         setScanPicker({ active: false });
         onClose?.();
-      }, 2500);
+      }, dismissMs);
       return;
     }
 
@@ -111,9 +133,11 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
   const hint =
     outcome === 'failed'
       ? 'Request didn’t make it through. Try a smaller radius or a different spot, then retry.'
-      : outcome === 'empty'
-        ? 'No roads here scored above the fun threshold. Try a different area.'
-        : 'Drag the map to centre the scan area · drag the handle to set radius';
+      : outcome === 'cached'
+        ? 'Live scan unavailable — showing stored results from a previous scan of this area.'
+        : outcome === 'empty'
+          ? 'No roads here scored above the fun threshold. Try a different area.'
+          : 'Drag the map to centre the scan area · drag the handle to set radius';
 
   const overlay = (
     <div className={styles.wrap} role="dialog" aria-label="Scan area picker">

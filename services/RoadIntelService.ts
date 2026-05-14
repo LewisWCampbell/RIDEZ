@@ -72,9 +72,32 @@ export function routesToGeoJson(routes: RouteFeature[]): RouteFeatureCollection 
   return { type: 'FeatureCollection', features };
 }
 
+/**
+ * Where a fun-finder response came from.
+ *   - 'live':  fresh osmnx/Overpass pull (the happy path).
+ *   - 'cache': DB fallback because the live pull failed or was empty
+ *              for this area. Scores may be hours/days stale but the
+ *              user gets *something* instead of "SCAN FAILED".
+ */
+export type FunFinderSource = 'live' | 'cache';
+
+export type FunFinderResult = {
+  features: RouteFeature[];
+  source: FunFinderSource;
+};
+
 /** Result of a POST /routes/sync call. Discriminated union on `status`. */
 export type SyncResult =
-  | { status: 'ok'; synced: number; found: number; skipped_dupes?: number; took_ms?: number; reason?: string }
+  | {
+      status: 'ok';
+      synced: number;
+      found: number;
+      /** Whether the backend served from live OSM or its DB cache. */
+      source?: FunFinderSource;
+      skipped_dupes?: number;
+      took_ms?: number;
+      reason?: string;
+    }
   | { status: 'skipped'; reason: string; existing?: number }
   | { status: 'error'; reason: string };
 
@@ -98,19 +121,25 @@ export type RoadIntelClient = {
    * Live "find fun roads around me" — calls GET /routes/fun-finder, which
    * pulls fresh OSM data, scores it on five features (curvature, elevation,
    * traffic, road quality, continuity), and returns the merged result.
-   * Replaces the older POST /routes/sync endpoint that wrote scored roads
-   * to the DB; with the new backend, fun-finder results are transient and
-   * the caller has to render them directly.
+   * The backend now ALSO writes successful results to its road_segments
+   * DB so subsequent calls in the same area can fall back to a cached
+   * snapshot when the live pull dies — that's what the `source` field
+   * communicates.
    *
    * Scores are normalised to a 0-100 scale before being returned (the
    * upstream service emits 0-10) so they're directly comparable to
    * /routes/search results and feed the same color expression.
    *
    * Return values:
-   *   - `RouteFeature[]` (possibly empty) on a successful 2xx response
-   *   - `null` on a failed request (HTTP non-2xx, network error, or
-   *      Railway 502 from a backend timeout). Callers should treat
-   *      this as "fetch broke" not "no roads in this area".
+   *   - `{ features, source }` on success. `source: 'live'` means a
+   *     fresh osmnx pull; `source: 'cache'` means the backend served
+   *     from its DB fallback because the live pull failed or was
+   *     empty. Either way the features are renderable; the caller
+   *     just may want to surface "CACHED RESULTS" to the user.
+   *   - `null` on a hard failure (HTTP non-2xx including the 503 the
+   *     backend now raises when *both* live and cache miss, or a
+   *     network error / fetch abort). Callers should treat this as
+   *     "fetch broke" — not "no roads in this area".
    *
    * `limit` defaults to 20 — the backend supports up to 200 but the
    * UI is built around a top-20 list. Server-side cap keeps the
@@ -122,7 +151,7 @@ export type RoadIntelClient = {
     radiusM?: number,
     limit?: number,
     signal?: AbortSignal,
-  ) => Promise<RouteFeature[] | null>;
+  ) => Promise<FunFinderResult | null>;
 
   /**
    * @deprecated The new backend dropped POST /routes/sync. Kept here only
@@ -166,13 +195,16 @@ function mergeSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
  * of the same area within the TTL is instant rather than burning
  * another 5-15 s waiting on Overpass.
  *
- * Cache only holds SUCCESSFUL responses — failures aren't worth
- * caching since the user is likely to want a fresh attempt.
+ * Cache only holds SUCCESSFUL responses (live OR backend-cache).
+ * Failures aren't worth caching since the user is likely to want
+ * a fresh attempt; the `source` is carried through so the picker
+ * can still flag a result as cached even when re-served from this
+ * in-memory layer.
  */
 const FUN_FINDER_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const funFinderCache = new Map<
   string,
-  { expiry: number; features: RouteFeature[] }
+  { expiry: number; features: RouteFeature[]; source: FunFinderSource }
 >();
 function funFinderCacheKey(
   lat: number,
@@ -253,9 +285,10 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       if (cached && cached.expiry > Date.now()) {
         console.info(
           `[RoadIntel] fun-finder CACHE HIT → ${cached.features.length} feature(s) ` +
-            `(age ${Math.round((FUN_FINDER_TTL_MS - (cached.expiry - Date.now())) / 1000)}s)`,
+            `(source=${cached.source}, ` +
+            `age ${Math.round((FUN_FINDER_TTL_MS - (cached.expiry - Date.now())) / 1000)}s)`,
         );
-        return cached.features;
+        return { features: cached.features, source: cached.source };
       }
       // Expired entry — drop it so the Map doesn't grow without bound.
       if (cached) funFinderCache.delete(cacheKey);
@@ -288,6 +321,7 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
           return null;
         }
         const json = (await res.json()) as {
+          source?: FunFinderSource;
           roads?: Array<{
             name: string | null;
             total_score: number;
@@ -296,6 +330,10 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
           }>;
         };
         const roads = json.roads ?? [];
+        // Default to 'live' for back-compat with older backend deploys
+        // that don't include the field yet. Once the new backend rolls
+        // out everywhere this defaulting is a no-op.
+        const source: FunFinderSource = json.source ?? 'live';
         const features: RouteFeature[] = [];
         // Fun-finder emits 0-10 scores; multiply to 0-100 so they line up
         // with /routes/search results and the color expression that
@@ -317,18 +355,21 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
           }
         }
         console.info(
-          `[RoadIntel] fun-finder → ${features.length} feature(s) from ${roads.length} road(s)`,
+          `[RoadIntel] fun-finder → ${features.length} feature(s) from ${roads.length} road(s) (source=${source})`,
         );
         // Stash the successful response so a re-scan of this same
         // quantised cell within the TTL avoids hitting the backend
         // again. We cache even on a zero-road result — that's still
         // a "the answer is no roads here" worth remembering for 5
-        // minutes rather than re-asking Overpass.
+        // minutes rather than re-asking Overpass. The source is
+        // preserved so the picker can still flag re-served cache
+        // results correctly.
         funFinderCache.set(cacheKey, {
           expiry: Date.now() + FUN_FINDER_TTL_MS,
           features,
+          source,
         });
-        return features;
+        return { features, source };
       } catch (e) {
         // Distinguish timeout from generic fetch failure for debug
         // purposes — the user only sees the picker's "FAILED" badge
@@ -350,12 +391,19 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
     async syncArea(centerLat, centerLon, radiusM = 3000, signal) {
       // Back-compat shim — the new backend has no /routes/sync, so route
       // through funFinder and report the count under the same shape.
+      // `source` is threaded through so callers can flag results that
+      // came from the backend's DB cache fallback.
       try {
-        const roads = await this.funFinder(centerLat, centerLon, radiusM, 20, signal);
-        if (roads === null) {
+        const result = await this.funFinder(centerLat, centerLon, radiusM, 20, signal);
+        if (result === null) {
           return { status: 'error', reason: 'backend unreachable (HTTP error / timeout)' };
         }
-        return { status: 'ok', synced: roads.length, found: roads.length };
+        return {
+          status: 'ok',
+          synced: result.features.length,
+          found: result.features.length,
+          source: result.source,
+        };
       } catch (e) {
         const reason = e instanceof Error ? e.message : 'network';
         return { status: 'error', reason };
