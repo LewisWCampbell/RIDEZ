@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 import {
@@ -7,6 +7,25 @@ import {
   MIN_RADIUS_M,
   MAX_RADIUS_M,
 } from '@/stores/mapControlStore';
+
+/**
+ * Best-effort warmup ping fired on picker mount, mirroring the
+ * one in services/RoadIntelService.ts. By the time the user has
+ * dragged the radius slider and tapped SCAN HERE (typically a
+ * few seconds), the Railway container is awake — even if it
+ * happened to be in cold-start state when the user opened the
+ * app. Fire-and-forget, no error handling needed.
+ */
+function pingBackend(): void {
+  const url = process.env['NEXT_PUBLIC_ROAD_INTEL_URL'];
+  if (!url || typeof window === 'undefined') return;
+  try {
+    const serverRoot = url.replace(/\/$/, '').replace(/\/api\/v\d+$/, '');
+    void fetch(`${serverRoot || url}/`, { method: 'GET' }).catch(() => {});
+  } catch {
+    /* ignored — purely opportunistic */
+  }
+}
 
 export type ScanPickerProps = {
   /** Fires when the user dismisses the picker (cancel OR after a
@@ -44,24 +63,92 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
   //               miss, or transport error (red theme, retry CTA)
   const [outcome, setOutcome] = useState<'idle' | 'empty' | 'failed'>('idle');
 
+  // Tracks the in-flight scan so the ✕ button can cancel a stuck
+  // request mid-flight instead of forcing the user to wait out the
+  // funFinder's 55 s × 2-attempt retry budget. A fresh controller
+  // is created per CONFIRM tap; ref-stored so a re-render from
+  // setScanning(true) doesn't lose the reference.
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Wall-clock start of the active scan + a ticking elapsed
+  // counter. Drives the "SCANNING 8s…" label so the user can see
+  // the request is making progress, not frozen — which is the
+  // single biggest perceived-latency win when Overpass is slow
+  // (the actual scan takes the same wall-clock time, but a
+  // counting label feels meaningfully faster than a static one).
+  const [scanStartTime, setScanStartTime] = useState<number | null>(null);
+  const [scanElapsed, setScanElapsed] = useState(0);
+
   // SSR / portal-safety gate.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  // Best-effort warmup ping the moment the picker mounts. The
+  // picker is conditionally rendered by BasicHud (mounts fresh on
+  // each SCAN-button tap), so this fires exactly once per picker
+  // session — the same number of warmups as user-initiated scans.
+  // By the time the user finishes adjusting the radius slider and
+  // taps SCAN HERE, the Railway container should be awake even if
+  // it happened to be in cold-start state when the picker opened.
+  useEffect(() => {
+    pingBackend();
+  }, []);
+
+  // Tick the elapsed-seconds counter every 500 ms while a scan is
+  // active. 500 ms (instead of 1000 ms) means the displayed second
+  // updates within ~half a second of the real elapsed value —
+  // closer to the user's intuition of a stopwatch and avoids the
+  // visual stutter where the counter could otherwise sit on the
+  // same value for ~999 ms.
+  useEffect(() => {
+    if (scanStartTime === null) {
+      setScanElapsed(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setScanElapsed(Math.floor((Date.now() - scanStartTime) / 1000));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [scanStartTime]);
 
   if (!active || !mounted) return null;
 
   async function handleConfirm(): Promise<void> {
     if (!scan || scanning) return;
+
+    // Per-confirm AbortController — gets aborted by handleCancel if
+    // the user taps ✕ while the request is still in flight.
+    // Ref-stored so handleCancel can reach it without re-rendering.
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setScanning(true);
     setMessage(null);
     setOutcome('idle');
+    setScanStartTime(Date.now());
+    setScanElapsed(0);
+
     let result: Awaited<ReturnType<typeof scan>> | null = null;
     try {
-      result = await scan(radiusM);
+      result = await scan(radiusM, undefined, undefined, controller.signal);
     } catch (e) {
-      console.error('[ScanPicker] scan handler threw', e);
+      // funFinder swallows aborts internally and returns null, but
+      // defend against an upstream throw just in case.
+      if (!controller.signal.aborted) {
+        console.error('[ScanPicker] scan handler threw', e);
+      }
     }
+
+    // If the user cancelled mid-scan, handleCancel has already
+    // aborted this controller and called setScanPicker({ active:
+    // false }) — the picker is unmounting on the next render. Bail
+    // before setScanning(false) etc., so we don't fire state
+    // updates on a component that's about to disappear and don't
+    // flash a phantom "SCAN FAILED" while the dismiss is in flight.
+    if (controller.signal.aborted) return;
+
     setScanning(false);
+    setScanStartTime(null);
 
     // ── Success with at least one road — flash + auto-dismiss ────
     //
@@ -105,7 +192,15 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
   }
 
   function handleCancel(): void {
-    if (scanning) return;
+    // Cancel mid-scan: abort the in-flight fetch so the user
+    // doesn't have to wait out the funFinder's ~110 s retry budget
+    // for the picker to free up. handleConfirm sees signal.aborted
+    // and bails before touching any state. The store update +
+    // onClose run unconditionally so the picker tears down right
+    // away regardless of whether a scan was running.
+    if (scanning && abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
     setScanPicker({ active: false });
     onClose?.();
   }
@@ -120,8 +215,15 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     return `${Math.round(miles)} mi`;
   };
 
+  // While scanning, show "SCANNING 7s…" so the user can see the
+  // request is in flight rather than frozen. Drops the count for
+  // the first second so the label doesn't flash "SCANNING 0s…"
+  // (would feel like a glitch); past 1 s the running count gives
+  // a clear sense that work is happening.
   const confirmLabel = scanning
-    ? 'SCANNING…'
+    ? scanElapsed > 0
+      ? `SCANNING ${scanElapsed}s…`
+      : 'SCANNING…'
     : outcome === 'failed'
       ? (message ?? 'RETRY')
       : (message ?? 'SCAN HERE');
@@ -237,8 +339,12 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
             type="button"
             className={styles.cancelBtn}
             onClick={handleCancel}
-            disabled={scanning}
-            aria-label="Cancel scan"
+            // Intentionally NOT disabled while scanning — clicking ✕
+            // mid-scan aborts the in-flight fetch via the
+            // abortControllerRef instead of waiting out the full
+            // retry budget. That's the single biggest "scanning
+            // takes forever" escape hatch.
+            aria-label={scanning ? 'Cancel scan in progress' : 'Cancel scan'}
           >
             ✕
           </button>

@@ -46,6 +46,12 @@ export type ScanHandler = (
    *  waiting for the camera to ease there. */
   centerLat?: number,
   centerLon?: number,
+  /** Threaded through to funFinder so the ScanPicker's ✕ button
+   *  can cancel an in-flight request mid-scan instead of having to
+   *  wait the full retry-budget (~110 s worst case) for it to time
+   *  out. ScanPicker creates a fresh AbortController per confirm
+   *  and aborts it when the user taps cancel while scanning. */
+  signal?: AbortSignal,
 ) => Promise<SyncResult | null>;
 export type FollowTriggerHandler = () => void;
 export type FlyToRouteHandler = (route: RouteFeature) => void;

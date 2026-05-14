@@ -308,6 +308,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         radiusM = 3000,
         centerLat?: number,
         centerLon?: number,
+        signal?: AbortSignal,
       ): Promise<SyncResult | null> => {
         const m = mapRef.current;
         if (!m || !roadIntel) {
@@ -326,7 +327,17 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           `[ScanArea] requesting fun-finder lat=${lat.toFixed(4)} ` +
             `lon=${lon.toFixed(4)} radius_m=${radiusM} via ${ROAD_INTEL_URL}`,
         );
-        const result = await roadIntel.funFinder(lat, lon, radiusM);
+        // Pass the caller's AbortSignal through to funFinder so the
+        // ScanPicker's ✕ button can cancel a stuck request without
+        // burning the full ~110 s retry budget. `limit=undefined`
+        // lets the funFinder default (20) stand.
+        const result = await roadIntel.funFinder(
+          lat,
+          lon,
+          radiusM,
+          undefined,
+          signal,
+        );
         if (result === null) {
           // 503 from backend (live failed AND DB cache was empty),
           // 4xx, transport error, or the 75 s client timeout — the
