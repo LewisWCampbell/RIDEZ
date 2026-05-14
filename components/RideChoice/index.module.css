@@ -1,13 +1,48 @@
+/* ── Entrance-screen scroll container ──────────────────────────────────
+ *
+ * globals.css locks `html, body { overflow: hidden }` so the driving
+ * HUD can pin to the viewport without rubber-banding. The entrance
+ * screen needs the opposite — install instructions + the setup
+ * checklist + the CTA together overflow short viewports (iPhone SE,
+ * any phone in landscape) — so this container becomes its own
+ * scroll surface to escape the body lock.
+ *
+ *   • `height: 100dvh` uses the *dynamic* viewport so iOS Safari's
+ *     collapsing URL bar doesn't crop the CTA out of reach.
+ *   • `overflow-y: auto` lets content taller than 100dvh scroll
+ *     naturally inside the root.
+ *   • `overscroll-behavior: contain` keeps the rubber-band from
+ *     escaping up to the locked body (no glitchy double-bounce).
+ *   • `-webkit-overflow-scrolling: touch` for momentum scroll on
+ *     older iOS WebViews. */
 .root {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh; /* fallback for browsers without dvh support */
+  height: 100dvh;
   background: var(--bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Pin the TopBar (RIDEZ wordmark + theme toggle) while the user
+ * scrolls — it's only 34 px tall so it doesn't eat valuable real
+ * estate, and the theme button stays reachable. */
+.root > header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .hero {
   position: relative;
-  flex: 1;
+  /* flex: 0 0 auto so the hero never gets squashed below its
+   * content height — scrolling is the right answer when content
+   * exceeds the viewport, not vertical compression that breaks
+   * the preview aspect ratio. */
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
