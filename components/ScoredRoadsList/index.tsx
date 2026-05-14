@@ -22,24 +22,31 @@ function tierOf(score: number): 'good' | 'great' | 'epic' {
 }
 
 /**
- * Two-mode results list for scored roads.
+ * Three-mode results list for scored roads.
  *
- *   - `centered` mode: large overlay in the middle of the viewport,
- *     portal'd to document.body so it escapes the right-stack column
- *     and covers the map. This is the initial "you just finished a
- *     scan, here are your results" state — survey-friendly, with a
- *     wider track and room for ~6 rows visible at once.
+ *   - `centered`: large overlay in the middle of the viewport,
+ *     portal'd to document.body so it escapes the right-stack
+ *     column. Initial "you just finished a scan, here are your
+ *     results" state, survey-friendly with ~6 rows visible.
  *
- *   - `tile` mode: the original compact panel docked into the right
- *     stack under the FOLLOW button. Reached either by tapping a
- *     road (the map flies to it, list shrinks out of the way so the
- *     user can look around) or by hitting the minimize chevron in
- *     the centered header.
+ *   - `tile`: the compact panel docked into the right stack under
+ *     the FOLLOW button. Reached by hitting the ⌃ minimize button
+ *     in the centered header (without picking a road). Header now
+ *     also carries a ▾ dropdown chevron to collapse further.
+ *
+ *   - `collapsed`: minimal pinned panel showing JUST the chosen
+ *     road (or a "tap ▾ to expand" hint if the user collapsed
+ *     without picking). Reached either by hitting the ▾ chevron
+ *     in the tile header, or automatically when the user picks a
+ *     road from the centered / tile list — the "shrink to just
+ *     the chosen road when we update" path. The ▴ chevron in the
+ *     collapsed header pops it back open to tile mode.
  *
  * Mode resets to `centered` on every fresh mount — and since the
- * component is conditionally rendered based on `pickerActive` and
- * `hasScannedRoads`, the picker-close + re-mount cycle on each new
- * scan naturally puts a fresh centered list in front of the user.
+ * component is conditionally rendered based on `pickerActive` /
+ * `hasScannedRoads`, the picker-close + re-mount cycle on each
+ * new scan naturally puts a fresh centered list in front of the
+ * user (and clears any previous selection).
  *
  * Legendary California roads still render as gold pins on the map
  * itself, not as a list section.
@@ -52,12 +59,20 @@ export function ScoredRoadsList() {
   const searchExpanded = useMapControl((s) => s.searchExpanded);
 
   // Pagination — start at 20, "Load more" reveals PAGE_SIZE more
-  // each tap.
+  // each tap. Only relevant in tile / centered modes.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  // 'centered' on every fresh mount; user actions (select a road,
-  // hit minimize) collapse it to 'tile'.
-  const [mode, setMode] = useState<'centered' | 'tile'>('centered');
+  // 'centered' on every fresh mount; user actions (minimize, pick a
+  // road, hit the dropdown chevron) move through the other modes.
+  const [mode, setMode] = useState<'centered' | 'tile' | 'collapsed'>(
+    'centered',
+  );
+
+  // The user's currently-chosen road. Set by handleSelect when they
+  // tap a row; rendered as the only row in collapsed mode so the
+  // panel stays useful (a "you picked this one" reminder + a
+  // re-center button) without dominating the screen.
+  const [selectedRoad, setSelectedRoad] = useState<RouteFeature | null>(null);
 
   // SSR / portal safety gate — createPortal needs document.body
   // which doesn't exist during server render.
@@ -105,14 +120,19 @@ export function ScoredRoadsList() {
 
   function handleSelect(r: RouteFeature): void {
     flyToRoute?.(r);
-    // Shrink to tile so the user can actually see the map's flyTo
-    // animation play out without a big overlay blocking it. Small
-    // delay so the press feels acknowledged before the layout
-    // change kicks in.
+    setSelectedRoad(r);
+    // After picking, shrink straight to the chosen-road view —
+    // skip the intermediate tile state. If we're starting from
+    // centered, the brief setTimeout lets the press feel
+    // acknowledged before the layout reshuffles.
     if (mode === 'centered') {
-      window.setTimeout(() => setMode('tile'), 180);
+      window.setTimeout(() => setMode('collapsed'), 180);
+    } else {
+      setMode('collapsed');
     }
   }
+
+  const isCollapsed = mode === 'collapsed';
 
   const content = (
     <div
@@ -122,11 +142,15 @@ export function ScoredRoadsList() {
       aria-label="Top scored roads"
     >
       <div className={styles.header}>
-        <span className={styles.headerTitle}>TOP ROADS</span>
-        <span className={styles.headerCount}>
-          {visible.length}
-          {remaining > 0 ? ` / ${deduped.length}` : ''}
+        <span className={styles.headerTitle}>
+          {isCollapsed && selectedRoad ? 'SELECTED' : 'TOP ROADS'}
         </span>
+        {!isCollapsed && (
+          <span className={styles.headerCount}>
+            {visible.length}
+            {remaining > 0 ? ` / ${deduped.length}` : ''}
+          </span>
+        )}
         {mode === 'centered' && (
           <button
             type="button"
@@ -138,38 +162,84 @@ export function ScoredRoadsList() {
             ⌃
           </button>
         )}
-      </div>
-      <ul className={styles.items}>
-        {visible.map((r, i) => (
-          <li key={`${r.name ?? 'road'}-${i}`}>
-            <button
-              type="button"
-              className={styles.row}
-              onClick={() => handleSelect(r)}
-              data-tier={tierOf(r.total_score)}
-            >
-              <span className={styles.name}>{r.name ?? 'Unnamed road'}</span>
-              <span className={styles.score}>★ {Math.round(r.total_score)}</span>
-            </button>
-          </li>
-        ))}
-        {remaining > 0 && (
-          <li className={styles.loadMoreSlot}>
-            <button
-              type="button"
-              className={styles.loadMoreBtn}
-              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-            >
-              Load {nextReveal} more
-            </button>
-          </li>
+        {mode !== 'centered' && (
+          <button
+            type="button"
+            className={styles.dropdownBtn}
+            onClick={() => setMode(isCollapsed ? 'tile' : 'collapsed')}
+            aria-label={isCollapsed ? 'Expand list' : 'Collapse list'}
+            aria-expanded={!isCollapsed}
+            title={isCollapsed ? 'Expand' : 'Collapse'}
+          >
+            {isCollapsed ? '▾' : '▴'}
+          </button>
         )}
-      </ul>
+      </div>
+
+      {/* Collapsed body: just the chosen road (or a hint when the
+       * user collapsed manually without picking). Otherwise: full
+       * list with pagination. */}
+      {isCollapsed ? (
+        selectedRoad ? (
+          <ul className={styles.items}>
+            <li key={selectedRoad.name ?? 'road'}>
+              <button
+                type="button"
+                className={styles.row}
+                onClick={() => flyToRoute?.(selectedRoad)}
+                data-tier={tierOf(selectedRoad.total_score)}
+              >
+                <span className={styles.name}>
+                  {selectedRoad.name ?? 'Unnamed road'}
+                </span>
+                <span className={styles.score}>
+                  ★ {Math.round(selectedRoad.total_score)}
+                </span>
+              </button>
+            </li>
+          </ul>
+        ) : (
+          <div className={styles.collapsedHint}>
+            {deduped.length} road{deduped.length === 1 ? '' : 's'} · tap ▾ to
+            expand
+          </div>
+        )
+      ) : (
+        <ul className={styles.items}>
+          {visible.map((r, i) => (
+            <li key={`${r.name ?? 'road'}-${i}`}>
+              <button
+                type="button"
+                className={styles.row}
+                onClick={() => handleSelect(r)}
+                data-tier={tierOf(r.total_score)}
+              >
+                <span className={styles.name}>{r.name ?? 'Unnamed road'}</span>
+                <span className={styles.score}>
+                  ★ {Math.round(r.total_score)}
+                </span>
+              </button>
+            </li>
+          ))}
+          {remaining > 0 && (
+            <li className={styles.loadMoreSlot}>
+              <button
+                type="button"
+                className={styles.loadMoreBtn}
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                Load {nextReveal} more
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
     </div>
   );
 
   // Centered mode escapes the right-stack column and overlays the
-  // map; tile mode stays in the right stack where BasicHud put us.
+  // map; tile + collapsed modes stay in the right stack where
+  // BasicHud put us.
   if (mode === 'centered' && mounted) {
     return createPortal(content, document.body);
   }
