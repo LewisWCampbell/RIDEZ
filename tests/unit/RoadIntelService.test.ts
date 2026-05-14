@@ -95,6 +95,21 @@ describe('routesToGeoJson', () => {
   });
 });
 
+/**
+ * createRoadIntelClient now fires a cold-start heartbeat ping to the
+ * FastAPI server root the moment the client is created. That counts
+ * as the first fetch call in every test, so test assertions on a
+ * spied fetch need to filter for the URL they care about rather
+ * than assuming `calls[0]` is theirs.
+ */
+function findFetchCall(fetchSpy: ReturnType<typeof vi.fn>, urlSubstring: string): string | null {
+  for (const call of fetchSpy.mock.calls) {
+    const url = String(call[0]);
+    if (url.includes(urlSubstring)) return url;
+  }
+  return null;
+}
+
 describe('createRoadIntelClient', () => {
   it('builds the search URL with all four bbox params', async () => {
     const fetchSpy = vi.fn<typeof fetch>(async () =>
@@ -110,8 +125,8 @@ describe('createRoadIntelClient', () => {
       max_lat: 34.2,
     });
 
-    expect(fetchSpy).toHaveBeenCalledOnce();
-    const calledUrl = String(fetchSpy.mock.calls[0]?.[0]);
+    const calledUrl = findFetchCall(fetchSpy, '/routes/search');
+    expect(calledUrl).not.toBeNull();
     expect(calledUrl).toContain('http://localhost:8000/api/v1/routes/search');
     expect(calledUrl).toContain('min_lat=34');
     expect(calledUrl).toContain('max_lat=34.2');
@@ -226,7 +241,8 @@ describe('createRoadIntelClient', () => {
     const client = createRoadIntelClient('http://localhost:8000/api/v1/');
     await client.fetchInBbox({ min_lon: 0, min_lat: 0, max_lon: 1, max_lat: 1 });
 
-    const calledUrl = String(fetchSpy.mock.calls[0]?.[0]);
+    const calledUrl = findFetchCall(fetchSpy, '/routes/search');
+    expect(calledUrl).not.toBeNull();
     expect(calledUrl).toContain('/api/v1/routes/search');
     expect(calledUrl).not.toContain('//routes/search');
 

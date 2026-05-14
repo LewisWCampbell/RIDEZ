@@ -218,8 +218,40 @@ function funFinderCacheKey(
   return `${qLat},${qLon},${radiusM},${limit}`;
 }
 
+/**
+ * Best-effort heartbeat ping to the FastAPI server root.
+ *
+ * Railway's container can sleep after idle periods (a few minutes on
+ * the Hobby plan). The cold-start penalty when the next user-initiated
+ * scan wakes it is 10–30 s of Python/osmnx re-import time *on top of*
+ * the real Overpass call — which sometimes pushes the round-trip
+ * past the client timeout and gets reported as "scan failed". Pinging
+ * the / endpoint when the client is created bypasses that: by the
+ * time the user actually taps SCAN, the worker is already warm.
+ *
+ * Fire-and-forget. We don't care about the response or any error;
+ * the side effect of waking the container is the entire goal.
+ */
+function warmupBackend(baseUrl: string): void {
+  // Strip /api/v1 suffix so we hit the FastAPI root (`/`) which returns
+  // a tiny JSON instantly. If the URL has no /api/vN segment, fall
+  // back to pinging the base URL itself — still wakes the container.
+  const root = baseUrl.replace(/\/$/, '');
+  const serverRoot = root.replace(/\/api\/v\d+$/, '') || root;
+  try {
+    void fetch(`${serverRoot}/`, { method: 'GET' }).catch(() => {});
+  } catch {
+    // Synchronous fetch construction failures (malformed URL etc.)
+    // also silently swallowed — this is purely opportunistic.
+  }
+}
+
 export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
   const root = baseUrl.replace(/\/$/, '');
+  // Kick off the cold-start heartbeat the moment the client is born.
+  // Created once per page load (in MapCanvas), so this fires exactly
+  // once per session — no noisy periodic pinging.
+  warmupBackend(baseUrl);
   return {
     async fetchInBbox(bbox, signal) {
       const url = new URL(`${root}/routes/search`);
@@ -299,13 +331,41 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       url.searchParams.set('radius_m', String(radiusM));
       url.searchParams.set('limit', String(limit));
       const urlStr = url.toString();
-      // Combine the caller's signal with a hard 75-second timeout —
-      // Railway's edge proxy 502s past that anyway, and a clean
-      // client-side abort gives us a TypeError we can map to a
-      // sensible "FAILED — timed out" message rather than letting
-      // the user stare at SCANNING… forever.
+
+      // ── Retry policy ────────────────────────────────────────────
+      //
+      // Failed requests are very often transient — a packet loss on
+      // mobile, a Railway 502 from a worker juggling concurrent
+      // scans, a brief Overpass hiccup. We retry once with a small
+      // backoff so the user doesn't see "SCAN FAILED" for a problem
+      // that would have cleared on the second try.
+      //
+      // Per-attempt timeout is 45 s (down from the prior single
+      // 75 s) — that's still 3× the typical 10–15 s scan duration
+      // and gives Railway a healthy buffer over the 30 s Overpass
+      // timeout we set on the backend. Two attempts × 45 s + 800 ms
+      // backoff = ~91 s worst-case, only marginally longer than
+      // the old single-shot 75 s, in exchange for self-healing on
+      // 502s + network blips.
+      //
+      // NOT retried:
+      //   - 4xx (semantic failure — retry won't help)
+      //   - 503 (live + cache both miss — retry won't help)
+      //   - User-initiated abort (cancel button, navigation away)
+      //   - Our own client timeout (already waited 45 s; retrying
+      //     with the same budget is pointless)
+      //
+      // Retried:
+      //   - 502 / 504 (transient gateway / edge errors)
+      //   - Generic fetch error (TypeError "Failed to fetch", DNS,
+      //     packet loss, CORS preflight glitch)
+      const ATTEMPT_TIMEOUT_MS = 45_000;
+      const MAX_ATTEMPTS = 2;
+      const RETRY_BACKOFF_MS = 800;
+
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const timeoutCtl = new AbortController();
-      const timeoutId = setTimeout(() => timeoutCtl.abort(), 75_000);
+      const timeoutId = setTimeout(() => timeoutCtl.abort(), ATTEMPT_TIMEOUT_MS);
       const combined =
         signal?.aborted === true
           ? timeoutCtl.signal // caller already cancelled
@@ -315,8 +375,21 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       try {
         const res = await fetch(url, { signal: combined });
         if (!res.ok) {
+          // 502 / 504 = transient gateway/edge errors — retry.
+          // Anything else (4xx, 503-cache-miss, 5xx other) is
+          // semantic and won't benefit from a retry.
+          const retriable = res.status === 502 || res.status === 504;
+          if (retriable && attempt < MAX_ATTEMPTS) {
+            console.warn(
+              `[RoadIntel] fun-finder ${res.status} on attempt ${attempt}, ` +
+                `retrying after ${RETRY_BACKOFF_MS}ms…`,
+            );
+            await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS));
+            continue;
+          }
           console.warn(
-            `[RoadIntel] fun-finder ${res.status} ${res.statusText} — ${urlStr}`,
+            `[RoadIntel] fun-finder ${res.status} ${res.statusText} ` +
+              `— giving up after ${attempt} attempt(s) — ${urlStr}`,
           );
           return null;
         }
@@ -371,21 +444,47 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
         });
         return { features, source };
       } catch (e) {
-        // Distinguish timeout from generic fetch failure for debug
-        // purposes — the user only sees the picker's "FAILED" badge
-        // either way, but the log line tells us which it was.
+        // Three buckets of error, three responses:
+        //   1. User cancelled (caller's signal aborted): bail, no retry.
+        //   2. Our timeout fired (combined signal aborted but caller's
+        //      didn't): retrying with the same budget would just hit
+        //      the timeout again, so bail.
+        //   3. Generic fetch failure (TypeError, CORS, packet loss):
+        //      these are almost always transient — RETRY.
+        if (signal?.aborted) {
+          // User initiated cancel — propagate the abort silently.
+          return null;
+        }
         if ((e as Error)?.name === 'AbortError') {
           console.error(
-            `[RoadIntel] fun-finder TIMED OUT after 75s — ${urlStr}. ` +
+            `[RoadIntel] fun-finder TIMED OUT after ${ATTEMPT_TIMEOUT_MS / 1000}s ` +
+              `on attempt ${attempt} — ${urlStr}. ` +
               'Try a smaller radius or a less-dense area.',
           );
-        } else {
-          console.error(`[RoadIntel] fun-finder fetch failed — ${urlStr}`, e);
+          return null;
         }
+        if (attempt < MAX_ATTEMPTS) {
+          console.warn(
+            `[RoadIntel] fun-finder fetch error on attempt ${attempt}, ` +
+              `retrying after ${RETRY_BACKOFF_MS}ms…`,
+            e,
+          );
+          await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS));
+          continue;
+        }
+        console.error(
+          `[RoadIntel] fun-finder fetch failed after ${attempt} attempt(s) — ${urlStr}`,
+          e,
+        );
         return null;
       } finally {
         clearTimeout(timeoutId);
       }
+      } // end for-loop
+      // Exhausted retry budget without a return — shouldn't be
+      // reachable since each branch above either returns or
+      // continues, but TS doesn't know that.
+      return null;
     },
 
     async syncArea(centerLat, centerLon, radiusM = 3000, signal) {
