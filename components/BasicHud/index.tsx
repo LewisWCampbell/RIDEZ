@@ -219,7 +219,15 @@ export function BasicHud({
             the bar's transform when slid down). Scan rides the bar
             naturally — it's only reachable when the HUD is up. */}
         <div className={styles.toolColumn}>
+          {/* Primary SearchBar instance — owns the expanded-panel
+              portal. Lives inside the HUD bar's toolColumn which is
+              always mounted in the tree (just slid off-screen when
+              the HUD is down), so the portal can't self-destruct
+              the way the duplicate in .floatingTools used to: that
+              copy's parent unmounts the moment searchExpanded
+              flips, which previously took its portal with it. */}
           <SearchBar
+            isPrimary
             onExpand={() => setSlideDown(true)}
             onCollapse={() => setSlideDown(false)}
           />

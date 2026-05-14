@@ -22,6 +22,18 @@ export type SearchBarProps = {
   /** Called when the user dismisses the search bar (X, ESC, or
    *  selecting a result). Parent can restore the HUD here. */
   onCollapse?: () => void;
+  /**
+   * Whether THIS instance owns the expanded-panel portal. Multiple
+   * SearchBar instances coexist (one in the HUD bar's toolColumn,
+   * one in the floating tool stack above the bar's peek when slid
+   * down) but only the primary one should render the portal —
+   * otherwise we'd get duplicate panels OR a panel that self-
+   * destructs when its parent floatingTools div unmounts after
+   * searchExpanded flips. The expanded state lives in the shared
+   * store so both instances stay in sync regardless of which the
+   * user actually tapped.
+   */
+  isPrimary?: boolean;
 };
 
 /**
@@ -31,12 +43,18 @@ export type SearchBarProps = {
  * /routes/search bbox response). Selecting a result asks the map to
  * fit-bounds onto the road's geometry.
  *
- * Search is local-only — the backend doesn't expose a name-search
- * endpoint, so results are limited to roads already loaded on the map.
- * Pan/zoom + the moveend bbox refresh repopulates the candidate pool.
+ * Expanded state is in `useMapControl((s) => s.searchExpanded)` so
+ * both SearchBar instances (HUD-bar copy + floating-tools copy)
+ * share it. Only the primary instance actually renders the expanded
+ * panel — see `isPrimary` prop above.
  */
-export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
-  const [expanded, setExpanded] = useState(false);
+export function SearchBar({
+  onExpand,
+  onCollapse,
+  isPrimary = false,
+}: SearchBarProps) {
+  const expanded = useMapControl((s) => s.searchExpanded);
+  const setSearchExpanded = useMapControl((s) => s.setSearchExpanded);
   const [query, setQuery] = useState('');
   const [remoteResults, setRemoteResults] = useState<RouteFeature[]>([]);
   const [remoteLoading, setRemoteLoading] = useState(false);
@@ -44,7 +62,6 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
 
   const routes = useRoadIntelRoutes((s) => s.routes);
   const flyToRoute = useMapControl((s) => s.flyToRoute);
-  const setSearchExpanded = useMapControl((s) => s.setSearchExpanded);
 
   // Cache one client per env URL. Memo'd so HMR doesn't recreate it.
   const client: RoadIntelClient | null = useMemo(
@@ -94,13 +111,11 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
   }, [expanded]);
 
   function handleActivate() {
-    setExpanded(true);
     setSearchExpanded(true);
     onExpand();
   }
 
   function handleCollapse() {
-    setExpanded(false);
     setSearchExpanded(false);
     setQuery('');
     onCollapse?.();
@@ -156,6 +171,13 @@ export function SearchBar({ onExpand, onCollapse }: SearchBarProps) {
   );
 
   if (!expanded) return collapsedPill;
+
+  // Only the primary instance renders the panel — see isPrimary
+  // prop docs at the top of the file. Non-primary instances
+  // return null while expanded so the floatingTools (or wherever
+  // the non-primary lives) doesn't show a dead pill alongside
+  // the panel.
+  if (!isPrimary) return null;
 
   const expandedPanel = (
     <div
