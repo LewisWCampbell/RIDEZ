@@ -160,6 +160,32 @@ function mergeSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
   return ctl.signal;
 }
 
+/**
+ * Session-scoped fun-finder cache. Keyed by quantised lat/lon
+ * (3 decimals ≈ 110-m grid) + exact radius + limit, so a re-scan
+ * of the same area within the TTL is instant rather than burning
+ * another 5-15 s waiting on Overpass.
+ *
+ * Cache only holds SUCCESSFUL responses — failures aren't worth
+ * caching since the user is likely to want a fresh attempt.
+ */
+const FUN_FINDER_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const funFinderCache = new Map<
+  string,
+  { expiry: number; features: RouteFeature[] }
+>();
+function funFinderCacheKey(
+  lat: number,
+  lon: number,
+  radiusM: number,
+  limit: number,
+): string {
+  // Quantise coords to ~110 m so nearby scans share a key.
+  const qLat = lat.toFixed(3);
+  const qLon = lon.toFixed(3);
+  return `${qLat},${qLon},${radiusM},${limit}`;
+}
+
 export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
   const root = baseUrl.replace(/\/$/, '');
   return {
@@ -217,6 +243,23 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
     },
 
     async funFinder(centerLat, centerLon, radiusM = 5000, limit = 20, signal) {
+      // ── Cache hit short-circuit ──────────────────────────────────
+      // A re-scan of the same area within the TTL skips the network
+      // entirely. Quantised 3-decimal coords mean ≤ ~110-m drift
+      // still hits the same key, which matches the user's intuition
+      // ("I just scanned here").
+      const cacheKey = funFinderCacheKey(centerLat, centerLon, radiusM, limit);
+      const cached = funFinderCache.get(cacheKey);
+      if (cached && cached.expiry > Date.now()) {
+        console.info(
+          `[RoadIntel] fun-finder CACHE HIT → ${cached.features.length} feature(s) ` +
+            `(age ${Math.round((FUN_FINDER_TTL_MS - (cached.expiry - Date.now())) / 1000)}s)`,
+        );
+        return cached.features;
+      }
+      // Expired entry — drop it so the Map doesn't grow without bound.
+      if (cached) funFinderCache.delete(cacheKey);
+
       const url = new URL(`${root}/routes/fun-finder`);
       url.searchParams.set('lat', String(centerLat));
       url.searchParams.set('lon', String(centerLon));
@@ -276,6 +319,15 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
         console.info(
           `[RoadIntel] fun-finder → ${features.length} feature(s) from ${roads.length} road(s)`,
         );
+        // Stash the successful response so a re-scan of this same
+        // quantised cell within the TTL avoids hitting the backend
+        // again. We cache even on a zero-road result — that's still
+        // a "the answer is no roads here" worth remembering for 5
+        // minutes rather than re-asking Overpass.
+        funFinderCache.set(cacheKey, {
+          expiry: Date.now() + FUN_FINDER_TTL_MS,
+          features,
+        });
         return features;
       } catch (e) {
         // Distinguish timeout from generic fetch failure for debug
