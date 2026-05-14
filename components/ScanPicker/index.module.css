@@ -1,137 +1,105 @@
-/* ── Scan-picker right-edge column ───────────────────────────────
+/* ── Scan-picker UI: three separate pills ────────────────────────
  *
- * Whole picker UI now lives in ONE column anchored to the right
- * edge of the viewport: hint → slider → radius readout → action
- * buttons. Replaces the prior split between a right-edge slider
- * and a bottom-centre overlay — moving the radius readout +
- * confirm button up into this column keeps the bottom of the map
- * (and the scan-radius circle) unobstructed. */
+ * All three are portal'd to document.body so the bar's
+ * `data-hud-slide` transform doesn't trap them, and they don't
+ * have to live inside BasicHud's DOM subtree.
+ *
+ *   1. .hintPill          — long thin horizontal pill at top-left,
+ *                            under the status indicators + Spotify
+ *                            pill row. Holds the context-aware
+ *                            hint copy (idle / failed / empty).
+ *
+ *   2. .actionWrap        — vertical pill on the LEFT edge,
+ *                            vertically centred. Stacks RADIUS
+ *                            readout → SCAN HERE confirm → ✕
+ *                            cancel.
+ *
+ *   3. .verticalSliderWrap — vertical pill on the RIGHT edge,
+ *                            vertically centred. MAX label →
+ *                            slider → MIN label.
+ *
+ * The two side pills are oriented the same way + vertically
+ * aligned (both `top: 50%; transform: translateY(-50%)`) so they
+ * read as a mirrored pair flanking the map. Nothing covers the
+ * bottom of the viewport — the scan-radius circle on the map is
+ * fully visible end-to-end.
+ *
+ * State-aware tinting (`data-state` = idle | failed | empty | cached)
+ * is applied independently on each pill so all three reflect the
+ * same status at once. */
 
-/* Status hint at the top of the column. Smaller than the old
- * bottom-overlay version since the right column is narrow;
- * sans-serif italic still keeps it visually distinct from the
- * mono-typed readouts below. State-aware tinting lives on the
- * parent .verticalSliderWrap which inherits down. */
-.hint {
-  width: 100%;
-  padding: 4px 6px;
+/* ── 1. Hint pill (top-left, horizontal) ─────────────────────── */
+
+.hintPill {
+  position: fixed;
+  /* Anchor below the existing status pills + Spotify row at the
+   * top-left. Math: env top-inset + 44 px tripmeter + 12 px
+   * BasicHud's gap to status row + ~32 px status row height + 6 px
+   * gap = ~94 px from the top of the safe area. */
+  top: calc(env(safe-area-inset-top, 0px) + 94px);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  z-index: 250;
+  pointer-events: auto;
+
+  max-width: min(420px, 70vw);
+  padding: 5px 16px;
+
+  background: color-mix(in oklab, #000 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid color-mix(in oklab, var(--neon-green) 50%, transparent);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 12px color-mix(in oklab, var(--neon-green) 28%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.55);
+
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.3;
   font-style: italic;
   color: var(--fg-2);
   -webkit-text-fill-color: var(--fg-2);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-  text-align: center;
-  margin-bottom: 2px;
-}
 
-/* RADIUS readout — current slider value as a human-readable
- * distance. Stacked label-over-value so it fits the narrow
- * column width. */
-.radiusBadge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 8px 4px;
-  width: 100%;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  margin-top: 4px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
-
-/* Action row — ✕ cancel on the left, SCAN HERE confirm on the
- * right. Confirm flex-grows to fill the column width; cancel
- * stays a fixed-size circular pill. */
-.actionRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding-top: 4px;
-}
-
-/* State-aware tints — failed (red) + empty (amber) — applied at
- * the parent wrap so the whole column reflects status. The
- * tints on .confirmBtn and .radiusValue carry over for the
- * specific affordances inside. */
-.verticalSliderWrap[data-state='failed'] .confirmBtn {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--accent) 40%, #050a07),
-    color-mix(in oklab, var(--accent) 18%, #000) 100%
-  );
-  border-color: var(--accent);
+.hintPill[data-state='failed'] {
+  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 0 14px color-mix(in oklab, var(--accent) 65%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 14px color-mix(in oklab, var(--accent) 42%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.55);
 }
-.verticalSliderWrap[data-state='failed'] .radiusValue {
-  color: var(--accent);
-  -webkit-text-fill-color: var(--accent);
-  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
-}
-.verticalSliderWrap[data-state='empty'] .confirmBtn {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--warn) 32%, #050707),
-    color-mix(in oklab, var(--warn) 14%, #000) 100%
-  );
-  border-color: var(--warn);
+.hintPill[data-state='empty'] {
+  border-color: color-mix(in oklab, var(--warn) 55%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 0 14px color-mix(in oklab, var(--warn) 55%, transparent);
-}
-.verticalSliderWrap[data-state='empty'] .confirmBtn:disabled {
-  /* Override the default disabled fade — the amber chrome
-   * already signals "not interactive right now". */
-  opacity: 1;
-}
-.verticalSliderWrap[data-state='empty'] .radiusValue {
-  color: var(--warn);
-  -webkit-text-fill-color: var(--warn);
-  text-shadow: 0 0 8px color-mix(in oklab, var(--warn) 55%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 14px color-mix(in oklab, var(--warn) 38%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.55);
 }
 
-/* ── Vertical radius slider ──────────────────────────────────────
- *
- * Anchored to the right edge of the viewport, vertically centred.
- * Pill-shaped container with MAX label at the top, native range
- * input in the middle, MIN label at the bottom. Same neon-green
- * chrome as the bottom picker card so the two read as the same
- * UI. The slider writes directly to scanPicker.radiusM; the on-
- * map circle + camera zoom update in lockstep through MapCanvas's
- * existing picker-state subscriber (fitToCircle on radius change).
- *
- * Right edge placement keeps the slider thumb-reachable for a
- * one-handed grip on the phone — the user's right thumb can
- * adjust the radius while their attention is on the bottom
- * confirm / cancel buttons. */
-.verticalSliderWrap {
+/* ── 2. Action wrap (left edge, vertical) ─────────────────────── */
+
+.actionWrap {
   position: fixed;
-  right: max(12px, env(safe-area-inset-right, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
   top: 50%;
   transform: translateY(-50%);
   z-index: 250;
   pointer-events: auto;
 
-  /* Width tuned to fit a "SCAN HERE" pill alongside the small
-   * circular ✕ cancel button at the bottom of the column. ~160 px
-   * gives ~36 (cancel) + 6 (gap) + 108 (confirm with padding) = 150
-   * px of action-row content + 10 px wrap padding on each side.
-   *
-   * Total height is roughly 380 px — fits comfortably on every
-   * phone in portrait, and on a phone in landscape the column
-   * still hits under 60 % of the viewport height for most
-   * orientations. */
-  width: 160px;
+  /* Same width as the slider wrap so the two pills read as a
+   * coordinated pair. Tall enough to stack the readout + the
+   * confirm + the cancel comfortably. */
+  width: 140px;
 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 
-  padding: 10px 10px 12px;
+  padding: 12px 10px;
   background: color-mix(in oklab, #000 75%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
@@ -143,14 +111,14 @@
     0 6px 18px rgba(0, 0, 0, 0.55);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.verticalSliderWrap[data-state='failed'] {
+.actionWrap[data-state='failed'] {
   border-color: color-mix(in oklab, var(--accent) 60%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 0 18px color-mix(in oklab, var(--accent) 45%, transparent),
     0 6px 18px rgba(0, 0, 0, 0.55);
 }
-.verticalSliderWrap[data-state='empty'] {
+.actionWrap[data-state='empty'] {
   border-color: color-mix(in oklab, var(--warn) 55%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
@@ -158,165 +126,14 @@
     0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
-/* MAX (top) + MIN (bottom) endpoint labels. Same mono treatment
- * as the picker's RADIUS / SCANNING / etc. badges so the slider
- * card stays visually consistent with the rest of the picker
- * chrome. */
-.sliderEndLabel {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: var(--tracking-tight);
-  color: var(--fg-3);
-  -webkit-text-fill-color: var(--fg-3);
-  line-height: 1;
-  white-space: nowrap;
-}
-
-/* The native range input itself. To get a vertical slider:
- *   - WebKit:   `-webkit-appearance: slider-vertical` (max-at-top
- *               by default; deprecated but still the only thing
- *               that works on older iOS Safari versions).
- *   - Modern:   `writing-mode: vertical-rl` (max-at-top because
- *               vertical-rl runs the block direction
- *               right-to-left, which puts the inline-end — the
- *               max — at the top once the layout rotates).
- *   - Firefox:  also reads the `orient="vertical"` HTML attribute
- *               (set on the input element in ScanPicker JSX).
- *
- * We set all three so the slider orients correctly across the
- * matrix of browsers we care about (iOS Safari old + new,
- * Android Chrome, desktop Firefox). The pseudo-element styling
- * below is the same selector set as horizontal sliders — the
- * browsers swap width/height internally for vertical orientation. */
-.radiusSlider {
-  -webkit-appearance: slider-vertical;
-  appearance: slider-vertical;
-  writing-mode: vertical-rl;
-  width: 24px;
-  height: 200px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-  outline: none;
-  cursor: pointer;
-}
-.radiusSlider:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-/* Track — 4 px thick. Browsers running the vertical slider via
- * writing-mode: vertical-rl swap the "thickness" and "length"
- * dimensions internally, so the same `height: 4px` rule produces
- * a 4-px WIDE vertical track. WebKit's slider-vertical mode does
- * the same swap. Gradient is 180deg (top → bottom) to highlight
- * the MAX end of the slider visually. */
-.radiusSlider::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--neon-green) 65%, transparent) 0%,
-    color-mix(in oklab, var(--neon-green) 25%, transparent) 100%
-  );
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.radiusSlider::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--neon-green) 65%, transparent) 0%,
-    color-mix(in oklab, var(--neon-green) 25%, transparent) 100%
-  );
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.radiusSlider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  /* margin-top centres the thumb on the track only when the slider
-   * runs horizontally. For vertical-rl writing-mode, the browser
-   * applies the equivalent margin on the axis perpendicular to
-   * the track, so the thumb stays centred either way. */
-  margin-top: -8px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    #b9ffd3,
-    var(--neon-green) 55%,
-    #166534 100%
-  );
-  border: 2px solid #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 0 10px color-mix(in oklab, var(--neon-green) 70%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-  cursor: grab;
-}
-.radiusSlider::-webkit-slider-thumb:active {
-  cursor: grabbing;
-}
-.radiusSlider::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    #b9ffd3,
-    var(--neon-green) 55%,
-    #166534 100%
-  );
-  border: 2px solid #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 0 10px color-mix(in oklab, var(--neon-green) 70%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-  cursor: grab;
-}
-/* Failed / empty state tints. Track gradients are vertical
- * (180deg) to match the slider's new vertical orientation —
- * stronger tint at the top, fading toward the bottom, which
- * reinforces "this is the MAX-radius end" reading. */
-.verticalSliderWrap[data-state='failed'] .radiusSlider::-webkit-slider-runnable-track,
-.verticalSliderWrap[data-state='failed'] .radiusSlider::-moz-range-track {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--accent) 65%, transparent) 0%,
-    color-mix(in oklab, var(--accent) 25%, transparent) 100%
-  );
-}
-.verticalSliderWrap[data-state='failed'] .radiusSlider::-webkit-slider-thumb,
-.verticalSliderWrap[data-state='failed'] .radiusSlider::-moz-range-thumb {
-  background: radial-gradient(
-    circle at 35% 30%,
-    #ffd0d0,
-    var(--accent) 55%,
-    #5e0606 100%
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 0 10px color-mix(in oklab, var(--accent) 70%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-}
-.verticalSliderWrap[data-state='empty'] .radiusSlider::-webkit-slider-runnable-track,
-.verticalSliderWrap[data-state='empty'] .radiusSlider::-moz-range-track {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--warn) 65%, transparent) 0%,
-    color-mix(in oklab, var(--warn) 25%, transparent) 100%
-  );
-}
-.verticalSliderWrap[data-state='empty'] .radiusSlider::-webkit-slider-thumb,
-.verticalSliderWrap[data-state='empty'] .radiusSlider::-moz-range-thumb {
-  background: radial-gradient(
-    circle at 35% 30%,
-    #fff0c4,
-    var(--warn) 55%,
-    #5e3e06 100%
-  );
+.radiusBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 6px;
+  width: 100%;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 .radiusLabel {
   font-family: var(--font-mono);
@@ -330,7 +147,7 @@
 }
 .radiusValue {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 900;
   letter-spacing: var(--tracking-tight);
   color: var(--neon-green);
@@ -338,44 +155,19 @@
   text-shadow: 0 0 8px color-mix(in oklab, var(--neon-green) 60%, transparent);
   line-height: 1;
 }
-
-.cancelBtn {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  background: transparent;
-  border: 1px solid color-mix(in oklab, var(--fg-3) 60%, transparent);
-  color: var(--fg-3);
-  -webkit-text-fill-color: var(--fg-3);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 900;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-}
-.cancelBtn:hover:not(:disabled),
-.cancelBtn:focus-visible:not(:disabled) {
+.actionWrap[data-state='failed'] .radiusValue {
   color: var(--accent);
   -webkit-text-fill-color: var(--accent);
-  border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 15%, transparent);
-  outline: none;
+  text-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
 }
-.cancelBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.actionWrap[data-state='empty'] .radiusValue {
+  color: var(--warn);
+  -webkit-text-fill-color: var(--warn);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--warn) 55%, transparent);
 }
 
 .confirmBtn {
-  /* flex-grows inside .actionRow so the pill takes whatever the
-   * column has left after the fixed-size ✕ cancel button. min-width:
-   * 0 keeps long labels (e.g. "ROUTING…" / "SCANNING…") from
-   * pushing the column wider than its declared 160 px. */
-  flex: 1 1 auto;
-  min-width: 0;
+  width: 100%;
   height: 36px;
   padding: 0 12px;
   border-radius: 999px;
@@ -414,4 +206,237 @@
 .confirmBtn:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+.actionWrap[data-state='failed'] .confirmBtn {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 40%, #050a07),
+    color-mix(in oklab, var(--accent) 18%, #000) 100%
+  );
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 14px color-mix(in oklab, var(--accent) 65%, transparent);
+}
+.actionWrap[data-state='empty'] .confirmBtn {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--warn) 32%, #050707),
+    color-mix(in oklab, var(--warn) 14%, #000) 100%
+  );
+  border-color: var(--warn);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 14px color-mix(in oklab, var(--warn) 55%, transparent);
+}
+.actionWrap[data-state='empty'] .confirmBtn:disabled {
+  /* Override the default disabled fade — amber chrome already
+   * signals "not interactive right now". */
+  opacity: 1;
+}
+
+.cancelBtn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 60%, transparent);
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.cancelBtn:hover:not(:disabled),
+.cancelBtn:focus-visible:not(:disabled) {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 15%, transparent);
+  outline: none;
+}
+.cancelBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 3. Vertical slider wrap (right edge, vertical) ──────────── */
+
+.verticalSliderWrap {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 250;
+  pointer-events: auto;
+
+  /* Slim — just the slider + MAX/MIN labels. The width is set by
+   * the labels (e.g. "0.1 mi") + a bit of padding; the slider
+   * itself is 24 px wide and centres inside. */
+  width: 70px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px 10px;
+  background: color-mix(in oklab, #000 75%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1.5px solid color-mix(in oklab, var(--neon-green) 55%, transparent);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px color-mix(in oklab, var(--neon-green) 35%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.verticalSliderWrap[data-state='failed'] {
+  border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px color-mix(in oklab, var(--accent) 45%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+.verticalSliderWrap[data-state='empty'] {
+  border-color: color-mix(in oklab, var(--warn) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px color-mix(in oklab, var(--warn) 35%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.sliderEndLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Native range input — vertical via three browser-specific knobs
+ * (see notes in the previous commit). */
+.radiusSlider {
+  -webkit-appearance: slider-vertical;
+  appearance: slider-vertical;
+  writing-mode: vertical-rl;
+  width: 24px;
+  height: 200px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+}
+.radiusSlider:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.radiusSlider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-green) 65%, transparent) 0%,
+    color-mix(in oklab, var(--neon-green) 25%, transparent) 100%
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.radiusSlider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--neon-green) 65%, transparent) 0%,
+    color-mix(in oklab, var(--neon-green) 25%, transparent) 100%
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.radiusSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #b9ffd3,
+    var(--neon-green) 55%,
+    #166534 100%
+  );
+  border: 2px solid #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 10px color-mix(in oklab, var(--neon-green) 70%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+.radiusSlider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+.radiusSlider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #b9ffd3,
+    var(--neon-green) 55%,
+    #166534 100%
+  );
+  border: 2px solid #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 10px color-mix(in oklab, var(--neon-green) 70%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+}
+.verticalSliderWrap[data-state='failed'] .radiusSlider::-webkit-slider-runnable-track,
+.verticalSliderWrap[data-state='failed'] .radiusSlider::-moz-range-track {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 65%, transparent) 0%,
+    color-mix(in oklab, var(--accent) 25%, transparent) 100%
+  );
+}
+.verticalSliderWrap[data-state='failed'] .radiusSlider::-webkit-slider-thumb,
+.verticalSliderWrap[data-state='failed'] .radiusSlider::-moz-range-thumb {
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffd0d0,
+    var(--accent) 55%,
+    #5e0606 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 10px color-mix(in oklab, var(--accent) 70%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.verticalSliderWrap[data-state='empty'] .radiusSlider::-webkit-slider-runnable-track,
+.verticalSliderWrap[data-state='empty'] .radiusSlider::-moz-range-track {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--warn) 65%, transparent) 0%,
+    color-mix(in oklab, var(--warn) 25%, transparent) 100%
+  );
+}
+.verticalSliderWrap[data-state='empty'] .radiusSlider::-webkit-slider-thumb,
+.verticalSliderWrap[data-state='empty'] .radiusSlider::-moz-range-thumb {
+  background: radial-gradient(
+    circle at 35% 30%,
+    #fff0c4,
+    var(--warn) 55%,
+    #5e3e06 100%
+  );
 }
