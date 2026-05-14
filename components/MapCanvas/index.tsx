@@ -677,12 +677,17 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           type: 'geojson',
           data: { type: 'FeatureCollection', features: [] },
         });
+        // Scan-radius circle on the map — orange so it pops against
+        // the score-coloured road network (which uses the
+        // green→yellow→orange→red gradient too, but at far higher
+        // opacity / no dashed outline for the picker outline keeps
+        // the two readable).
         map.addLayer({
           id: SCAN_PICKER_FILL,
           type: 'fill',
           source: SCAN_PICKER_SOURCE,
           paint: {
-            'fill-color': '#22c55e',
+            'fill-color': '#f97316',
             'fill-opacity': 0.12,
           },
         });
@@ -691,7 +696,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           type: 'line',
           source: SCAN_PICKER_SOURCE,
           paint: {
-            'line-color': '#22c55e',
+            'line-color': '#f97316',
             'line-width': 2,
             'line-opacity': 0.9,
             'line-dasharray': [3, 2],
