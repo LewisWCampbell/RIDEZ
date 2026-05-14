@@ -431,33 +431,42 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       // backoff so the user doesn't see "SCAN FAILED" for a problem
       // that would have cleared on the second try.
       //
-      // Per-attempt timeout was 45 s but the backend's worst-case
-      // is now 4 mirrors × 10 s = 40 s of osmnx + ~3 s scoring +
-      // ~1 s DB write + network RTT ≈ 46-48 s. That's RIGHT at the
-      // edge of the 45 s budget — when all four mirrors happen to
-      // be slow at once the frontend aborts before the backend's
-      // response can land, even though the backend was about to
-      // succeed. Bumping to 55 s gives a clear ~7-9 s safety
-      // margin without bloating worst-case wait time much (two
-      // attempts × 55 s + 800 ms backoff = ~111 s vs the prior
-      // ~91 s).
+      // Per-attempt timeout was bumped 55 s → 90 s to accommodate
+      // the backend's new two-pass Overpass retry (see
+      // information-systems-final-project/road-intelligence-pipeline/
+      // src/road_intel/ingest/osm_pull.py). The backend now does:
+      //   pass-1 through 4 mirrors × 8 s = 32 s
+      //   + 2 s backoff
+      //   + pass-2 through 4 mirrors × 8 s = 32 s
+      //   + ~5-10 s scoring / DB write
+      //   ≈ 75 s end-to-end worst case
+      // With the prior 55 s timeout the frontend would have aborted
+      // mid-pass-2, throwing away the very retry that was about to
+      // succeed. 90 s gives ~15 s safety margin.
       //
-      // The vast majority of scans complete on mirror 1 in 5-8 s
-      // anyway — this timeout only matters when EVERY mirror is
-      // slow + the DB-cache fallback fires.
+      // The trade-off: worst-case wait is now 2 × 90 s + 800 ms =
+      // ~3 min. That's long, but cancel-able (the ✕ button on the
+      // ScanPicker aborts the in-flight request via the signal we
+      // thread through here), and it converts a large chunk of
+      // previously-failed scans into successes when Overpass is
+      // briefly thrashing.
+      //
+      // The vast majority of scans complete on mirror 1, pass 1 in
+      // 5-8 s — this timeout only matters when EVERY mirror is
+      // unhappy on the first pass.
       //
       // NOT retried:
       //   - 4xx (semantic failure — retry won't help)
       //   - 503 (live + cache both miss — retry won't help)
       //   - User-initiated abort (cancel button, navigation away)
-      //   - Our own client timeout (already waited 55 s; retrying
+      //   - Our own client timeout (already waited 90 s; retrying
       //     with the same budget is pointless)
       //
       // Retried:
       //   - 502 / 504 (transient gateway / edge errors)
       //   - Generic fetch error (TypeError "Failed to fetch", DNS,
       //     packet loss, CORS preflight glitch)
-      const ATTEMPT_TIMEOUT_MS = 55_000;
+      const ATTEMPT_TIMEOUT_MS = 90_000;
       const MAX_ATTEMPTS = 2;
       const RETRY_BACKOFF_MS = 800;
 
@@ -557,6 +566,7 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
           console.error(
             `[RoadIntel] fun-finder TIMED OUT after ${ATTEMPT_TIMEOUT_MS / 1000}s ` +
               `on attempt ${attempt} — ${urlStr}. ` +
+              'Overpass may be globally unavailable. ' +
               'Try a smaller radius or a less-dense area.',
           );
           return null;
