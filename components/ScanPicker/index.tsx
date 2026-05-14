@@ -2,7 +2,11 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './index.module.css';
-import { useMapControl } from '@/stores/mapControlStore';
+import {
+  useMapControl,
+  MIN_RADIUS_M,
+  MAX_RADIUS_M,
+} from '@/stores/mapControlStore';
 
 export type ScanPickerProps = {
   /** Fires when the user dismisses the picker (cancel OR after a
@@ -127,11 +131,56 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
       ? 'Request didn’t make it through. Try a smaller radius or a different spot, then retry.'
       : outcome === 'empty'
         ? 'No roads here scored above the fun threshold. Try a different area.'
-        : 'Drag the map to centre the scan area · drag the handle to set radius';
+        : 'Drag the map to centre the scan area · slide to set radius';
+
+  // Slider step — 50 m gives ~158 stops across the
+  // 160-8047 m range. Fine enough that the circle grows
+  // smoothly, coarse enough that the camera's fitBounds
+  // doesn't try to animate to every floating-point change
+  // and end up looking jittery. The map zoom animates with
+  // a 180 ms duration on each store update (see MapCanvas's
+  // fitToCircle), which is short enough to feel continuous
+  // with the slider drag but not so short that frequent
+  // changes pile up. */
+  const RADIUS_SLIDER_STEP_M = 50;
+
+  function handleRadiusInput(e: React.ChangeEvent<HTMLInputElement>): void {
+    // Slider acts directly on the shared store — MapCanvas's
+    // subscriber redraws the on-map circle and refits the camera
+    // zoom on every change, so the user sees the circle grow +
+    // the map scale change in lockstep with the slider's motion.
+    const next = Number(e.target.value);
+    if (Number.isFinite(next)) {
+      setScanPicker({ radiusM: next });
+    }
+  }
 
   const overlay = (
     <div className={styles.wrap} role="dialog" aria-label="Scan area picker">
       <div className={styles.hint}>{hint}</div>
+      {/* Slider row — sized to match the action row below so the
+       *  two read as a coherent picker card with the slider as the
+       *  primary radius control. The slider writes directly to the
+       *  shared store; MapCanvas redraws the circle + zooms the
+       *  camera to keep the new radius in frame, so the user sees
+       *  the circle grow AND the map scale change in lockstep. */}
+      <div className={styles.sliderRow} data-state={outcome}>
+        <input
+          type="range"
+          className={styles.radiusSlider}
+          min={MIN_RADIUS_M}
+          max={MAX_RADIUS_M}
+          step={RADIUS_SLIDER_STEP_M}
+          value={radiusM}
+          onChange={handleRadiusInput}
+          disabled={scanning}
+          aria-label="Scan radius"
+          aria-valuemin={MIN_RADIUS_M}
+          aria-valuemax={MAX_RADIUS_M}
+          aria-valuenow={radiusM}
+          aria-valuetext={fmtRadius(radiusM)}
+        />
+      </div>
       <div className={styles.row} data-state={outcome}>
         <div className={styles.radiusBadge}>
           <span className={styles.radiusLabel}>RADIUS</span>

@@ -2,6 +2,29 @@ import { create } from 'zustand';
 import type { RouteFeature, SyncResult } from '@/services/RoadIntelService';
 
 /**
+ * Scan-picker radius bounds, in metres. Exported so the ScanPicker
+ * UI slider and the MapCanvas picker-circle renderer share the
+ * same min/max — used to live as private constants inside the
+ * MapCanvas closure when the radius was set by a drag-edge
+ * handle on the map. Now that the radius is set by a slider in
+ * the picker overlay, both sides of that pipeline need the same
+ * bounds.
+ *
+ * Tunables:
+ *   MIN — small enough to scan a single intersection but big
+ *         enough that the circle is visibly larger than the
+ *         user's GPS-dot marker.
+ *   MAX — the fun-finder backend reliably 502s past ~5 mi in
+ *         dense urban areas (Overpass times out + the scoring
+ *         pass takes too long). 5 mi keeps the SCAN HERE button
+ *         "always works" in practice; the backend's per-request
+ *         top-N limit means the user isn't missing roads
+ *         either, just a wider search area.
+ */
+export const MIN_RADIUS_M = 160; // ≈ 0.1 mi
+export const MAX_RADIUS_M = 8047; // ≈ 5 mi
+
+/**
  * Bridge between MapCanvas (which owns the live Mapbox instance + the road
  * intel client) and any external UI that wants to trigger map actions
  * — most notably the SCAN button living in the bottom bar and the

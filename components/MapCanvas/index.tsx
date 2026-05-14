@@ -75,48 +75,10 @@ function circlePolygon(
   };
 }
 
-/** Great-circle distance in metres between two lat/lon pairs. */
-function haversineM(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const R = 6371000;
-  const φ1 = (lat1 * Math.PI) / 180;
-  const φ2 = (lat2 * Math.PI) / 180;
-  const dφ = ((lat2 - lat1) * Math.PI) / 180;
-  const dλ = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dφ / 2) ** 2 +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(dλ / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
-
-/** Offset a lat/lon by `radiusM` metres along the given bearing
- *  (radians). Used to place the radius handle on the circle's edge. */
-function offsetLatLon(
-  lat: number,
-  lon: number,
-  radiusM: number,
-  bearingRad: number,
-): { lat: number; lon: number } {
-  const R = 6371000;
-  const lat1 = (lat * Math.PI) / 180;
-  const lon1 = (lon * Math.PI) / 180;
-  const angDist = radiusM / R;
-  const lat2 = Math.asin(
-    Math.sin(lat1) * Math.cos(angDist) +
-      Math.cos(lat1) * Math.sin(angDist) * Math.cos(bearingRad),
-  );
-  const lon2 =
-    lon1 +
-    Math.atan2(
-      Math.sin(bearingRad) * Math.sin(angDist) * Math.cos(lat1),
-      Math.cos(angDist) - Math.sin(lat1) * Math.sin(lat2),
-    );
-  return { lat: (lat2 * 180) / Math.PI, lon: (lon2 * 180) / Math.PI };
-}
+// (haversineM + offsetLatLon were used by the now-removed drag-edge
+//  radius handle. The slider in ScanPicker just writes the radius
+//  value directly, so we no longer need point-to-point or
+//  bearing-offset helpers in this file.)
 
 /**
  * Tells Mapbox how much of the canvas is hidden behind the HUD chrome
@@ -748,80 +710,10 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
         });
 
-        // The draggable handle sits at the east edge of the circle.
-        // Stored as a Mapbox marker so dragging is built-in.
-        const handleEl = document.createElement('div');
-        handleEl.style.cssText = `
-          width: 22px; height: 22px; border-radius: 50%;
-          background: radial-gradient(circle at 35% 30%, #b9ffd3, #22c55e 55%, #166534 100%);
-          border: 2px solid #fff;
-          box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.5),
-            0 0 12px rgba(34,197,94,0.7),
-            0 3px 8px rgba(0,0,0,0.5);
-          cursor: grab;
-        `;
-        handleEl.setAttribute('aria-label', 'Drag to set scan radius');
-        // Mapbox's built-in draggable Markers sync the marker's
-        // lng/lat to the pointer on every move. That fights our
-        // "snap back to the east edge of the radius" repaint — at
-        // the max-radius boundary the marker oscillated between the
-        // cursor and the snapped position. We replace it with a
-        // custom pointer-capture drag so the marker visual stays
-        // anchored east and only the RADIUS reads off the cursor.
-        const handleMarker = new mapboxgl.Marker({
-          element: handleEl,
-          draggable: false,
-          anchor: 'center',
-        });
-        const MIN_RADIUS_M = 160; // ≈ 0.1 mi
-        // ≈ 5 mi. The fun-finder backend fetches live Overpass data
-        // + scores it in Python; past ~5 mi the request reliably
-        // 502s in dense urban areas (downtown LA, central SF) and
-        // occasionally even in suburbs. Backend response is capped
-        // at top-20 anyway, so the user isn't missing roads — just
-        // a wider search radius that never makes it back. Keeping
-        // the cap conservative means the SCAN HERE button "never
-        // fails" in practice, which is what the user wants.
-        const MAX_RADIUS_M = 8047;
-        let dragActive = false;
-        function onHandlePointerDown(e: PointerEvent): void {
-          e.preventDefault();
-          e.stopPropagation();
-          dragActive = true;
-          handleEl.setPointerCapture(e.pointerId);
-          handleEl.style.cursor = 'grabbing';
-        }
-        function onHandlePointerMove(e: PointerEvent): void {
-          if (!dragActive) return;
-          e.preventDefault();
-          // Convert pointer client coords → lng/lat via the map's
-          // unproject. Project against the map container's bbox so
-          // the input is in the map's pixel space.
-          const rect = map.getContainer().getBoundingClientRect();
-          const point = map.unproject([
-            e.clientX - rect.left,
-            e.clientY - rect.top,
-          ]);
-          const c = pickerCenter();
-          const r = haversineM(c.lat, c.lng, point.lat, point.lng);
-          const clamped = Math.max(MIN_RADIUS_M, Math.min(MAX_RADIUS_M, r));
-          useMapControl.getState().setScanPicker({ radiusM: clamped });
-        }
-        function onHandlePointerUp(e: PointerEvent): void {
-          if (!dragActive) return;
-          dragActive = false;
-          try {
-            handleEl.releasePointerCapture(e.pointerId);
-          } catch {
-            // ignored — already released
-          }
-          handleEl.style.cursor = 'grab';
-        }
-        handleEl.addEventListener('pointerdown', onHandlePointerDown);
-        handleEl.addEventListener('pointermove', onHandlePointerMove);
-        handleEl.addEventListener('pointerup', onHandlePointerUp);
-        handleEl.addEventListener('pointercancel', onHandlePointerUp);
+        // (Drag-edge radius handle removed — radius is now set by
+        // the slider inside ScanPicker. MIN_RADIUS_M / MAX_RADIUS_M
+        // are imported from mapControlStore so both sides of the
+        // pipeline share the same bounds.)
 
         // Small translucent red dot pinned to the centre of the scan
         // circle — only added to the map when the user has dragged
@@ -871,22 +763,18 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
             type: 'FeatureCollection',
             features: [circlePolygon(c.lat, c.lng, radiusM)],
           });
-          // Handle is FIXED to the east edge of the circle — it's a
-          // slider along the radius, not a free pin. We snap on every
-          // repaint (incl. during a user drag) so dragging just sizes
-          // the radius; the handle visual stays anchored right.
-          const edge = offsetLatLon(c.lat, c.lng, radiusM, Math.PI / 2);
-          handleMarker.setLngLat([edge.lon, edge.lat]);
         }
 
-        function showPicker(): void {
-          map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'visible');
-          map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'visible');
-          const { radiusM } = useMapControl.getState().scanPicker;
-          // Zoom out enough that the whole circle + drag handle are
-          // visible. Without this the default 1-km radius can still
-          // overflow a tightly-zoomed driving view, and the user
-          // would never find the handle.
+        /**
+         * Adjust the camera zoom so the circle of the given radius
+         * comfortably fits the viewport (with padding). Called when
+         * the picker opens AND when the radius slider changes — so
+         * sliding "grows the circle and changes the scale" in one
+         * gesture rather than requiring the user to manually
+         * pinch-zoom. Slight `duration` so the camera animates
+         * rather than snapping (snap looks like a glitch when
+         * sliding continuously). */
+        function fitToCircle(radiusM: number, durationMs: number): void {
           const c = map.getCenter();
           const latDeg = radiusM / 111000;
           const lonDeg =
@@ -896,17 +784,24 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
               [c.lng - lonDeg, c.lat - latDeg],
               [c.lng + lonDeg, c.lat + latDeg],
             ],
-            { padding: 100, duration: 500, maxZoom: 16 },
+            { padding: 80, duration: durationMs, maxZoom: 16 },
           );
+        }
+
+        function showPicker(): void {
+          map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'visible');
+          map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'visible');
+          const { radiusM } = useMapControl.getState().scanPicker;
+          // Animate the zoom over half a second on first open so
+          // the user sees the camera "frame" the scan area.
+          fitToCircle(radiusM, 500);
           repaintPicker(radiusM);
-          handleMarker.addTo(map);
           syncCenterDot();
         }
 
         function hidePicker(): void {
           map.setLayoutProperty(SCAN_PICKER_FILL, 'visibility', 'none');
           map.setLayoutProperty(SCAN_PICKER_LINE, 'visibility', 'none');
-          handleMarker.remove();
           if (centerDotOnMap) {
             centerDotMarker.remove();
             centerDotOnMap = false;
@@ -918,8 +813,9 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
 
 
         // Map pans → if the picker is active, redraw the circle at
-        // the new centre, reposition the handle on its east edge,
-        // and keep the centre dot pinned at the new centre.
+        // the new centre, and keep the centre dot pinned at the new
+        // centre. (No fitToCircle here — panning is a user-driven
+        // recenter, we don't want to fight them by zooming.)
         map.on('move', () => {
           if (useMapControl.getState().scanPicker.active) {
             repaintPicker(useMapControl.getState().scanPicker.radiusM);
@@ -928,8 +824,7 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         });
 
         // Subscribe to picker state from anywhere — SCAN button,
-        // overlay, etc. Toggle layer visibility / handle marker on
-        // active flips; redraw when radius changes from outside.
+        // slider in the picker overlay, etc.
         let prevActive = false;
         let prevRadius = useMapControl.getState().scanPicker.radiusM;
         let prevFollowing = useMapControl.getState().isFollowing;
@@ -941,7 +836,14 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           } else if (!active && prevActive) {
             hidePicker();
           } else if (active && radiusM !== prevRadius) {
+            // Radius changed while the picker is open — that means
+            // the slider in ScanPicker just moved. Redraw the
+            // circle AND ease the camera so the circle stays in
+            // frame as it grows/shrinks. Short duration (180 ms)
+            // so the zoom feels continuous with the slider drag
+            // rather than snappy.
             repaintPicker(radiusM);
+            fitToCircle(radiusM, 180);
           }
           // Follow-state flips while the picker is open need to
           // toggle the centre dot — e.g. user re-taps FOLLOW after
