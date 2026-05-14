@@ -29,7 +29,20 @@ const MAX_ACCEL_MS2 = 3;
 type SpeedPt = { ts: number; speedMps: number };
 type AccelPt = { ts: number; aMs2: number };
 
-export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
+export function Tripmeter({
+  unitSystem,
+  hidden = false,
+}: {
+  unitSystem: UnitSystem;
+  /**
+   * When true, the bar fades out via CSS opacity transition but
+   * the component stays mounted — preserving trip distance, accel
+   * sparkline history, and the per-second timer state. Used by
+   * BasicHud to clear the top of the screen while the scan picker
+   * is open without losing any of the live readouts.
+   */
+  hidden?: boolean;
+}) {
   const meters = useTripmeter((s) => s.meters);
   const startedAt = useTripmeter((s) => s.startedAt);
   const resetTripmeter = useTripmeter((s) => s.reset);
@@ -107,7 +120,13 @@ export function Tripmeter({ unitSystem }: { unitSystem: UnitSystem }) {
   }
 
   return (
-    <div className={styles.bar} role="status" aria-label="Tripmeter and acceleration">
+    <div
+      className={styles.bar}
+      role="status"
+      aria-label="Tripmeter and acceleration"
+      data-hidden={hidden ? 'true' : undefined}
+      aria-hidden={hidden ? 'true' : undefined}
+    >
       <span className={`lbl ${styles.label}`}>TRIP</span>
       <span className={`mono ${styles.val}`}>
         {dist.value} {dist.unit}

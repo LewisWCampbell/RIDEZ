@@ -40,12 +40,22 @@
 }
 
 /* Horizontal row that holds the status bar + Spotify pill side-by-side.
- * Both pills are sized identically so the row reads as a paired unit. */
+ * Both pills are sized identically so the row reads as a paired unit.
+ *
+ * Faded out via opacity (NOT unmounted) when the scan picker is open
+ * — see the `data-scan-active` rule below. SpotifyBar polls
+ * now-playing on a timer; killing it via unmount would interrupt
+ * that polling for the duration of the scan. */
 .topRow {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  transition: opacity 0.18s ease;
+}
+.root[data-scan-active='true'] .topRow {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ── Status bar (top-left) ─────────────────────────────────────────── */

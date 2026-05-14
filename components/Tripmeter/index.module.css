@@ -1,4 +1,9 @@
 .bar {
+  /* opacity transition pairs with the data-hidden flag below — when
+   * the scan picker is active, BasicHud passes hidden=true and the
+   * bar fades out without unmounting (preserves trip distance +
+   * accel sparkline history). */
+  transition: opacity 0.18s ease;
   position: fixed;
   top: 0;
   left: 0;
@@ -34,6 +39,14 @@
   padding-left: calc(env(safe-area-inset-left, 0px) + 14px);
   padding-right: calc(env(safe-area-inset-right, 0px) + 14px);
   z-index: 100;
+}
+/* Faded out while the scan picker is open — see the `hidden` prop
+ * in components/Tripmeter/index.tsx. Pointer-events: none so the
+ * (invisible) bar doesn't intercept taps that should reach the map
+ * or the picker pills behind it. */
+.bar[data-hidden='true'] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Subtle reflective gradient — light from above-left */

@@ -99,6 +99,15 @@ export function BasicHud({
       className={styles.root}
       data-hud-slide={hudFullyHidden || slideDown ? 'down' : 'up'}
       data-hud-hidden={hudFullyHidden ? 'true' : undefined}
+      // Scan-picker mode flag — CSS uses this to fade out the top-
+      // edge chrome (Tripmeter bar, status pills, Spotify pill)
+      // so the picker has the whole top of the screen clear for
+      // its hint pill + slider + map view. We DON'T unmount those
+      // elements because they hold stateful UI (trip distance
+      // counter, acceleration sparkline history, Spotify
+      // now-playing polling) — fading via opacity preserves the
+      // state and they fade right back in when the picker closes.
+      data-scan-active={scanPickerActive ? 'true' : undefined}
     >
       <div className={styles.mapContainer}>
         <MapComponent
@@ -251,7 +260,7 @@ export function BasicHud({
         </button>
       </div>
 
-      <Tripmeter unitSystem={unitSystem} />
+      <Tripmeter unitSystem={unitSystem} hidden={scanPickerActive} />
 
       {/* Turn-by-turn navigation banner. Self-hides when there's
           no active navigation route in the store, so it costs
