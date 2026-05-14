@@ -1,10 +1,19 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
+import { useTelemetry } from '@/stores/telemetryStore';
+import type { RouteFeature } from '@/services/RoadIntelService';
 
 const PAGE_SIZE = 20;
+// Same threshold BasicHud uses to flip out of search/scan mode when
+// the user starts actually driving. Below this we assume the phone
+// is parked and the user is surveying; above this we collapse to
+// the right-stack tile so the centered overlay doesn't block their
+// view of the road ahead.
+const DRIVE_SPEED_MPS = 5; // ≈ 11 mph
 
 function tierOf(score: number): 'good' | 'great' | 'epic' {
   if (score >= 90) return 'epic';
@@ -13,15 +22,27 @@ function tierOf(score: number): 'good' | 'great' | 'epic' {
 }
 
 /**
- * Compact list of the highest-scoring roads currently loaded
- * (merged bbox + sticky scan results). Pinned to the right side of
- * the HUD under the FOLLOW button. Tapping a row flies the map to
- * that road via the existing flyToRoute handler registered by
- * MapCanvas — same path the SearchBar uses on a result selection.
+ * Two-mode results list for scored roads.
  *
- * Legendary California roads are rendered as gold pins on the map
- * itself rather than as a list section — tapping a pin auto-scans
- * the area around it so the actual road geometry materialises.
+ *   - `centered` mode: large overlay in the middle of the viewport,
+ *     portal'd to document.body so it escapes the right-stack column
+ *     and covers the map. This is the initial "you just finished a
+ *     scan, here are your results" state — survey-friendly, with a
+ *     wider track and room for ~6 rows visible at once.
+ *
+ *   - `tile` mode: the original compact panel docked into the right
+ *     stack under the FOLLOW button. Reached either by tapping a
+ *     road (the map flies to it, list shrinks out of the way so the
+ *     user can look around) or by hitting the minimize chevron in
+ *     the centered header.
+ *
+ * Mode resets to `centered` on every fresh mount — and since the
+ * component is conditionally rendered based on `pickerActive` and
+ * `hasScannedRoads`, the picker-close + re-mount cycle on each new
+ * scan naturally puts a fresh centered list in front of the user.
+ *
+ * Legendary California roads still render as gold pins on the map
+ * itself, not as a list section.
  */
 export function ScoredRoadsList() {
   const routes = useRoadIntelRoutes((s) => s.routes);
@@ -33,6 +54,29 @@ export function ScoredRoadsList() {
   // Pagination — start at 20, "Load more" reveals PAGE_SIZE more
   // each tap.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // 'centered' on every fresh mount; user actions (select a road,
+  // hit minimize) collapse it to 'tile'.
+  const [mode, setMode] = useState<'centered' | 'tile'>('centered');
+
+  // SSR / portal safety gate — createPortal needs document.body
+  // which doesn't exist during server render.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  // Auto-collapse to tile when the user starts driving — the
+  // centered overlay would block the view of the road ahead. Same
+  // threshold BasicHud uses to flip out of search/scan mode.
+  const speedMps = useTelemetry((s) => s.sample?.speedMps ?? null);
+  useEffect(() => {
+    if (
+      speedMps !== null &&
+      speedMps > DRIVE_SPEED_MPS &&
+      mode === 'centered'
+    ) {
+      setMode('tile');
+    }
+  }, [speedMps, mode]);
 
   // De-dupe scored routes by name, sorted by total_score desc.
   const sorted = [...routes].sort((a, b) => b.total_score - a.total_score);
@@ -59,14 +103,41 @@ export function ScoredRoadsList() {
   const remaining = deduped.length - visibleCount;
   const nextReveal = Math.min(PAGE_SIZE, remaining);
 
-  return (
-    <div className={styles.list} role="region" aria-label="Top scored roads">
+  function handleSelect(r: RouteFeature): void {
+    flyToRoute?.(r);
+    // Shrink to tile so the user can actually see the map's flyTo
+    // animation play out without a big overlay blocking it. Small
+    // delay so the press feels acknowledged before the layout
+    // change kicks in.
+    if (mode === 'centered') {
+      window.setTimeout(() => setMode('tile'), 180);
+    }
+  }
+
+  const content = (
+    <div
+      className={styles.list}
+      data-mode={mode}
+      role="region"
+      aria-label="Top scored roads"
+    >
       <div className={styles.header}>
-        TOP ROADS
+        <span className={styles.headerTitle}>TOP ROADS</span>
         <span className={styles.headerCount}>
           {visible.length}
           {remaining > 0 ? ` / ${deduped.length}` : ''}
         </span>
+        {mode === 'centered' && (
+          <button
+            type="button"
+            className={styles.minimizeBtn}
+            onClick={() => setMode('tile')}
+            aria-label="Minimize results list"
+            title="Minimize"
+          >
+            ⌃
+          </button>
+        )}
       </div>
       <ul className={styles.items}>
         {visible.map((r, i) => (
@@ -74,7 +145,7 @@ export function ScoredRoadsList() {
             <button
               type="button"
               className={styles.row}
-              onClick={() => flyToRoute?.(r)}
+              onClick={() => handleSelect(r)}
               data-tier={tierOf(r.total_score)}
             >
               <span className={styles.name}>{r.name ?? 'Unnamed road'}</span>
@@ -96,4 +167,11 @@ export function ScoredRoadsList() {
       </ul>
     </div>
   );
+
+  // Centered mode escapes the right-stack column and overlays the
+  // map; tile mode stays in the right stack where BasicHud put us.
+  if (mode === 'centered' && mounted) {
+    return createPortal(content, document.body);
+  }
+  return content;
 }

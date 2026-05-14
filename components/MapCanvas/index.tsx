@@ -472,10 +472,33 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       // actual road geometry (and any nearby fun roads) shows up on
       // the map underneath the popup. Bypass the manual scan picker;
       // the user has already expressed intent by tapping the pin.
+      //
+      // A pulsing gold halo is also dropped at the same lat/lon as
+      // immediate position feedback — without it the user taps the
+      // pin and then stares at a blank map for the 10-15s while
+      // Overpass works. The halo tells them "this is where the road
+      // is" until the actual geometry materialises, then disappears
+      // so it doesn't clutter the eventual scored-roads view.
       el.addEventListener('click', (ev) => {
         // Stop the click from bubbling into the map's own pan
         // handlers — we want the marker to own this gesture.
         ev.stopPropagation();
+
+        const haloEl = document.createElement('div');
+        haloEl.className = 'ridez-legendary-halo';
+        const halo = new mapboxgl.Marker({ element: haloEl, anchor: 'center' })
+          .setLngLat([road.lon, road.lat])
+          .addTo(map);
+        // Belt-and-braces timeout — if the scan promise never
+        // settles (e.g. handler swap mid-flight), the halo still
+        // self-cleans after a generous window so it doesn't sit on
+        // the map forever.
+        const haloTimeout = window.setTimeout(() => halo.remove(), 30_000);
+        const removeHalo = (): void => {
+          window.clearTimeout(haloTimeout);
+          halo.remove();
+        };
+
         map.flyTo({
           center: [road.lon, road.lat],
           zoom: 13,
@@ -484,12 +507,15 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         });
         const scanFn = useMapControl.getState().scan;
         if (scanFn) {
-          void scanFn(5000, road.lat, road.lon);
+          void scanFn(5000, road.lat, road.lon).finally(removeHalo);
         } else {
           console.warn(
             '[Legendary] scan handler not registered — pin click ' +
               "won't fetch the route. Is NEXT_PUBLIC_ROAD_INTEL_URL set?",
           );
+          // No scan running, so the halo would never get a
+          // finally(); drop it after a short visible beat.
+          window.setTimeout(removeHalo, 3_000);
         }
       });
 

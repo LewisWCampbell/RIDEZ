@@ -1,15 +1,24 @@
-/* Compact dark-glass list of top-scored roads. Sits on the right
- * edge of the HUD, just below the FOLLOW button. Auto-hides itself
- * (returns null in JSX) when no roads are loaded.
+/* Two-mode dark-glass results list. data-mode flips the styling
+ * between a centered overlay (initial post-scan survey state) and
+ * a compact tile docked into the right-stack column.
  *
- * Mounts fresh each time the scan-picker closes with results, so
- * `animation: popIn` on the host fires once on every successful
- * scan — the list visibly slides + fades in from the right edge so
- * the user notices results landed even when the picker auto-
- * dismissed. The cyan glow gets a brief amplification flash on
- * entry too, drawing the eye without being shouty. */
+ *   - data-mode='centered': fixed-positioned overlay in the middle
+ *     of the viewport (portal'd to document.body by the React
+ *     component so it escapes the right-stack column). Wider track
+ *     + more visible rows so the user can survey the full result
+ *     set at a glance. Has a ⌃ minimize button in the header.
+ *   - data-mode='tile':     the original compact pinned panel,
+ *     anchored under the FOLLOW button in the right stack. Reached
+ *     by tapping a road (the map flies to it, the list shrinks out
+ *     of the way) or by hitting the minimize chevron.
+ *
+ * Each mode has its own pop-in animation so the transition from
+ * centered → tile feels intentional: the centered overlay fades
+ * out (via unmount), the tile slides in from the right edge.
+ *
+ * Common visual treatment lives on .list; mode-specific overrides
+ * live in the data-mode rules. */
 .list {
-  width: min(220px, 42vw);
   background: color-mix(in oklab, #000 70%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
@@ -20,10 +29,35 @@
     0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
     0 6px 18px rgba(0, 0, 0, 0.5);
   overflow: hidden;
-  animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes popIn {
+/* ── Tile mode (post-selection, pinned to right stack) ─────────── */
+.list[data-mode='tile'] {
+  width: min(220px, 42vw);
+  animation: popInFromRight 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Centered mode (initial post-scan survey overlay) ──────────── */
+.list[data-mode='centered'] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  /* translate handled inside the keyframe so the animation can
+   * pop from a smaller scale without losing the centering. */
+  transform: translate(-50%, -50%);
+  width: min(420px, 92vw);
+  /* Stronger glow + a denser border in centered mode — this is
+   * the "look at me, scan results just landed" moment. */
+  border-color: color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 32px color-mix(in oklab, var(--neon-cyan) 35%, transparent),
+    0 12px 36px rgba(0, 0, 0, 0.7);
+  z-index: 30;
+  animation: popInFromCenter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes popInFromRight {
   0% {
     opacity: 0;
     transform: translateX(24px) scale(0.96);
@@ -48,13 +82,30 @@
   }
 }
 
+@keyframes popInFromCenter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .list {
+  .list[data-mode='tile'],
+  .list[data-mode='centered'] {
     animation: none;
   }
 }
 
 .header {
+  position: relative; /* anchor for the absolute-positioned .minimizeBtn */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -74,6 +125,57 @@
   );
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+}
+/* Centered mode beefs up the header slightly so the "TOP ROADS"
+ * label reads as a proper section title at the larger overlay
+ * size, not a tiny chip. */
+.list[data-mode='centered'] .header {
+  padding: 10px 14px;
+  font-size: 11px;
+}
+.headerTitle {
+  /* Wrapped in its own span so the header can lay out title + count
+   * + (optional) minimize button as three children. */
+  display: inline-block;
+}
+
+/* ── Minimize button (centered mode only) ───────────────────────
+ *
+ * Anchored to the right edge of the header. Tapping it collapses
+ * the centered overlay into the right-stack tile without flying
+ * the camera anywhere — useful when the user just wants to dismiss
+ * the overlay and look at the map. The chevron points up to hint
+ * "tuck up into the corner". */
+.minimizeBtn {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
+  border-radius: 6px;
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.minimizeBtn:hover,
+.minimizeBtn:focus-visible {
+  background: color-mix(in oklab, var(--neon-cyan) 15%, transparent);
+  border-color: var(--neon-cyan);
+  outline: none;
 }
 
 .headerCount {
@@ -96,6 +198,20 @@
   padding: 2px 0;
   max-height: 42vh;
   overflow-y: auto;
+}
+/* Centered mode gives the items track more vertical room (and a
+ * higher cap) so the user can survey a longer chunk of the
+ * results before deciding which road to pick. */
+.list[data-mode='centered'] .items {
+  max-height: min(60vh, 480px);
+  padding: 4px 0;
+}
+.list[data-mode='centered'] .row {
+  /* Slightly more breathing room per row at the larger overlay
+   * size — the row text size stays the same, just the padding
+   * grows so the touch target is comfortable on a phone. */
+  padding: 9px 14px;
+  font-size: 12px;
 }
 .items li {
   margin: 0;

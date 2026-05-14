@@ -129,6 +129,59 @@ body {
   fill: var(--neon-red) !important;
 }
 
+/* ── Legendary-road position halo ──────────────────────────────────
+ *
+ * Dropped onto the map (as a custom Mapbox marker element) the
+ * instant a user taps a legendary-road gold pin. Pulses at the
+ * road's lat/lon during the 10-15 s while Overpass scores the
+ * area, then the click handler removes it once the actual road
+ * geometry has been drawn — so the user sees continuous visual
+ * feedback at the road's location, rather than a blank wait.
+ *
+ * Class is intentionally NOT a CSS-module class — Mapbox creates
+ * the element via `document.createElement` and adds it to the map
+ * container, so a module-scoped class wouldn't reach it. The
+ * `ridez-` prefix keeps it from colliding with anything else on
+ * the page. */
+.ridez-legendary-halo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid #f5a623;
+  background: radial-gradient(
+    circle,
+    rgba(245, 166, 35, 0.35) 0%,
+    rgba(245, 166, 35, 0.18) 45%,
+    transparent 75%
+  );
+  box-shadow:
+    0 0 18px rgba(245, 166, 35, 0.55),
+    inset 0 0 12px rgba(245, 166, 35, 0.45);
+  pointer-events: none;
+  animation: ridezLegendaryHaloPulse 1.4s ease-in-out infinite;
+}
+@keyframes ridezLegendaryHaloPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.95;
+    box-shadow:
+      0 0 16px rgba(245, 166, 35, 0.55),
+      inset 0 0 10px rgba(245, 166, 35, 0.45);
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.45;
+    box-shadow:
+      0 0 28px rgba(245, 166, 35, 0.7),
+      inset 0 0 14px rgba(245, 166, 35, 0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ridez-legendary-halo {
+    animation: none;
+  }
+}
+
 /* ── Road Intelligence popup (clicked scored road) ─────────────────── */
 .ridez-road-popup .mapboxgl-popup-content {
   background: color-mix(in oklab, var(--bg-2) 88%, transparent);
