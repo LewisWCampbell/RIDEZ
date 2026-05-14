@@ -79,36 +79,58 @@
     0 4px 14px rgba(0, 0, 0, 0.55);
 }
 
-/* ── 2. Action wrap (left edge, vertical) ─────────────────────── */
-
-.actionWrap {
+/* ── 2. Right-side stack (slider + compact action pill) ──────────
+ *
+ * Single container anchored to the right edge of the viewport,
+ * vertically centred. Holds the slider pill on top and the
+ * compact action pill underneath, both right-aligned + flex-
+ * stacked with a small gap. pointer-events: none on the wrapper
+ * so map clicks pass through the gap between pills; each child
+ * re-enables auto. */
+.rightStack {
   position: fixed;
-  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
   top: 50%;
   transform: translateY(-50%);
   z-index: 250;
-  pointer-events: auto;
-
-  /* Same width as the slider wrap so the two pills read as a
-   * coordinated pair. Tall enough to stack the readout + the
-   * confirm + the cancel comfortably. */
-  width: 140px;
 
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.rightStack > * {
+  pointer-events: auto;
+}
+
+/* Compact horizontal action pill — sits directly under the slider
+ * inside .rightStack. One row: current-radius readout + SCAN
+ * confirm + ✕ cancel. The label "RADIUS" from the prior vertical
+ * pill is dropped here; the value alone is enough at a glance. */
+.actionWrap {
+  display: flex;
   align-items: center;
   gap: 8px;
 
-  padding: 12px 10px;
+  /* Min-width keeps the pill from collapsing when the confirm
+   * label is short ("RETRY"). max-width caps it on wide
+   * viewports so it doesn't extend toward the centre of the map
+   * unnecessarily — and confirms past that just truncate via
+   * ellipsis on the button. */
+  min-width: 170px;
+  max-width: min(220px, 60vw);
+
+  padding: 4px 6px 4px 12px;
   background: color-mix(in oklab, #000 75%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   backdrop-filter: blur(22px) saturate(180%);
   border: 1.5px solid color-mix(in oklab, var(--neon-green) 55%, transparent);
-  border-radius: 22px;
+  border-radius: 999px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 18px color-mix(in oklab, var(--neon-green) 35%, transparent),
-    0 6px 18px rgba(0, 0, 0, 0.55);
+    0 0 14px color-mix(in oklab, var(--neon-green) 32%, transparent),
+    0 4px 14px rgba(0, 0, 0, 0.5);
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .actionWrap[data-state='failed'] {
@@ -126,34 +148,22 @@
     0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
-.radiusBadge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding-bottom: 6px;
-  width: 100%;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-.radiusLabel {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--fg-3);
-  -webkit-text-fill-color: var(--fg-3);
-  line-height: 1;
-}
+/* Compact radius readout — bare span inside the horizontal action
+ * pill. No "RADIUS" label anymore (dropped to keep the pill small);
+ * just the current value glowing in neon green so it reads at a
+ * glance. State-aware tints below shift the colour on failed /
+ * empty. */
 .radiusValue {
+  flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: var(--tracking-tight);
   color: var(--neon-green);
   -webkit-text-fill-color: var(--neon-green);
-  text-shadow: 0 0 8px color-mix(in oklab, var(--neon-green) 60%, transparent);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-green) 60%, transparent);
   line-height: 1;
+  white-space: nowrap;
 }
 .actionWrap[data-state='failed'] .radiusValue {
   color: var(--accent);
@@ -167,10 +177,18 @@
 }
 
 .confirmBtn {
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
+  /* Inside the horizontal action pill — flex-grows to fill space
+   * between the readout and the ✕ cancel. min-width: 0 + overflow
+   * truncation keeps long context labels ("SCAN FAILED", etc.)
+   * from pushing the pill past its max-width. */
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
   border-radius: 999px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: linear-gradient(
     180deg,
     color-mix(in oklab, var(--neon-green) 40%, #050a07),
@@ -180,7 +198,7 @@
   color: #fff;
   -webkit-text-fill-color: #fff;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
@@ -236,8 +254,12 @@
 }
 
 .cancelBtn {
-  width: 36px;
-  height: 36px;
+  /* Compact circular ✕ pill on the right end of .actionWrap.
+   * Sized to roughly match the confirm button's height for visual
+   * balance inside the small horizontal pill. */
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border-radius: 50%;
   background: transparent;
@@ -245,7 +267,7 @@
   color: var(--fg-3);
   -webkit-text-fill-color: var(--fg-3);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 900;
   cursor: pointer;
   appearance: none;
@@ -268,12 +290,8 @@
 /* ── 3. Vertical slider wrap (right edge, vertical) ──────────── */
 
 .verticalSliderWrap {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right, 0px));
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 250;
-  pointer-events: auto;
+  /* No position: fixed anymore — this pill is a flex child of
+   * .rightStack which handles the fixed positioning. */
 
   /* Slim — just the slider + MAX/MIN labels. The width is set by
    * the labels (e.g. "0.1 mi") + a bit of padding; the slider

@@ -155,27 +155,26 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     }
   }
 
-  // Picker UI is THREE separate pills, all portal'd to body:
+  // Picker UI is two surfaces, both portal'd to body:
   //
-  //   1. .hintPill        — long thin horizontal pill at top-left,
-  //                          UNDER the existing status pills + Spotify
-  //                          row. Carries the context-aware hint
-  //                          (idle / failed / empty copy).
+  //   1. .hintPill   — long thin horizontal pill at top-left,
+  //                     UNDER the status pills + Spotify row.
+  //                     Carries the context-aware hint copy
+  //                     (idle / failed / empty).
   //
-  //   2. .actionWrap      — vertical pill on the LEFT edge, vertically
-  //                          centred. Stacks RADIUS readout → SCAN
-  //                          HERE confirm → ✕ cancel.
+  //   2. .rightStack — vertical stack anchored to the right edge,
+  //                     vertically centred. Contains:
+  //                       - .verticalSliderWrap (tall narrow
+  //                          slider pill with MAX/MIN labels)
+  //                       - .actionWrap (small compact horizontal
+  //                          pill below the slider: radius readout
+  //                          + SCAN button + ✕ cancel)
+  //                     Both pills share the same right edge and
+  //                     stack vertically with a small gap — they
+  //                     read as a coordinated pair on the right
+  //                     side, leaving the rest of the map clear.
   //
-  //   3. .verticalSliderWrap — vertical pill on the RIGHT edge,
-  //                          vertically centred (existing). MAX label
-  //                          → slider → MIN label.
-  //
-  // The two side pills are oriented the same way + vertically aligned
-  // (both `top: 50%; transform: translateY(-50%)`), so they read as a
-  // mirrored pair flanking the map. The hint pill at top-left lives
-  // in the same horizontal track as the status indicators above it.
-  //
-  // All three share state-aware tinting via `data-state` — failed
+  // All pills share state-aware tinting via `data-state` — failed
   // gets a red theme, empty gets amber, idle stays neon green.
   const overlay = (
     <>
@@ -189,63 +188,61 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
       </div>
 
       <div
-        className={styles.actionWrap}
-        data-state={outcome}
+        className={styles.rightStack}
         role="dialog"
         aria-label="Scan area picker"
       >
-        <div className={styles.radiusBadge}>
-          <span className={styles.radiusLabel}>RADIUS</span>
-          <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
+        <div className={styles.verticalSliderWrap} data-state={outcome}>
+          <span className={styles.sliderEndLabel} aria-hidden="true">
+            {fmtRadius(MAX_RADIUS_M)}
+          </span>
+          <input
+            type="range"
+            className={styles.radiusSlider}
+            min={MIN_RADIUS_M}
+            max={MAX_RADIUS_M}
+            step={RADIUS_SLIDER_STEP_M}
+            value={radiusM}
+            onChange={handleRadiusInput}
+            disabled={scanning}
+            // Firefox's older non-standard attribute for vertical
+            // range inputs. Modern browsers ignore it and use the
+            // CSS writing-mode rule instead, but harmless to
+            // include for compat.
+            // @ts-expect-error — `orient` is non-standard HTML attr
+            orient="vertical"
+            aria-label="Scan radius"
+            aria-orientation="vertical"
+            aria-valuemin={MIN_RADIUS_M}
+            aria-valuemax={MAX_RADIUS_M}
+            aria-valuenow={radiusM}
+            aria-valuetext={fmtRadius(radiusM)}
+          />
+          <span className={styles.sliderEndLabel} aria-hidden="true">
+            {fmtRadius(MIN_RADIUS_M)}
+          </span>
         </div>
-        <button
-          type="button"
-          className={styles.confirmBtn}
-          onClick={handleConfirm}
-          disabled={scanning || outcome === 'empty'}
-        >
-          {confirmLabel}
-        </button>
-        <button
-          type="button"
-          className={styles.cancelBtn}
-          onClick={handleCancel}
-          disabled={scanning}
-          aria-label="Cancel scan"
-        >
-          ✕
-        </button>
-      </div>
 
-      <div className={styles.verticalSliderWrap} data-state={outcome}>
-        <span className={styles.sliderEndLabel} aria-hidden="true">
-          {fmtRadius(MAX_RADIUS_M)}
-        </span>
-        <input
-          type="range"
-          className={styles.radiusSlider}
-          min={MIN_RADIUS_M}
-          max={MAX_RADIUS_M}
-          step={RADIUS_SLIDER_STEP_M}
-          value={radiusM}
-          onChange={handleRadiusInput}
-          disabled={scanning}
-          // Firefox's older non-standard attribute for vertical
-          // range inputs. Modern browsers ignore it and use the
-          // CSS writing-mode rule instead, but harmless to
-          // include for compat.
-          // @ts-expect-error — `orient` is non-standard HTML attr
-          orient="vertical"
-          aria-label="Scan radius"
-          aria-orientation="vertical"
-          aria-valuemin={MIN_RADIUS_M}
-          aria-valuemax={MAX_RADIUS_M}
-          aria-valuenow={radiusM}
-          aria-valuetext={fmtRadius(radiusM)}
-        />
-        <span className={styles.sliderEndLabel} aria-hidden="true">
-          {fmtRadius(MIN_RADIUS_M)}
-        </span>
+        <div className={styles.actionWrap} data-state={outcome}>
+          <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
+          <button
+            type="button"
+            className={styles.confirmBtn}
+            onClick={handleConfirm}
+            disabled={scanning || outcome === 'empty'}
+          >
+            {confirmLabel}
+          </button>
+          <button
+            type="button"
+            className={styles.cancelBtn}
+            onClick={handleCancel}
+            disabled={scanning}
+            aria-label="Cancel scan"
+          >
+            ✕
+          </button>
+        </div>
       </div>
     </>
   );
