@@ -262,12 +262,54 @@ function warmupBackend(baseUrl: string): void {
   }
 }
 
+/**
+ * Schedule a recurring warmup ping every `PERIODIC_WARMUP_MS` so
+ * Railway's container can't drift into a cold-start state while
+ * the app is open. Combined with the one-shot warmup fired from
+ * createRoadIntelClient at mount time, this means the user almost
+ * never hits a sleeping container — and therefore almost never
+ * pays the 10–30 s cold-start tax that previously got reported as
+ * "scans fail randomly" / "scan here isn't working consistently".
+ *
+ * Three minutes is shorter than Railway's typical idle-sleep window
+ * (~5 min on the Hobby plan) but long enough that we're not
+ * hammering the backend with traffic when the user is parked on a
+ * scored-road list and not scanning.
+ *
+ * Also re-warms whenever the tab becomes visible — useful for the
+ * "user backgrounded the PWA for an hour, comes back, taps SCAN"
+ * case, where the periodic interval would have been throttled while
+ * the tab was hidden so the container may have slept anyway.
+ *
+ * Module-scoped so multiple createRoadIntelClient calls (e.g. HMR
+ * re-mounts in dev) share one interval instead of stacking them.
+ */
+const PERIODIC_WARMUP_MS = 3 * 60 * 1000;
+let periodicWarmupHandle: number | null = null;
+function setupPeriodicWarmup(baseUrl: string): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (periodicWarmupHandle !== null) return; // already running
+
+  periodicWarmupHandle = window.setInterval(() => {
+    // Skip pinging while the tab is hidden — the browser throttles
+    // setInterval to once-per-minute in background anyway, and there's
+    // no point keeping the backend warm for a user who isn't there.
+    // The visibilitychange listener below catches the wake-up case.
+    if (document.hidden) return;
+    warmupBackend(baseUrl);
+  }, PERIODIC_WARMUP_MS);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) warmupBackend(baseUrl);
+  });
+}
+
 export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
   const root = baseUrl.replace(/\/$/, '');
-  // Kick off the cold-start heartbeat the moment the client is born.
-  // Created once per page load (in MapCanvas), so this fires exactly
-  // once per session — no noisy periodic pinging.
+  // Kick off the cold-start heartbeat the moment the client is born,
+  // then keep it warm via the periodic ping below.
   warmupBackend(baseUrl);
+  setupPeriodicWarmup(baseUrl);
   return {
     async fetchInBbox(bbox, signal) {
       const url = new URL(`${root}/routes/search`);
@@ -368,26 +410,33 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       // backoff so the user doesn't see "SCAN FAILED" for a problem
       // that would have cleared on the second try.
       //
-      // Per-attempt timeout is 45 s (down from the prior single
-      // 75 s) — that's still 3× the typical 10–15 s scan duration
-      // and gives Railway a healthy buffer over the 30 s Overpass
-      // timeout we set on the backend. Two attempts × 45 s + 800 ms
-      // backoff = ~91 s worst-case, only marginally longer than
-      // the old single-shot 75 s, in exchange for self-healing on
-      // 502s + network blips.
+      // Per-attempt timeout was 45 s but the backend's worst-case
+      // is now 4 mirrors × 10 s = 40 s of osmnx + ~3 s scoring +
+      // ~1 s DB write + network RTT ≈ 46-48 s. That's RIGHT at the
+      // edge of the 45 s budget — when all four mirrors happen to
+      // be slow at once the frontend aborts before the backend's
+      // response can land, even though the backend was about to
+      // succeed. Bumping to 55 s gives a clear ~7-9 s safety
+      // margin without bloating worst-case wait time much (two
+      // attempts × 55 s + 800 ms backoff = ~111 s vs the prior
+      // ~91 s).
+      //
+      // The vast majority of scans complete on mirror 1 in 5-8 s
+      // anyway — this timeout only matters when EVERY mirror is
+      // slow + the DB-cache fallback fires.
       //
       // NOT retried:
       //   - 4xx (semantic failure — retry won't help)
       //   - 503 (live + cache both miss — retry won't help)
       //   - User-initiated abort (cancel button, navigation away)
-      //   - Our own client timeout (already waited 45 s; retrying
+      //   - Our own client timeout (already waited 55 s; retrying
       //     with the same budget is pointless)
       //
       // Retried:
       //   - 502 / 504 (transient gateway / edge errors)
       //   - Generic fetch error (TypeError "Failed to fetch", DNS,
       //     packet loss, CORS preflight glitch)
-      const ATTEMPT_TIMEOUT_MS = 45_000;
+      const ATTEMPT_TIMEOUT_MS = 55_000;
       const MAX_ATTEMPTS = 2;
       const RETRY_BACKOFF_MS = 800;
 
