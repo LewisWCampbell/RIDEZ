@@ -26,17 +26,19 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
 
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  // Four distinct outcome states:
-  //   - idle:     pre-scan or after a successful live close (green theme)
-  //   - cached:   live osmnx pull failed but the backend served stored
-  //               roads from its DB cache — results are still good,
-  //               just possibly stale (cyan theme, auto-dismiss)
+  // Three distinct outcome states from the user's POV — the
+  // backend's DB-cache fallback is deliberately *not* surfaced;
+  // a user just wants "the roads in my radius", they don't need
+  // to know whether those came from a fresh osmnx pull or a
+  // stored snapshot. We keep the `source` field in the data
+  // layer (and in console logs) for our own debugging, but the
+  // UI treats live + cache identically:
+  //   - idle:     pre-scan or after a successful close (green theme)
   //   - empty:    backend was reached, returned 0 roads matching
   //               min_score (amber theme, auto-dismiss after a beat)
-  //   - failed:   request actually broke (red theme, retry CTA)
-  const [outcome, setOutcome] = useState<
-    'idle' | 'cached' | 'empty' | 'failed'
-  >('idle');
+  //   - failed:   request actually broke — both live AND cache
+  //               miss, or transport error (red theme, retry CTA)
+  const [outcome, setOutcome] = useState<'idle' | 'empty' | 'failed'>('idle');
 
   // SSR / portal-safety gate.
   const [mounted, setMounted] = useState(false);
@@ -59,28 +61,18 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
 
     // ── Success with at least one road — flash + auto-dismiss ────
     //
-    // We distinguish live vs cache here so the user knows when
-    // they're looking at fresh osmnx data vs the backend's stored
-    // snapshot. Both are valid results; cache just means "the live
-    // pull died but we had this on file from a previous scan".
+    // Live and cache success look identical from the user's
+    // perspective — they asked for roads in their radius and got
+    // them. The source distinction is recorded in console logs +
+    // available in the data layer for our own debugging, but the
+    // user shouldn't have to think about whether the result came
+    // from a fresh osmnx pull or a stored snapshot.
     if (result?.status === 'ok' && result.synced && result.synced > 0) {
-      const fromCache = result.source === 'cache';
-      if (fromCache) {
-        setOutcome('cached');
-        setMessage(
-          `+${result.synced} CACHED ROAD${result.synced === 1 ? '' : 'S'}`,
-        );
-      } else {
-        setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
-      }
-      // Hold cache badge ~1 s longer than the live success flash so
-      // the user has time to register that the result came from the
-      // fallback path.
-      const dismissMs = fromCache ? 3500 : 2500;
+      setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
       window.setTimeout(() => {
         setScanPicker({ active: false });
         onClose?.();
-      }, dismissMs);
+      }, 2500);
       return;
     }
 
@@ -133,11 +125,9 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
   const hint =
     outcome === 'failed'
       ? 'Request didn’t make it through. Try a smaller radius or a different spot, then retry.'
-      : outcome === 'cached'
-        ? 'Live scan unavailable — showing stored results from a previous scan of this area.'
-        : outcome === 'empty'
-          ? 'No roads here scored above the fun threshold. Try a different area.'
-          : 'Drag the map to centre the scan area · drag the handle to set radius';
+      : outcome === 'empty'
+        ? 'No roads here scored above the fun threshold. Try a different area.'
+        : 'Drag the map to centre the scan area · drag the handle to set radius';
 
   const overlay = (
     <div className={styles.wrap} role="dialog" aria-label="Scan area picker">
