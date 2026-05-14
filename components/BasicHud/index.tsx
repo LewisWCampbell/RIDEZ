@@ -269,8 +269,17 @@ export function BasicHud({
           floating Search + Scan pills above the bar's peek). The
           slide handle is always one tap away if the user wants
           gauges back, and the drive-speed auto-pop-up still kicks
-          the HUD up the moment they actually start moving. */}
-      <ScanPicker />
+          the HUD up the moment they actually start moving.
+
+          Conditionally MOUNTED (not just JSX-toggled inside the
+          component) so closing the picker tears down its React
+          state. Previously the picker stayed mounted with active=
+          false → return null, which meant a failed-scan outcome
+          (red theme, "SCAN FAILED" message) persisted across
+          opens — the user would reopen the picker and see the
+          stale failed state before they'd even pressed CONFIRM.
+          Fresh mount on each open = fresh idle state. */}
+      {scanPickerActive && <ScanPicker />}
     </div>
   );
 }
