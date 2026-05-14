@@ -5,7 +5,15 @@ import styles from './index.module.css';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
 import { useTelemetry } from '@/stores/telemetryStore';
-import type { RouteFeature } from '@/services/RoadIntelService';
+import { useNavigation } from '@/stores/navigationStore';
+import {
+  parseLineStringWkt,
+  type RouteFeature,
+} from '@/services/RoadIntelService';
+import {
+  closestPointOnLineString,
+  fetchRoute,
+} from '@/services/NavigationService';
 
 const PAGE_SIZE = 20;
 // Same threshold BasicHud uses to flip out of search/scan mode when
@@ -82,7 +90,8 @@ export function ScoredRoadsList() {
   // Auto-collapse to tile when the user starts driving — the
   // centered overlay would block the view of the road ahead. Same
   // threshold BasicHud uses to flip out of search/scan mode.
-  const speedMps = useTelemetry((s) => s.sample?.speedMps ?? null);
+  const sample = useTelemetry((s) => s.sample);
+  const speedMps = sample?.speedMps ?? null;
   useEffect(() => {
     if (
       speedMps !== null &&
@@ -92,6 +101,12 @@ export function ScoredRoadsList() {
       setMode('tile');
     }
   }, [speedMps, mode]);
+
+  // Tracks an in-flight Mapbox Directions call so a second tap on
+  // NAVIGATE can replace the first without leaking the older
+  // promise. Also drives the button's "ROUTING…" loading copy. */
+  const [navLoading, setNavLoading] = useState(false);
+  const activeRoute = useNavigation((s) => s.activeRoute);
 
   // De-dupe scored routes by name, sorted by total_score desc.
   const sorted = [...routes].sort((a, b) => b.total_score - a.total_score);
@@ -129,6 +144,49 @@ export function ScoredRoadsList() {
       window.setTimeout(() => setMode('collapsed'), 180);
     } else {
       setMode('collapsed');
+    }
+  }
+
+  /**
+   * Fetch a Mapbox Directions route from the user's current GPS
+   * position to the nearest point on the selected road, then push
+   * it into navigationStore. MapCanvas will render the polyline
+   * and start advancing through the steps as new GPS samples come
+   * in (see the navigation-route + GPS-progress useEffects there).
+   *
+   * No-ops if we don't have a current GPS sample yet — the user
+   * has to wait for the GPS to acquire before we can route them
+   * from anywhere meaningful.
+   */
+  async function handleNavigate(target: RouteFeature): Promise<void> {
+    if (navLoading) return;
+    if (!sample) {
+      console.warn(
+        '[ScoredRoadsList] cannot navigate — no GPS sample yet. ' +
+          'Wait for location services to acquire.',
+      );
+      return;
+    }
+    // The selected road is a LINESTRING; pick the nearest point on
+    // it to the user so we route to wherever's closest on the
+    // road, not its arbitrary first vertex.
+    const coords = parseLineStringWkt(target.geometry_wkt);
+    if (!coords || coords.length === 0) {
+      console.warn('[ScoredRoadsList] selected road has no parseable geometry');
+      return;
+    }
+    const userLonLat: [number, number] = [sample.lon, sample.lat];
+    const nearest = closestPointOnLineString(userLonLat, coords);
+    if (!nearest) return;
+
+    setNavLoading(true);
+    try {
+      const route = await fetchRoute(userLonLat, nearest.point);
+      if (route) {
+        useNavigation.getState().setActiveRoute(route);
+      }
+    } finally {
+      setNavLoading(false);
     }
   }
 
@@ -178,26 +236,59 @@ export function ScoredRoadsList() {
 
       {/* Collapsed body: just the chosen road (or a hint when the
        * user collapsed manually without picking). Otherwise: full
-       * list with pagination. */}
+       * list with pagination.
+       *
+       * The chosen-road row is followed by a NAVIGATE pill that
+       * routes the user from their current GPS to the nearest
+       * point on the road via Mapbox Directions. While there's an
+       * active route, the pill flips to CANCEL so the user can
+       * tear it down without leaving the collapsed view. */}
       {isCollapsed ? (
         selectedRoad ? (
-          <ul className={styles.items}>
-            <li key={selectedRoad.name ?? 'road'}>
-              <button
-                type="button"
-                className={styles.row}
-                onClick={() => flyToRoute?.(selectedRoad)}
-                data-tier={tierOf(selectedRoad.total_score)}
-              >
-                <span className={styles.name}>
-                  {selectedRoad.name ?? 'Unnamed road'}
-                </span>
-                <span className={styles.score}>
-                  ★ {Math.round(selectedRoad.total_score)}
-                </span>
-              </button>
-            </li>
-          </ul>
+          <>
+            <ul className={styles.items}>
+              <li key={selectedRoad.name ?? 'road'}>
+                <button
+                  type="button"
+                  className={styles.row}
+                  onClick={() => flyToRoute?.(selectedRoad)}
+                  data-tier={tierOf(selectedRoad.total_score)}
+                >
+                  <span className={styles.name}>
+                    {selectedRoad.name ?? 'Unnamed road'}
+                  </span>
+                  <span className={styles.score}>
+                    ★ {Math.round(selectedRoad.total_score)}
+                  </span>
+                </button>
+              </li>
+            </ul>
+            <div className={styles.navSlot}>
+              {activeRoute ? (
+                <button
+                  type="button"
+                  className={styles.cancelNavBtn}
+                  onClick={() => useNavigation.getState().clearRoute()}
+                >
+                  CANCEL NAV
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.navBtn}
+                  onClick={() => void handleNavigate(selectedRoad)}
+                  disabled={navLoading || sample === null}
+                  title={
+                    sample === null
+                      ? 'Waiting for GPS…'
+                      : 'Route me to this road'
+                  }
+                >
+                  {navLoading ? 'ROUTING…' : 'NAVIGATE →'}
+                </button>
+              )}
+            </div>
+          </>
         ) : (
           <div className={styles.collapsedHint}>
             {deduped.length} road{deduped.length === 1 ? '' : 's'} · tap ▾ to

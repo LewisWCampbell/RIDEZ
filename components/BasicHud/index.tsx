@@ -13,6 +13,7 @@ import { SpotifyBar } from '@/components/SpotifyBar';
 import { FollowButton } from '@/components/FollowButton';
 import { SearchBar } from '@/components/SearchBar';
 import { ScanPicker } from '@/components/ScanPicker';
+import { NavigationBanner } from '@/components/NavigationBanner';
 import { ScoredRoadsList } from '@/components/ScoredRoadsList';
 import { useMapControl } from '@/stores/mapControlStore';
 import { useTelemetry } from '@/stores/telemetryStore';
@@ -243,6 +244,14 @@ export function BasicHud({
       </div>
 
       <Tripmeter unitSystem={unitSystem} />
+
+      {/* Turn-by-turn navigation banner. Self-hides when there's
+          no active navigation route in the store, so it costs
+          nothing during the normal driving HUD and only pops in
+          after the user taps NAVIGATE on a selected road. Driven
+          by useNavigation + telemetry samples (see MapCanvas for
+          the GPS-progress wiring). */}
+      <NavigationBanner unitSystem={unitSystem} />
 
       {/* Floating tool stack — only mounted while the HUD is slid
           down (and we're NOT in scan/search mode, which fully hides

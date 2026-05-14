@@ -1,0 +1,170 @@
+/* Turn-by-turn maneuver banner.
+ *
+ * Anchored to the top-center of the viewport, just below the
+ * Tripmeter strip. Visible only while `navigationStore.activeRoute`
+ * is non-null (the React component returns null otherwise). */
+.banner {
+  position: fixed;
+  top: calc(var(--total-tripmeter-h, 44px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  max-width: min(420px, 92vw);
+  min-width: min(280px, 78vw);
+
+  background: color-mix(in oklab, #000 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1.5px solid color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 20px color-mix(in oklab, var(--neon-cyan) 35%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.6);
+
+  animation: bannerSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@keyframes bannerSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -16px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* Off-route variant — amber theme so it's clearly distinct from
+ * the "you're fine, just keep driving" cyan state. Border + glow
+ * pick up --warn; the maneuver text inside stays readable. */
+.banner[data-state='off-route'] {
+  border-color: color-mix(in oklab, var(--warn) 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 20px color-mix(in oklab, var(--warn) 45%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.6);
+}
+.banner[data-state='off-route'] .icon,
+.banner[data-state='off-route'] .distance {
+  color: var(--warn);
+  -webkit-text-fill-color: var(--warn);
+}
+
+/* Arrived variant — green flash. Stays up until the user dismisses
+ * with the ✕ on the right, so they have time to register. */
+.banner[data-state='arrived'] {
+  border-color: color-mix(in oklab, var(--good) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 22px color-mix(in oklab, var(--good) 55%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.6);
+}
+.banner[data-state='arrived'] .icon,
+.banner[data-state='arrived'] .distance {
+  color: var(--good);
+  -webkit-text-fill-color: var(--good);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  text-shadow: 0 0 10px color-mix(in oklab, var(--neon-cyan) 70%, transparent);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.distance {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-tight);
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+  line-height: 1;
+}
+
+.instruction {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+  -webkit-text-fill-color: var(--fg);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subhint {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  color: var(--warn);
+  -webkit-text-fill-color: var(--warn);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--warn) 50%, transparent);
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.dismiss {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 60%, transparent);
+  border-radius: 50%;
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.dismiss:hover,
+.dismiss:focus-visible {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 15%, transparent);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}

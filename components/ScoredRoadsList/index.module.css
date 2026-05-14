@@ -78,6 +78,95 @@
   line-height: 1.3;
 }
 
+/* ── Navigate / Cancel-Nav pills (collapsed mode only) ─────────
+ *
+ * Below the chosen-road row, a single pill that either starts
+ * navigation (when no active route) or cancels it (when one is
+ * running). Distinct treatment from the road row above so the
+ * primary CTA reads as the OBVIOUS next action after picking a
+ * road. */
+.navSlot {
+  padding: 6px 10px 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.navBtn {
+  width: 100%;
+  padding: 7px 10px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, #00bfff 28%, #050a0e),
+    color-mix(in oklab, #00bfff 12%, #000) 100%
+  );
+  border: 1px solid color-mix(in oklab, #00bfff 70%, transparent);
+  border-radius: 999px;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 12px color-mix(in oklab, #00bfff 55%, transparent);
+  transition:
+    background 0.12s ease,
+    box-shadow 0.15s ease,
+    transform 0.08s ease;
+}
+.navBtn:hover:not(:disabled),
+.navBtn:focus-visible:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 0 18px color-mix(in oklab, #00bfff 80%, transparent);
+  outline: none;
+}
+.navBtn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.navBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Cancel-nav pill: muted treatment so a tap to cancel reads as
+ * "stop the ongoing nav" rather than starting something new. */
+.cancelNavBtn {
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 55%, transparent);
+  border-radius: 999px;
+  color: var(--fg-2);
+  -webkit-text-fill-color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    color 0.12s ease,
+    border-color 0.12s ease,
+    background 0.12s ease;
+}
+.cancelNavBtn:hover,
+.cancelNavBtn:focus-visible {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  outline: none;
+}
+
 /* ── Centered mode (initial post-scan survey overlay) ──────────── */
 .list[data-mode='centered'] {
   position: fixed;

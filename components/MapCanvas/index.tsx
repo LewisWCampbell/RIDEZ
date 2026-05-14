@@ -14,6 +14,7 @@ import {
 } from '@/services/RoadIntelService';
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
+import { useNavigation } from '@/stores/navigationStore';
 import { LEGENDARY_ROADS } from '@/data/legendaryRoads';
 
 const TOKEN = process.env['NEXT_PUBLIC_MAPBOX_TOKEN'] ?? '';
@@ -27,6 +28,13 @@ const ROAD_INTEL_LAYER = 'road-intel-line';
 const SCAN_PICKER_SOURCE = 'scan-picker';
 const SCAN_PICKER_FILL = 'scan-picker-fill';
 const SCAN_PICKER_LINE = 'scan-picker-line';
+// Active turn-by-turn navigation route. Distinct source/layer pair
+// from the scored-road network so the route polyline stays
+// visually separable from the scan results underneath. Drawn ABOVE
+// everything else so the user can always see where they need to go.
+const NAV_ROUTE_SOURCE = 'nav-route';
+const NAV_ROUTE_OUTLINE = 'nav-route-outline';
+const NAV_ROUTE_LAYER = 'nav-route-line';
 const FETCH_DEBOUNCE_MS = 400;
 const EMPTY_FC: RouteFeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -690,6 +698,56 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
         });
 
+        // ── Active navigation route ──────────────────────────────
+        // A bright blue polyline overlay that traces the
+        // Mapbox-Directions path from the user's current location
+        // to their selected fun road. Drawn ABOVE the scored-road
+        // network so the navigation line is always visible even
+        // when it crosses a scan result. Source is fed by the
+        // useNavigation store subscription below — empty when no
+        // route is active. */
+        map.addSource(NAV_ROUTE_SOURCE, {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        // Black outline beneath the coloured route line so the
+        // route reads against any basemap or scan-result colour
+        // underneath it.
+        map.addLayer({
+          id: NAV_ROUTE_OUTLINE,
+          type: 'line',
+          source: NAV_ROUTE_SOURCE,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#000',
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              10, 6,
+              14, 9,
+              18, 13,
+            ],
+            'line-opacity': 0.7,
+          },
+        });
+        // Cyan-blue coloured fill, brighter than typical map UI
+        // accents so the navigation line is unmissable.
+        map.addLayer({
+          id: NAV_ROUTE_LAYER,
+          type: 'line',
+          source: NAV_ROUTE_SOURCE,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#00bfff', // deep sky blue — high-contrast
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              10, 3.5,
+              14, 6,
+              18, 9,
+            ],
+            'line-opacity': 0.95,
+          },
+        });
+
         // The draggable handle sits at the east edge of the circle.
         // Stored as a Mapbox marker so dragging is built-in.
         const handleEl = document.createElement('div');
@@ -1001,6 +1059,64 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.lat, position?.lon, position?.headingDeg]);
+
+  // ── Navigation route source sync ─────────────────────────────
+  // Push the active-route geometry into the Mapbox source so the
+  // blue route polyline renders. Empty FeatureCollection clears
+  // it when the user cancels nav or arrives. fitBounds on new
+  // route so the user sees the whole path before they start. */
+  const navRoute = useNavigation((s) => s.activeRoute);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    // The source is added inside map.on('load'); skip cleanly if
+    // we're firing before that handler has run. The effect re-
+    // fires on the next route change anyway, by which time load
+    // has completed.
+    const src = map.getSource(NAV_ROUTE_SOURCE) as
+      | mapboxgl.GeoJSONSource
+      | undefined;
+    if (!src) return;
+    if (navRoute) {
+      src.setData({
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: navRoute.geometry,
+            properties: {},
+          },
+        ],
+      });
+      // Fit the camera to the whole route so the user can survey
+      // the path before they start driving. Drops out of auto-
+      // follow so the fitBounds isn't immediately overridden by
+      // the next GPS-driven recenter.
+      if (navRoute.geometry.coordinates.length > 1) {
+        const bounds = new mapboxgl.LngLatBounds();
+        for (const c of navRoute.geometry.coordinates as Array<
+          [number, number]
+        >) {
+          bounds.extend(c);
+        }
+        map.fitBounds(bounds, { padding: 80, duration: 800, maxZoom: 15 });
+        useMapControl.getState().setFollowing(false);
+      }
+    } else {
+      src.setData({ type: 'FeatureCollection', features: [] });
+    }
+  }, [navRoute]);
+
+  // ── GPS-driven step progress ─────────────────────────────────
+  // Every new position sample feeds the navigation store so it
+  // can recompute distance-to-next-maneuver, advance the step
+  // index if the user has passed the current maneuver, and flag
+  // off-route drift. The store decides whether anything actually
+  // changes — this just keeps it fed.
+  useEffect(() => {
+    if (!position || !navRoute) return;
+    useNavigation.getState().updateProgress(position.lat, position.lon);
+  }, [position?.lat, position?.lon, navRoute]);
 
   return (
     <div className={styles.wrap}>
