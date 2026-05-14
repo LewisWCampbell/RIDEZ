@@ -23,6 +23,14 @@ if (TOKEN) mapboxgl.accessToken = TOKEN;
 const ROAD_INTEL_URL = process.env['NEXT_PUBLIC_ROAD_INTEL_URL'] ?? '';
 
 const ROAD_INTEL_SOURCE = 'road-intel';
+// Gold halo layer drawn UNDER the outline + score-coloured fill, with
+// a Mapbox `filter` picking out features that data/legendaryRoads.ts
+// tagged with `is_legendary: true`. Width + blur produce a soft gold
+// glow that extends past the black outline, marking Mulholland / PCH
+// / Angeles Crest / etc. as visually special even though the inner
+// fill still uses the same score gradient as the rest of the
+// network. */
+const ROAD_INTEL_LEGENDARY = 'road-intel-legendary';
 const ROAD_INTEL_OUTLINE = 'road-intel-outline';
 const ROAD_INTEL_LAYER = 'road-intel-line';
 const SCAN_PICKER_SOURCE = 'scan-picker';
@@ -556,6 +564,35 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
 
       if (roadIntel) {
         map.addSource(ROAD_INTEL_SOURCE, { type: 'geojson', data: EMPTY_FC });
+
+        // Gold halo for legendary roads — drawn FIRST so it sits at
+        // the bottom of the stack (Mapbox renders earlier-added
+        // layers under later ones), letting the black outline and
+        // the score-coloured fill paint cleanly ON TOP of the halo.
+        // Net effect: legendary roads keep their score colour
+        // (Mulholland might still be red, PCH yellow, etc.) but
+        // get a soft gold glow extending past their black outline
+        // so they're visually distinct. Filter expression picks
+        // up only the features that data/legendaryRoads.ts's
+        // isLegendaryRoadName tagged at the data boundary.
+        map.addLayer({
+          id: ROAD_INTEL_LEGENDARY,
+          type: 'line',
+          source: ROAD_INTEL_SOURCE,
+          filter: ['==', ['get', 'is_legendary'], true],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': '#FFD700', // gold
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              10, 9,
+              13, 14,
+              16, 22,
+            ],
+            'line-opacity': 0.7,
+            'line-blur': 3,
+          },
+        });
 
         // Black outline layer — drawn BENEATH the coloured fill so a
         // hard border shows on each side of every road. Scales with

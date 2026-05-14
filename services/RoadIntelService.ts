@@ -8,6 +8,8 @@
  * to GeoJSON LineString features ready for Mapbox to render directly.
  */
 
+import { isLegendaryRoadName } from '@/data/legendaryRoads';
+
 export type RouteFeature = {
   name: string | null;
   total_score: number;
@@ -28,6 +30,16 @@ export type RouteProperties = {
   total_score: number;
   curve_score: number;
   elevation_score: number;
+  /**
+   * True when the road's name matches one of the curated
+   * "Legendary California Roads" patterns (see
+   * data/legendaryRoads.ts). MapCanvas uses this flag in a
+   * Mapbox `filter` expression to paint a distinctive gold halo
+   * behind these roads on top of the regular score-coloured line,
+   * so the user can spot Mulholland / PCH / Angeles Crest / etc.
+   * at a glance among the rest of the scan's results.
+   */
+  is_legendary: boolean;
 };
 
 export type RouteFeatureCollection = GeoJSON.FeatureCollection<GeoJSON.LineString, RouteProperties>;
@@ -66,6 +78,10 @@ export function routesToGeoJson(routes: RouteFeature[]): RouteFeatureCollection 
         total_score: r.total_score,
         curve_score: r.curve_score,
         elevation_score: r.elevation_score,
+        // Tagged at the data boundary so Mapbox's `filter` expression
+        // on the legendary-halo layer can pick out these features
+        // declaratively (no JS-side splitting of features needed).
+        is_legendary: isLegendaryRoadName(r.name),
       },
     });
   }
