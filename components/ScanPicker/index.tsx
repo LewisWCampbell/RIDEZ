@@ -155,82 +155,81 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     }
   }
 
+  // Whole picker UI lives in one right-edge column so the bottom
+  // of the map (and the scan-radius circle) stays unobstructed.
+  // Stack top-to-bottom:
+  //   - Hint copy (small, context-aware)
+  //   - MAX label
+  //   - Vertical slider (the primary radius control)
+  //   - MIN label
+  //   - RADIUS readout (current value)
+  //   - Action row: ✕ cancel + SCAN HERE confirm
+  //
+  // The slider still writes directly to scanPicker.radiusM in
+  // the shared store; MapCanvas's existing subscriber redraws
+  // the on-map circle AND zooms the camera (fitToCircle, 180 ms
+  // ease) on every change, so dragging the slider feels like
+  // "the circle grows + the map scales with it" in one gesture.
   const overlay = (
-    <>
-      {/* Vertical radius slider — anchored to the right edge of the
-       *  viewport, vertically centred. MAX label at top, MIN at
-       *  bottom; sliding the thumb up grows the radius, sliding
-       *  down shrinks it. The slider writes directly to the
-       *  shared store; MapCanvas redraws the on-map circle AND
-       *  zooms the camera in lockstep, so dragging the slider
-       *  feels like "the circle grows + the map scales with it"
-       *  in one gesture.
-       *
-       *  Sized + positioned separately from the bottom picker
-       *  overlay so the user's thumb on the right edge of the
-       *  phone naturally reaches the slider, while the confirm /
-       *  cancel buttons stay reachable at the bottom-centre. */}
-      <div
-        className={styles.verticalSliderWrap}
-        data-state={outcome}
-        aria-hidden={scanning ? 'true' : undefined}
-      >
-        <span className={styles.sliderEndLabel} aria-hidden="true">
-          {fmtRadius(MAX_RADIUS_M)}
-        </span>
-        <input
-          type="range"
-          className={styles.radiusSlider}
-          min={MIN_RADIUS_M}
-          max={MAX_RADIUS_M}
-          step={RADIUS_SLIDER_STEP_M}
-          value={radiusM}
-          onChange={handleRadiusInput}
+    <div
+      className={styles.verticalSliderWrap}
+      data-state={outcome}
+      role="dialog"
+      aria-label="Scan area picker"
+    >
+      <div className={styles.hint}>{hint}</div>
+      <span className={styles.sliderEndLabel} aria-hidden="true">
+        {fmtRadius(MAX_RADIUS_M)}
+      </span>
+      <input
+        type="range"
+        className={styles.radiusSlider}
+        min={MIN_RADIUS_M}
+        max={MAX_RADIUS_M}
+        step={RADIUS_SLIDER_STEP_M}
+        value={radiusM}
+        onChange={handleRadiusInput}
+        disabled={scanning}
+        // Firefox's older non-standard attribute for vertical
+        // range inputs. Modern browsers ignore it and use the
+        // CSS writing-mode rule instead, but harmless to include
+        // for compat.
+        // @ts-expect-error — `orient` is non-standard HTML attr
+        orient="vertical"
+        aria-label="Scan radius"
+        aria-orientation="vertical"
+        aria-valuemin={MIN_RADIUS_M}
+        aria-valuemax={MAX_RADIUS_M}
+        aria-valuenow={radiusM}
+        aria-valuetext={fmtRadius(radiusM)}
+      />
+      <span className={styles.sliderEndLabel} aria-hidden="true">
+        {fmtRadius(MIN_RADIUS_M)}
+      </span>
+      <div className={styles.radiusBadge}>
+        <span className={styles.radiusLabel}>RADIUS</span>
+        <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
+      </div>
+      <div className={styles.actionRow}>
+        <button
+          type="button"
+          className={styles.cancelBtn}
+          onClick={handleCancel}
           disabled={scanning}
-          // Firefox's older non-standard attribute for vertical
-          // range inputs. Modern browsers ignore it and use the
-          // CSS writing-mode rule below instead, but harmless to
-          // include for compat.
-          // @ts-expect-error — `orient` is non-standard HTML attr
-          orient="vertical"
-          aria-label="Scan radius"
-          aria-orientation="vertical"
-          aria-valuemin={MIN_RADIUS_M}
-          aria-valuemax={MAX_RADIUS_M}
-          aria-valuenow={radiusM}
-          aria-valuetext={fmtRadius(radiusM)}
-        />
-        <span className={styles.sliderEndLabel} aria-hidden="true">
-          {fmtRadius(MIN_RADIUS_M)}
-        </span>
+          aria-label="Cancel scan"
+        >
+          ✕
+        </button>
+        <button
+          type="button"
+          className={styles.confirmBtn}
+          onClick={handleConfirm}
+          disabled={scanning || outcome === 'empty'}
+        >
+          {confirmLabel}
+        </button>
       </div>
-      <div className={styles.wrap} role="dialog" aria-label="Scan area picker">
-        <div className={styles.hint}>{hint}</div>
-        <div className={styles.row} data-state={outcome}>
-          <div className={styles.radiusBadge}>
-            <span className={styles.radiusLabel}>RADIUS</span>
-            <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
-          </div>
-          <button
-            type="button"
-            className={styles.cancelBtn}
-            onClick={handleCancel}
-            disabled={scanning}
-            aria-label="Cancel scan"
-          >
-            ✕
-          </button>
-          <button
-            type="button"
-            className={styles.confirmBtn}
-            onClick={handleConfirm}
-            disabled={scanning || outcome === 'empty'}
-          >
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
-    </>
+    </div>
   );
 
   return createPortal(overlay, document.body);
