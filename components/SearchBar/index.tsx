@@ -6,6 +6,7 @@ import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
 import {
   createRoadIntelClient,
+  fmtScore,
   type RoadIntelClient,
   type RouteFeature,
 } from '@/services/RoadIntelService';
@@ -237,7 +238,7 @@ export function SearchBar({
                   {r.name ?? 'Unnamed road'}
                 </span>
                 <span className={styles.resultScore}>
-                  ★ {Math.round(r.total_score)}
+                  ★ {fmtScore(r.total_score)}
                 </span>
               </button>
             </li>

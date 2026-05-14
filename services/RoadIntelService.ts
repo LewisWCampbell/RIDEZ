@@ -65,6 +65,27 @@ export function parseLineStringWkt(wkt: string): [number, number][] | null {
   return coords.length >= 2 ? coords : null;
 }
 
+/**
+ * Display-formatter for a road's score.
+ *
+ * Internally we store + compare scores on a 0-100 scale (matches
+ * the DB column the partner's `/routes/search` queries and lines
+ * up cleanly with the colour-gradient stops in MapCanvas's paint
+ * expressions). But users read fun-road ratings out of 10 — the
+ * same scale as IMDb / Rotten Tomatoes / etc., which is what
+ * everyone's mental model defaults to.
+ *
+ * Always returns a one-decimal-place string so the rating reads
+ * as a real measurement (`8.5`), not a rounded integer (`85`) or
+ * a confusing percentage. Use this at every UI site where a
+ * score lands in front of a user.
+ */
+export function fmtScore(score: number | null | undefined): string {
+  const n = Number(score ?? 0);
+  if (!Number.isFinite(n)) return '0.0';
+  return (n / 10).toFixed(1);
+}
+
 export function routesToGeoJson(routes: RouteFeature[]): RouteFeatureCollection {
   const features: GeoJSON.Feature<GeoJSON.LineString, RouteProperties>[] = [];
   for (const r of routes) {

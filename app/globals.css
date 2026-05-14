@@ -100,7 +100,14 @@
   --accent-fg: #ffffff;
   --good: #15803d;
   --warn: #b45309;
-  --gauge-accent: #1e40af; /* royal blue — dial-instrument on white */
+  /* Red across light + dark themes for visual consistency — was
+   * royal blue (#1e40af) here to lean into a chronograph-on-white
+   * dial look, but the user prefers a single red identity for the
+   * gauges regardless of theme. Darker red (#dc2626) instead of
+   * the neon #ff1a35 the dark themes use, so the colour reads
+   * solidly on the white background without the neon's glow
+   * fighting the high-luminance surround. */
+  --gauge-accent: #dc2626;
 }
 
 * { box-sizing: border-box; }

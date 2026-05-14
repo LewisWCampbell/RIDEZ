@@ -3,8 +3,25 @@ import {
   parseLineStringWkt,
   routesToGeoJson,
   createRoadIntelClient,
+  fmtScore,
   type RouteFeature,
 } from '@/services/RoadIntelService';
+
+describe('fmtScore', () => {
+  it('divides 0-100 internal scale by 10 and formats to one decimal', () => {
+    expect(fmtScore(85)).toBe('8.5');
+    expect(fmtScore(92.4)).toBe('9.2');
+    expect(fmtScore(100)).toBe('10.0');
+    expect(fmtScore(0)).toBe('0.0');
+  });
+
+  it('coerces null / undefined / NaN to a clean "0.0"', () => {
+    expect(fmtScore(null)).toBe('0.0');
+    expect(fmtScore(undefined)).toBe('0.0');
+    expect(fmtScore(Number.NaN)).toBe('0.0');
+    expect(fmtScore(Number.POSITIVE_INFINITY)).toBe('0.0');
+  });
+});
 
 describe('parseLineStringWkt', () => {
   it('parses a basic LINESTRING into [lon, lat] pairs', () => {

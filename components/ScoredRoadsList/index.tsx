@@ -8,6 +8,7 @@ import { useTelemetry } from '@/stores/telemetryStore';
 import { useNavigation } from '@/stores/navigationStore';
 import {
   parseLineStringWkt,
+  fmtScore,
   type RouteFeature,
 } from '@/services/RoadIntelService';
 import {
@@ -258,7 +259,7 @@ export function ScoredRoadsList() {
                     {selectedRoad.name ?? 'Unnamed road'}
                   </span>
                   <span className={styles.score}>
-                    ★ {Math.round(selectedRoad.total_score)}
+                    ★ {fmtScore(selectedRoad.total_score)}
                   </span>
                 </button>
               </li>
@@ -307,7 +308,7 @@ export function ScoredRoadsList() {
               >
                 <span className={styles.name}>{r.name ?? 'Unnamed road'}</span>
                 <span className={styles.score}>
-                  ★ {Math.round(r.total_score)}
+                  ★ {fmtScore(r.total_score)}
                 </span>
               </button>
             </li>

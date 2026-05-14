@@ -5,6 +5,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import styles from './index.module.css';
 import {
   createRoadIntelClient,
+  fmtScore,
   parseLineStringWkt,
   routesToGeoJson,
   type RoadIntelClient,
@@ -909,9 +910,12 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
               }
             | null;
           if (!props) return;
-          const total = Number(props.total_score ?? 0).toFixed(1);
-          const curve = Number(props.curve_score ?? 0).toFixed(1);
-          const elev = Number(props.elevation_score ?? 0).toFixed(1);
+          // Internal score scale is 0-100 (matches the DB column +
+          // gradient paint stops); we always show 0-10 to the user.
+          // fmtScore does the divide + one-decimal formatting.
+          const total = fmtScore(props.total_score);
+          const curve = fmtScore(props.curve_score);
+          const elev = fmtScore(props.elevation_score);
           const name = props.name ?? 'Unnamed road';
           popup
             .setLngLat(e.lngLat)

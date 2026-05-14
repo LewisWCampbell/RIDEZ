@@ -18,6 +18,7 @@ import { ScoredRoadsList } from '@/components/ScoredRoadsList';
 import { useMapControl } from '@/stores/mapControlStore';
 import { useTelemetry } from '@/stores/telemetryStore';
 import { useCurrentRoad } from '@/stores/currentRoadStore';
+import { fmtScore } from '@/services/RoadIntelService';
 import { type UnitSystem } from '@/services/UnitsService';
 import type { SensorService } from '@/services/SensorService';
 
@@ -171,7 +172,7 @@ export function BasicHud({
                     : 'good'
               }
             >
-              ★ {Math.round(currentRoad.total_score)}
+              ★ {fmtScore(currentRoad.total_score)}
             </span>
           </div>
         )}
