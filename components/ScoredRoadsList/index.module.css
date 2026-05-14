@@ -1,6 +1,13 @@
 /* Compact dark-glass list of top-scored roads. Sits on the right
  * edge of the HUD, just below the FOLLOW button. Auto-hides itself
- * (returns null in JSX) when no roads are loaded. */
+ * (returns null in JSX) when no roads are loaded.
+ *
+ * Mounts fresh each time the scan-picker closes with results, so
+ * `animation: popIn` on the host fires once on every successful
+ * scan — the list visibly slides + fades in from the right edge so
+ * the user notices results landed even when the picker auto-
+ * dismissed. The cyan glow gets a brief amplification flash on
+ * entry too, drawing the eye without being shouty. */
 .list {
   width: min(220px, 42vw);
   background: color-mix(in oklab, #000 70%, transparent);
@@ -13,6 +20,38 @@
     0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
     0 6px 18px rgba(0, 0, 0, 0.5);
   overflow: hidden;
+  animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: translateX(24px) scale(0.96);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 color-mix(in oklab, var(--neon-cyan) 0%, transparent),
+      0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+  60% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 28px color-mix(in oklab, var(--neon-cyan) 60%, transparent),
+      0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
+      0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    animation: none;
+  }
 }
 
 .header {

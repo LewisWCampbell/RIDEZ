@@ -253,9 +253,14 @@ export function BasicHud({
 
       {/* Scan-picker floating overlay. The bar's `data-hud-slide`
           transform doesn't reach it because the component portals to
-          document.body itself. Closing the picker (cancel OR after a
-          successful confirm) slides the bottom HUD back into view. */}
-      <ScanPicker onClose={() => setSlideDown(false)} />
+          document.body itself. We deliberately leave the HUD slid
+          down after the picker dismisses — post-scan view is meant
+          to be results-focused (ScoredRoadsList in the top-right,
+          floating Search + Scan pills above the bar's peek). The
+          slide handle is always one tap away if the user wants
+          gauges back, and the drive-speed auto-pop-up still kicks
+          the HUD up the moment they actually start moving. */}
+      <ScanPicker />
     </div>
   );
 }
