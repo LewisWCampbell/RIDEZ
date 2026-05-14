@@ -283,7 +283,9 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
     async searchByName(query, limit = 20, signal) {
       const url = new URL(`${root}/routes/by-name`);
       url.searchParams.set('q', query);
-      url.searchParams.set('limit', String(limit));
+      // Same int-requirement defense as funFinder — by-name's
+      // `limit` is declared `int` on the backend.
+      url.searchParams.set('limit', String(Math.round(limit)));
       const urlStr = url.toString();
       try {
         const res = await fetch(url, { signal: signal ?? null });
@@ -325,11 +327,21 @@ export function createRoadIntelClient(baseUrl: string): RoadIntelClient {
       // Expired entry — drop it so the Map doesn't grow without bound.
       if (cached) funFinderCache.delete(cacheKey);
 
+      // Backend declares `radius_m: int` and `limit: int` (FastAPI /
+      // pydantic), so a float in the query string returns 422
+      // Unprocessable Content before any of our mirror-rotation /
+      // DB-cache / retry plumbing gets a chance to run. The scan
+      // picker's slider produces a float `radiusM` (pixels × m/px
+      // from the drag distance), so we round at this boundary
+      // rather than letting fractional metres of "radius" leak
+      // through and tank every scan with a 422. lat / lon stay as
+      // floats — those query params are declared `float` in
+      // routes.py and DO want precision. */
       const url = new URL(`${root}/routes/fun-finder`);
       url.searchParams.set('lat', String(centerLat));
       url.searchParams.set('lon', String(centerLon));
-      url.searchParams.set('radius_m', String(radiusM));
-      url.searchParams.set('limit', String(limit));
+      url.searchParams.set('radius_m', String(Math.round(radiusM)));
+      url.searchParams.set('limit', String(Math.round(limit)));
       const urlStr = url.toString();
 
       // ── Retry policy ────────────────────────────────────────────
