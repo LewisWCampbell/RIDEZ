@@ -133,6 +133,11 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
   // Latest GPS position cached as a ref so the FOLLOW trigger can
   // synchronously recenter without waiting for the next React render.
   const lastPositionRef = useRef<MapCanvasProps['position']>(null);
+  // Legendary-road gold pins so a separate useEffect can hide them
+  // during turn-by-turn navigation (when the nav route polyline + the
+  // next-maneuver UI need to be visually dominant, the ~10 gold pins
+  // strewn across California compete for attention).
+  const legendaryMarkersRef = useRef<mapboxgl.Marker[]>([]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -418,7 +423,13 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     // Markers stay on the map regardless of scan/search state so the
     // user can always see + tap them. Each marker carries a small
     // popup with the road's "why it's famous" blurb.
-    const legendaryMarkers: mapboxgl.Marker[] = [];
+    //
+    // Stored on a ref (not a closure-local) so the navigation-mode
+    // visibility-toggle useEffect below can reach them. The ref is
+    // reset to empty inside this useEffect's cleanup so an HMR
+    // re-mount doesn't end up with stale marker references.
+    const legendaryMarkers = legendaryMarkersRef.current;
+    legendaryMarkers.length = 0;
     for (const road of LEGENDARY_ROADS) {
       const el = document.createElement('div');
       el.style.cssText = `
@@ -1095,6 +1106,40 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
     if (!position || !navRoute) return;
     useNavigation.getState().updateProgress(position.lat, position.lon);
   }, [position?.lat, position?.lon, navRoute]);
+
+  // ── Hide legendary-road accents during navigation ────────────
+  // When turn-by-turn nav is active, the user needs to read the
+  // blue route polyline + the next-maneuver banner without
+  // competing for visual attention against the ~10 gold "legendary
+  // road" chips and any gold-halo lines from scored-roads that
+  // matched a legendary name. Toggle both off when navRoute is
+  // set; restore when it clears.
+  //
+  // Markers: DOM-level `display: none` hides them outright; the
+  // mapboxgl.Marker stays bound to its lng/lat so a re-show is
+  // instant when the user cancels nav or arrives.
+  //
+  // Halo line layer: setLayoutProperty('visibility', 'none') is
+  // the Mapbox-recommended way to toggle a layer without removing
+  // it. Wrapped in a try/getLayer guard so a render fired before
+  // the layer was added (e.g. during the initial mount race) is a
+  // no-op rather than a crash.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const hide = navRoute !== null;
+    for (const marker of legendaryMarkersRef.current) {
+      const el = marker.getElement();
+      if (el) el.style.display = hide ? 'none' : 'inline-flex';
+    }
+    if (map.getLayer(ROAD_INTEL_LEGENDARY)) {
+      map.setLayoutProperty(
+        ROAD_INTEL_LEGENDARY,
+        'visibility',
+        hide ? 'none' : 'visible',
+      );
+    }
+  }, [navRoute]);
 
   return (
     <div className={styles.wrap}>
