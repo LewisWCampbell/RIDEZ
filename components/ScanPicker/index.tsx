@@ -154,12 +154,20 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     // available in the data layer for our own debugging, but the
     // user shouldn't have to think about whether the result came
     // from a fresh osmnx pull or a stored snapshot.
+    //
+    // Was 2500 ms; trimmed to 500 ms so the TOP ROADS list (which
+    // is hidden behind the slid-down BasicHud while the picker is
+    // active) appears almost immediately after a successful scan.
+    // The "+X ROADS" flash is still readable as a confirmation —
+    // half a second is plenty for a 2-3 word glance — and the
+    // BasicHud slide-up animation (~280 ms in BasicHud's CSS) plus
+    // this 500 ms delay still feels paced rather than abrupt.
     if (result?.status === 'ok' && result.synced && result.synced > 0) {
       setMessage(`+${result.synced} ROAD${result.synced === 1 ? '' : 'S'}`);
       window.setTimeout(() => {
         setScanPicker({ active: false });
         onClose?.();
-      }, 2500);
+      }, 500);
       return;
     }
 
@@ -167,13 +175,20 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     //    This is NOT a failure — the user's area just doesn't have
     //    fun roads on file. Show a soft amber message and auto-
     //    dismiss; no retry CTA (a retry won't change the answer).
+    //
+    // Empty result gets a longer dismiss (1500 ms vs 500 for
+    // success) because the message — "No fun roads here" — is the
+    // ONLY indication to the user that nothing was found. If we
+    // dismissed in 500 ms they'd see the picker close without
+    // anything appearing and wonder if it broke. 1500 ms gives the
+    // sentence time to register.
     if (result?.status === 'ok' && (!result.synced || result.synced === 0)) {
       setOutcome('empty');
       setMessage('No fun roads here');
       window.setTimeout(() => {
         setScanPicker({ active: false });
         onClose?.();
-      }, 3500);
+      }, 1500);
       return;
     }
 
