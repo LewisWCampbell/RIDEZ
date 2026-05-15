@@ -676,8 +676,27 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           },
         });
 
-        scheduleFetch();
-        map.on('moveend', scheduleFetch);
+        // ── Roads-on-demand policy ────────────────────────────────
+        // The previous version auto-fired a /routes/search bbox
+        // query on map mount + every moveend, which painted every
+        // pre-scored road in the current view as soon as the map
+        // appeared. Users found that confusing — a clutter of
+        // green/red lines covering the map before they'd done
+        // anything implies the roads were chosen FOR them rather
+        // than BY them, and ate the "discovery" feel of tapping
+        // SCAN.
+        //
+        // Now the map starts EMPTY of scored roads. Roads only
+        // appear after the user explicitly taps SCAN HERE on a
+        // chosen area — the scanHandler below appends results to
+        // stickyRoutes + paints them, and they persist through
+        // subsequent pans (since we no longer overwrite the
+        // source on moveend).
+        //
+        // The bbox fetcher + listener are still defined above so
+        // we can re-enable them in one line if we ever want a
+        // "show me all known roads" toggle, but they're
+        // deliberately not wired up here.
 
         // ── Scan-picker overlay setup ─────────────────────────────
         // A translucent green circle + draggable handle that the user
