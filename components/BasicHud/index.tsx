@@ -17,7 +17,6 @@ import { NavigationBanner } from '@/components/NavigationBanner';
 import { ScoredRoadsList } from '@/components/ScoredRoadsList';
 import { useMapControl } from '@/stores/mapControlStore';
 import { useTelemetry } from '@/stores/telemetryStore';
-import { useCurrentRoad } from '@/stores/currentRoadStore';
 import { fmtScore } from '@/services/RoadIntelService';
 import { type UnitSystem } from '@/services/UnitsService';
 import type { SensorService } from '@/services/SensorService';
@@ -46,7 +45,6 @@ export function BasicHud({
   }, []);
 
   const sample = useTelemetry((s) => s.sample);
-  const currentRoad = useCurrentRoad((s) => s.road);
 
   const [wakeHeld, setWakeHeld] = useState(() => sensors?.isWakeLockHeld ?? false);
   useEffect(() => {
@@ -157,25 +155,18 @@ export function BasicHud({
           </div>
           <SpotifyBar />
         </div>
-        {currentRoad && (
-          <div className={styles.roadBanner}>
-            <span className={styles.roadName}>
-              {currentRoad.name?.toUpperCase() || 'UNNAMED ROAD'}
-            </span>
-            <span
-              className={styles.roadScore}
-              data-tier={
-                currentRoad.total_score >= 90
-                  ? 'epic'
-                  : currentRoad.total_score >= 80
-                    ? 'great'
-                    : 'good'
-              }
-            >
-              ★ {fmtScore(currentRoad.total_score)}
-            </span>
-          </div>
-        )}
+        {/* The pink/purple "current road" banner that used to sit
+         *  under the Spotify pill — showing the name + score of
+         *  whichever scored road the GPS detected the driver was
+         *  on — was removed. It read as visual noise the moment a
+         *  user crossed any scored road, and the same info is
+         *  available in the TOP ROADS list + map popups when they
+         *  actually want it.
+         *
+         *  currentRoadStore still gets updated by MapCanvas (no
+         *  consumer == no re-render churn here), so re-enabling is
+         *  a 2-line restore: re-add the import + `const currentRoad
+         *  = useCurrentRoad(...)` + the JSX block. */}
       </div>
 
       {/* Camera alert floats just above the bottom bar when active */}
