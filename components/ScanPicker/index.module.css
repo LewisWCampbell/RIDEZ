@@ -289,6 +289,113 @@
 
 /* ── 3. Vertical slider wrap (right edge, vertical) ──────────── */
 
+/* ── Radius preset chips (replacing the old vertical native slider) ──
+ *
+ * Vertical column of tap-able preset buttons (0.5 / 1 / 2 / 3 / 5 mi).
+ * Each chip is a 44+ pt tall hit target — well past Apple HIG touch
+ * minimums — so the radius is genuinely thumb-grabbable on phones
+ * (vs the old 24 px native vertical thumb that users couldn't drag
+ * reliably one-handed).
+ *
+ * Selected chip is filled with the picker's themed accent
+ * (neon-green idle, red failed, amber empty), inactive chips are
+ * outlined-only so the selected one is immediately obvious at a
+ * glance. */
+.radiusChipsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.75); /* fallback for iOS < 16.2 */
+  background: color-mix(in oklab, #000 75%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1.5px solid rgba(0, 255, 136, 0.55); /* fallback */
+  border: 1.5px solid color-mix(in oklab, var(--neon-green) 55%, transparent);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px rgba(0, 255, 136, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px color-mix(in oklab, var(--neon-green) 35%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.radiusChipsWrap[data-state='failed'] {
+  border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px color-mix(in oklab, var(--accent) 45%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+.radiusChipsWrap[data-state='empty'] {
+  border-color: color-mix(in oklab, var(--warn) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px color-mix(in oklab, var(--warn) 35%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.radiusChip {
+  /* Touch-target sizing: 44 pt minimum is Apple HIG. We go to 48 pt
+   * (60px including padding) so the tap area is generous even with
+   * thumb-while-holding-phone use. */
+  min-width: 72px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.08s ease;
+}
+.radiusChip:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.radiusChip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Selected chip — themed fill matching the picker's data-state. */
+.radiusChip[data-selected='true'] {
+  /* Fallback flat fill for iOS < 16.2 (color-mix unsupported) so the
+   * selected state is still visually distinct. */
+  background: rgba(0, 255, 136, 0.22);
+  background: color-mix(in oklab, var(--neon-green) 22%, transparent);
+  border-color: rgba(0, 255, 136, 0.95);
+  border-color: color-mix(in oklab, var(--neon-green) 95%, transparent);
+  color: var(--neon-green);
+  text-shadow: 0 0 6px rgba(0, 255, 136, 0.55);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-green) 55%, transparent);
+}
+.radiusChipsWrap[data-state='failed'] .radiusChip[data-selected='true'] {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  border-color: color-mix(in oklab, var(--accent) 95%, transparent);
+  color: var(--accent);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 55%, transparent);
+}
+.radiusChipsWrap[data-state='empty'] .radiusChip[data-selected='true'] {
+  background: color-mix(in oklab, var(--warn) 22%, transparent);
+  border-color: color-mix(in oklab, var(--warn) 95%, transparent);
+  color: var(--warn);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--warn) 55%, transparent);
+}
+
+/* ── Legacy vertical slider styles (now dead — kept so a future
+ * "show slider on tablets" toggle can re-enable in one line) ─── */
 .verticalSliderWrap {
   /* No position: fixed anymore — this pill is a flex child of
    * .rightStack which handles the fixed positioning. */

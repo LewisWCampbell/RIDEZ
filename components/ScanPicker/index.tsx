@@ -2,11 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './index.module.css';
-import {
-  useMapControl,
-  MIN_RADIUS_M,
-  MAX_RADIUS_M,
-} from '@/stores/mapControlStore';
+import { useMapControl } from '@/stores/mapControlStore';
 
 /**
  * Best-effort warmup ping fired on picker mount, mirroring the
@@ -205,16 +201,6 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
     onClose?.();
   }
 
-  // Backend speaks metres (the radius_m query param), but the user
-  // sees miles since that matches the rest of the HUD. One decimal
-  // up to 1 mi for tighter sub-mile precision, then full miles.
-  const fmtRadius = (m: number): string => {
-    const miles = m / 1609.344;
-    if (miles < 1) return `${miles.toFixed(2)} mi`;
-    if (miles < 10) return `${miles.toFixed(1)} mi`;
-    return `${Math.round(miles)} mi`;
-  };
-
   // While scanning, show "SCANNING 7s…" so the user can see the
   // request is in flight rather than frozen. Drops the count for
   // the first second so the label doesn't flash "SCANNING 0s…"
@@ -233,29 +219,54 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
       ? 'Request didn’t make it through. Try a smaller radius or a different spot, then retry.'
       : outcome === 'empty'
         ? 'No roads here scored above the fun threshold. Try a different area.'
-        : 'Drag the map to centre the scan area · slide to set radius';
+        : 'Drag the map to centre the scan area · tap a chip to set radius';
 
-  // Slider step — 50 m gives ~158 stops across the
-  // 160-8047 m range. Fine enough that the circle grows
-  // smoothly, coarse enough that the camera's fitBounds
-  // doesn't try to animate to every floating-point change
-  // and end up looking jittery. The map zoom animates with
-  // a 180 ms duration on each store update (see MapCanvas's
-  // fitToCircle), which is short enough to feel continuous
-  // with the slider drag but not so short that frequent
-  // changes pile up. */
-  const RADIUS_SLIDER_STEP_M = 50;
+  // ── Radius presets ──────────────────────────────────────────────
+  //
+  // The picker used to expose every 50 m increment between 160 m
+  // and 8047 m (158 stops) on a vertical native <input type="range">.
+  // That was a UX trap on phones — the native vertical thumb is
+  // tiny, easy to slip off horizontally, and impossible to nudge
+  // one-handed without two-thumb-typing. Worst of all, the
+  // precision didn't match the use case: nobody scans at 1.37 mi
+  // and gets a meaningfully different result than at 1.0 mi or
+  // 2.0 mi.
+  //
+  // Replacing it with five tap-able preset chips at the most
+  // useful mileages: short single-intersection scans, neighborhood
+  // sweeps, area-wide sweeps. Each chip is a 44+ pt tall hit
+  // target (well past Apple HIG minimums). The on-map orange
+  // circle still resizes when the user taps a chip — same store
+  // subscription, just snaps between discrete values now instead
+  // of dragging continuously.
+  //
+  // Order matches the user's mental model "smaller → bigger" top-
+  // to-bottom on the right-side stack, so the natural thumb
+  // motion (down for bigger) matches the chip arrangement.
+  const RADIUS_PRESETS_M: ReadonlyArray<{ m: number; label: string }> = [
+    { m: 805,  label: '0.5 mi' },
+    { m: 1609, label: '1 mi' },
+    { m: 3219, label: '2 mi' },
+    { m: 4828, label: '3 mi' },
+    { m: 8047, label: '5 mi' },
+  ];
 
-  function handleRadiusInput(e: React.ChangeEvent<HTMLInputElement>): void {
-    // Slider acts directly on the shared store — MapCanvas's
-    // subscriber redraws the on-map circle and refits the camera
-    // zoom on every change, so the user sees the circle grow +
-    // the map scale change in lockstep with the slider's motion.
-    const next = Number(e.target.value);
-    if (Number.isFinite(next)) {
-      setScanPicker({ radiusM: next });
-    }
+  function handleRadiusPreset(m: number): void {
+    // Same store path the slider used — MapCanvas's subscriber
+    // redraws the on-map circle + refits the camera zoom whenever
+    // radiusM changes, so the user sees the circle grow / shrink
+    // the moment they tap a chip.
+    setScanPicker({ radiusM: m });
   }
+
+  // Which preset is currently selected? The store's radiusM may be
+  // a stale value from a previous session that doesn't match any
+  // chip exactly, so we pick whichever preset is closest in
+  // metres. Ties go to the smaller value (safer for an unintended
+  // tap to mis-target a huge scan).
+  const selectedPresetM = RADIUS_PRESETS_M.reduce((best, p) =>
+    Math.abs(p.m - radiusM) < Math.abs(best.m - radiusM) ? p : best,
+  ).m;
 
   // Picker UI is two surfaces, both portal'd to body:
   //
@@ -266,11 +277,12 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
   //
   //   2. .rightStack — vertical stack anchored to the right edge,
   //                     vertically centred. Contains:
-  //                       - .verticalSliderWrap (tall narrow
-  //                          slider pill with MAX/MIN labels)
-  //                       - .actionWrap (small compact horizontal
-  //                          pill below the slider: radius readout
-  //                          + SCAN button + ✕ cancel)
+  //                       - .radiusChipsWrap (vertical column of
+  //                          tap-able preset chips replacing the
+  //                          old native vertical slider — see the
+  //                          RADIUS_PRESETS_M comment above)
+  //                       - .actionWrap (compact horizontal pill
+  //                          below the chips: SCAN button + ✕)
   //                     Both pills share the same right edge and
   //                     stack vertically with a small gap — they
   //                     read as a coordinated pair on the right
@@ -294,39 +306,32 @@ export function ScanPicker({ onClose }: ScanPickerProps = {}) {
         role="dialog"
         aria-label="Scan area picker"
       >
-        <div className={styles.verticalSliderWrap} data-state={outcome}>
-          <span className={styles.sliderEndLabel} aria-hidden="true">
-            {fmtRadius(MAX_RADIUS_M)}
-          </span>
-          <input
-            type="range"
-            className={styles.radiusSlider}
-            min={MIN_RADIUS_M}
-            max={MAX_RADIUS_M}
-            step={RADIUS_SLIDER_STEP_M}
-            value={radiusM}
-            onChange={handleRadiusInput}
-            disabled={scanning}
-            // Firefox's older non-standard attribute for vertical
-            // range inputs. Modern browsers ignore it and use the
-            // CSS writing-mode rule instead, but harmless to
-            // include for compat.
-            // @ts-expect-error — `orient` is non-standard HTML attr
-            orient="vertical"
-            aria-label="Scan radius"
-            aria-orientation="vertical"
-            aria-valuemin={MIN_RADIUS_M}
-            aria-valuemax={MAX_RADIUS_M}
-            aria-valuenow={radiusM}
-            aria-valuetext={fmtRadius(radiusM)}
-          />
-          <span className={styles.sliderEndLabel} aria-hidden="true">
-            {fmtRadius(MIN_RADIUS_M)}
-          </span>
+        <div
+          className={styles.radiusChipsWrap}
+          data-state={outcome}
+          role="radiogroup"
+          aria-label="Scan radius"
+        >
+          {RADIUS_PRESETS_M.map(({ m, label }) => {
+            const selected = m === selectedPresetM;
+            return (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={styles.radiusChip}
+                data-selected={selected ? 'true' : 'false'}
+                disabled={scanning}
+                onClick={() => handleRadiusPreset(m)}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
 
         <div className={styles.actionWrap} data-state={outcome}>
-          <span className={styles.radiusValue}>{fmtRadius(radiusM)}</span>
           <button
             type="button"
             className={styles.confirmBtn}
