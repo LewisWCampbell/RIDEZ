@@ -72,6 +72,37 @@
     0 0 12px color-mix(in oklab, var(--neon-red) 80%, transparent),
     0 0 28px color-mix(in oklab, var(--neon-red) 45%, transparent);
   line-height: 1;
+
+  /* ── Intro animation ────────────────────────────────────────────
+   * RIDEZ wordmark drops in from -8 px, scales from 1.12 → 1.0,
+   * and ramps its neon glow from a transparent shadow up to the
+   * baseline. Reads as a "punch-in" beat that lasts ~600 ms before
+   * the rest of the page cascades up below.
+   *
+   * `animation-fill-mode: both` holds the keyframe's starting state
+   * (opacity 0 / scaled up) BEFORE the animation begins, so the
+   * title doesn't briefly flash in its final form on slow devices
+   * where the first paint races ahead of the animation start. */
+  animation: titlePunchIn 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes titlePunchIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1.12);
+    text-shadow:
+      0 0 0 transparent,
+      0 0 0 transparent;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    text-shadow:
+      0 0 12px color-mix(in oklab, var(--neon-red) 80%, transparent),
+      0 0 28px color-mix(in oklab, var(--neon-red) 45%, transparent);
+  }
 }
 
 /* ── Racing stripes ──────────────────────────────────────────────
@@ -93,22 +124,48 @@
   width: 30px;
   height: 5px;
   border-radius: 2px;
+
+  /* ── Intro animation ────────────────────────────────────────────
+   * Each stripe RACES in from off-screen-left as its own beat.
+   * The per-colour delays (set on .stripeGreen / .stripeYellow /
+   * etc.) stagger them green → yellow → orange → red, matching
+   * the road-score gradient + giving the brand block a
+   * "countdown lights → GO" feel before the page settles.
+   *
+   * Easing is a punchier-than-default cubic-bezier so the stripe
+   * decelerates aggressively in the last 20 % — feels like it's
+   * "snapping into the grid" rather than gliding into place. */
+  animation: stripeRaceIn 500ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+@keyframes stripeRaceIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 .stripeGreen {
   background: #22c55e;
   box-shadow: 0 0 8px color-mix(in oklab, #22c55e 65%, transparent);
+  animation-delay: 350ms;
 }
 .stripeYellow {
   background: #facc15;
   box-shadow: 0 0 8px color-mix(in oklab, #facc15 65%, transparent);
+  animation-delay: 450ms;
 }
 .stripeOrange {
   background: #f97316;
   box-shadow: 0 0 8px color-mix(in oklab, #f97316 70%, transparent);
+  animation-delay: 550ms;
 }
 .stripeRed {
   background: #e10600;
   box-shadow: 0 0 8px color-mix(in oklab, #e10600 70%, transparent);
+  animation-delay: 650ms;
 }
 
 .subtitle {
@@ -118,11 +175,32 @@
   letter-spacing: 0.35em;
   color: var(--fg-3);
   text-transform: uppercase;
+
+  /* Fades up after the last stripe lands. */
+  animation: introFadeUp 500ms ease-out 850ms both;
+}
+
+/* Shared fade-up keyframe used by the subtitle + the entry
+ * screen's lower blocks (preview, install card, checklist, CTA).
+ * Each consumer sets its own animation-delay to cascade. */
+@keyframes introFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── Preview pane ───────────────────────────────────────────────────── */
 
 .preview {
+  /* Cascaded into view ~150 ms after the subtitle so the brand
+   * block gets a clear visual beat before the rest fills in. */
+  animation: introFadeUp 500ms ease-out 1000ms both;
+
   width: min(94%, 720px);
   aspect-ratio: 16 / 9;
   background: var(--bg-2);
@@ -141,6 +219,9 @@
 /* ── Install card (shown when NOT running as a PWA) ─────────────────── */
 
 .installCard {
+  /* Next cascade beat after .preview. */
+  animation: introFadeUp 500ms ease-out 1150ms both;
+
   width: min(94%, 540px);
   padding: 16px 18px;
   background: color-mix(in oklab, #000 70%, transparent);
@@ -232,6 +313,13 @@
 
 /* ── Primary CTA ────────────────────────────────────────────────────── */
 
+/* Setup-checklist slot — only positioned via grid-area in landscape
+ * (see media query below). Here we just wire its intro cascade so
+ * it joins the same fade-up beat as preview + installCard. */
+.checklistSlot {
+  animation: introFadeUp 500ms ease-out 1300ms both;
+}
+
 /* PREVIEW IN BROWSER / START DRIVE — the only way out of the
  * entry screen, so its styling has to land on EVERY phone, even
  * older Safari that pre-dates color-mix() (iOS < 16.2).
@@ -247,6 +335,11 @@
  * transparent border-only rectangle that users couldn't see well
  * enough to tap reliably ("the entry button doesn't work"). */
 .primaryCta {
+  /* Final cascade beat — landing AFTER everything else gives the
+   * user a clear visual hierarchy "look, the call-to-action just
+   * arrived" instead of fading in with the rest. */
+  animation: introFadeUp 500ms ease-out 1450ms both;
+
   padding: 14px 36px;
   font-family: var(--font-mono);
   font-size: 13px;
@@ -433,5 +526,28 @@
     padding: 10px 28px;
     font-size: 12px;
     letter-spacing: 0.26em;
+  }
+}
+
+/* ── Reduced-motion override ────────────────────────────────────────
+ *
+ * Users with `prefers-reduced-motion: reduce` set in their OS get
+ * the entry screen in its final state immediately — no punch-in
+ * title, no racing stripes, no cascading fades. The 1.5 s intro
+ * sequence is purely decorative; users who've opted out of motion
+ * should never have to wait through it.
+ *
+ * The override targets `animation` specifically, not all transforms,
+ * so the .primaryCta :active translateY(1px) press-feedback still
+ * works. */
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .stripe,
+  .subtitle,
+  .preview,
+  .installCard,
+  .checklistSlot,
+  .primaryCta {
+    animation: none !important;
   }
 }
