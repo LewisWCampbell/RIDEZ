@@ -42,14 +42,33 @@
  *                     reads as "performance instrumentation".
  *   • Light theme:     royal blue — high-contrast on white,
  *                     reads as classic chronograph dial. */
+/* ── classic-wrc — DARK mode (black / gunmetal / red) ─────────────
+ *
+ * The default theme. Reads as "performance car instrumentation":
+ * near-black page bg, a slightly bluer gunmetal grey for raised
+ * surfaces (cards, pills, gauges), red rally-livery accent.
+ *
+ *   --bg / --bg-3   true near-black for the lowest surface (the
+ *                   map background, the entry-screen page bg)
+ *   --bg-2          gunmetal — slate-blue-tinted dark grey for
+ *                   cards / pills. The cool tint differentiates
+ *                   raised surfaces from --bg without lifting the
+ *                   value enough to read as "lighter grey".
+ *   --border        a step lighter than --bg-2, still gunmetal.
+ *   --accent        rally red. Identity colour for buttons,
+ *                   scored roads above ~85, the legendary halo
+ *                   filter, etc.
+ *   --gauge-accent  brighter neon red specifically for gauge
+ *                   needles / labels — kept punchier than --accent
+ *                   so the gauges read as their own subsystem. */
 [data-theme='classic-wrc'] {
-  --bg: #0a0a0a;
-  --bg-2: #141414;
-  --bg-3: #080808;
+  --bg: #0a0a0c;
+  --bg-2: #1c1f24;
+  --bg-3: #06080a;
   --fg: #ffffff;
-  --fg-2: #aaaaaa;
-  --fg-3: #888888;
-  --border: #1f1f1f;
+  --fg-2: #b8bdc7;   /* cool mid-grey */
+  --fg-3: #6b7280;   /* zinc-500 */
+  --border: #2a2d33; /* gunmetal border */
   --accent: #e10600;
   --accent-fg: #ffffff;
   --good: #22c55e;
@@ -87,27 +106,52 @@
   --gauge-accent: #ff1a35; /* dark mode → red */
 }
 
+/* ── snow-day — LIGHT mode (white / grey / blue) ──────────────────
+ *
+ * The "daytime cockpit" theme. White / near-white page bg, cool
+ * slate-grey for raised surfaces, royal-blue accent. Reads as a
+ * classic chronograph-dial-on-white look — the cool palette
+ * differentiates from the dark theme's warm rally-red identity so
+ * a glance at the device immediately says "which mode am I in".
+ *
+ * Colour roles:
+ *   --bg            slate-50 — almost white with a faint cool tint
+ *                   that prevents the harsh "office-paper white"
+ *                   look you get from pure #fff under bright sun.
+ *   --bg-2          slate-200 — light grey for cards / pills, the
+ *                   raised-surface mid layer.
+ *   --bg-3          pure white — the "highest" surface (used as
+ *                   the inverse of bg-3-on-dark which is true black).
+ *   --fg / --fg-2 / --fg-3
+ *                   slate-900 → slate-600 → slate-400. Cool greys
+ *                   that match the bg tint, with enough spread to
+ *                   carry hierarchy at small font sizes.
+ *   --border        slate-300 for hairlines.
+ *   --accent        blue-600 (#2563eb) — royal blue. Theme-defining
+ *                   colour; replaces the dark theme's rally red
+ *                   while keeping a similarly punchy "performance
+ *                   instrument" feel.
+ *   --good          green-600 (#16a34a) — darker than the dark-
+ *                   theme green so it stays readable on the light
+ *                   page bg without bloom.
+ *   --warn          amber-600 (#d97706) — same reasoning as good:
+ *                   shifted darker to read on white.
+ *   --gauge-accent  same blue as --accent — gauges follow the
+ *                   theme accent in light mode for consistency. */
 [data-theme='snow-day'] {
   color-scheme: light;
-  --bg: #f4f4f5;
-  --bg-2: #e4e4e7;
+  --bg: #f8fafc;
+  --bg-2: #e2e8f0;
   --bg-3: #ffffff;
-  --fg: #0a0a0a;
-  --fg-2: #3f3f46;
-  --fg-3: #71717a;
-  --border: #d4d4d8;
-  --accent: #e10600;
+  --fg: #0f172a;
+  --fg-2: #475569;
+  --fg-3: #94a3b8;
+  --border: #cbd5e1;
+  --accent: #2563eb;
   --accent-fg: #ffffff;
-  --good: #15803d;
-  --warn: #b45309;
-  /* Red across light + dark themes for visual consistency — was
-   * royal blue (#1e40af) here to lean into a chronograph-on-white
-   * dial look, but the user prefers a single red identity for the
-   * gauges regardless of theme. Darker red (#dc2626) instead of
-   * the neon #ff1a35 the dark themes use, so the colour reads
-   * solidly on the white background without the neon's glow
-   * fighting the high-luminance surround. */
-  --gauge-accent: #dc2626;
+  --good: #16a34a;
+  --warn: #d97706;
+  --gauge-accent: #2563eb; /* matches --accent so gauges = blue */
 }
 
 * { box-sizing: border-box; }
