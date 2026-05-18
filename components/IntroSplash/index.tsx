@@ -5,24 +5,30 @@ import styles from './index.module.css';
 
 /**
  * Full-screen intro splash that plays the RIDEZ app icon (the
- * striped-R logo used as the PWA install image, served from
- * /icons/icon-512.png) as an animated cinematic beat BEFORE the
- * entry-screen tiles appear.
+ * striped-R logo served from /icons/icon-512.png) as an animated
+ * cinematic beat BEFORE the entry-screen tiles appear.
  *
- * Lifecycle:
+ * Animation has three visible phases:
  *
- *   1. Overlay mounts on first render, covering the entry screen
- *      in pure black with a faint scanline texture.
- *   2. The 512×512 icon zooms in from 1.55× scale + transparent →
- *      1.0× + fully bright, with a neon-red drop-shadow ramping
- *      up so the logo reads as "glowing on a HUD instrument
- *      panel" rather than a flat raster.
- *   3. "DRIVING HUD · PWA" tagline fades up below the icon.
- *   4. The icon does one gentle pulse (~1.0 → 1.05 → 1.0) to
- *      sell the "alive" feel before dismissing.
- *   5. Overlay fades out over 400 ms and the component unmounts;
- *      entry screen is revealed (it's been mounted + ready behind
- *      the splash the whole time, no perceived load delay).
+ *   1. Spin-in (100 → 1200 ms): icon rotates one full turn
+ *      counter-clockwise from -360° → 0° while scaling from
+ *      0.6× → 1.0× and fading in. Glow ramps up over the same
+ *      window. The decel curve (cubic-bezier(0.16, 1, 0.3, 1))
+ *      front-loads the rotation speed so the icon visibly spins
+ *      hard then settles into place rather than crawling around.
+ *
+ *   2. Shine sweep (1200 → 2000 ms): a diagonal white light
+ *      gradient travels across the icon from bottom-left to
+ *      top-right. The shine is clipped to the icon's alpha shape
+ *      via CSS `mask-image: url(/icons/icon-512.png)`, so the
+ *      light only appears WHERE THE ICON IS — even though the
+ *      icon has transparent rounded corners. This is the moment
+ *      that visibly "animates" the image surface itself rather
+ *      than just the bounding box.
+ *
+ *   3. Tagline + fade-out (1100 → 2200 ms): the "DRIVING HUD ·
+ *      PWA" caption fades up after the spin lands, and the
+ *      whole overlay fades to transparent in the last 400 ms.
  *
  * Session-gated via `sessionStorage` so navigating away and back
  * doesn't replay. `prefers-reduced-motion: reduce` skips entirely.
@@ -32,14 +38,11 @@ import styles from './index.module.css';
 
 const SPLASH_DURATION_MS = 2200;
 const FADE_OUT_MS = 400;
-/* Bumped to `-icon-v1` when we switched from the text wordmark
- * + racing-stripes splash to the PWA app-icon image splash.
- * Users with a stale `ridez-splash-seen` flag from the previous
- * version would otherwise skip the new splash on their next
- * mount in the same tab session; the version suffix forces one
- * replay so they see the new icon-based intro. Bump again the
- * next time the splash design changes meaningfully. */
-const SESSION_KEY = 'ridez-splash-seen-icon-v1';
+/* Bumped to `-spin-v1` so users who saw the previous icon-with-
+ * zoom-in version get exactly one replay of the spin + shine
+ * iteration before the gate locks them out again. The previous
+ * key was `-icon-v1`; next animation revision bumps this again. */
+const SESSION_KEY = 'ridez-splash-seen-spin-v1';
 
 export function IntroSplash() {
   // `null` = pre-effect (SSR / first render before we know the
@@ -58,9 +61,6 @@ export function IntroSplash() {
     if (typeof window === 'undefined') return;
 
     // ── Reduced-motion guard ────────────────────────────────────
-    // Users who've opted out of motion at the OS level skip the
-    // splash entirely. We still set the sessionStorage flag so
-    // any later mount in the same session also skips.
     const prefersReducedMotion =
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -141,28 +141,36 @@ export function IntroSplash() {
       onClick={handleSkip}
     >
       {/* Subtle scanline backdrop — repeating low-opacity stripes
-       *  that drift across the overlay, reinforcing the "HUD
-       *  instrumentation" theme behind the icon. */}
+       *  that drift across the overlay during the splash, ties
+       *  back to the "HUD instrumentation" theme. */}
       <div className={styles.scanlines} aria-hidden="true" />
 
       <div className={styles.logoBlock}>
-        {/* The PWA install icon — striped-R logo served from
-         *  /icons/icon-512.png. Sized via CSS, NOT the source's
-         *  512 px native, so the displayed splash size adapts to
-         *  phone vs tablet via the @media breakpoint. */}
-        <img
-          src="/icons/icon-512.png"
-          alt=""
-          aria-hidden="true"
-          className={styles.icon}
-          decoding="async"
-          /* `fetchpriority="high"` so the icon loads before any
-           * less-critical assets the rest of the page might be
-           * pulling — the splash is purely cosmetic but it sits
-           * on the critical path between the user landing and
-           * seeing usable UI, so we want its image up fast. */
-          fetchPriority="high"
-        />
+        {/* `.iconWrap` is the relative container that anchors the
+         *  shine overlay. The `<img>` and the `.shine` element are
+         *  sized to the same wrapper so the shine's alpha mask
+         *  lines up pixel-for-pixel with the visible icon. */}
+        <div className={styles.iconWrap}>
+          <img
+            src="/icons/icon-512.png"
+            alt=""
+            aria-hidden="true"
+            className={styles.icon}
+            decoding="async"
+            /* fetchPriority high so the icon loads before any
+             * less-critical assets the entry screen might be
+             * pulling — the splash is cosmetic but sits on the
+             * critical path between the user landing and seeing
+             * usable UI. */
+            fetchPriority="high"
+          />
+          {/* Shine overlay — animated gradient clipped to the
+           *  icon's alpha mask. See the .shine rule in CSS for the
+           *  mask-image + animation details. Pointer-events:none
+           *  so it doesn't intercept the tap-to-skip handler on
+           *  the overlay. */}
+          <div className={styles.shine} aria-hidden="true" />
+        </div>
         <div className={styles.tagline}>DRIVING HUD · PWA</div>
       </div>
     </div>

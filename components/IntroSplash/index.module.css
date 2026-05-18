@@ -26,9 +26,8 @@
   -webkit-user-select: none;
 
   /* Fade-in is instant — we want the overlay covering the entry
-   * screen from the very first paint, not a flash-of-content
-   * behind a fading-in splash. The fade-OUT is animated via the
-   * data-fading attribute below. */
+   * screen from the very first paint. The fade-OUT is animated
+   * via the data-fading attribute below. */
   opacity: 1;
   transition: opacity 400ms ease-in;
 }
@@ -39,9 +38,8 @@
 /* ── Scanline backdrop ──────────────────────────────────────────
  *
  * Decorative repeating-gradient stripes that drift down across
- * the splash background, reinforcing the "HUD instrumentation"
- * theme behind the icon. Very low opacity so they don't compete
- * with the logo. */
+ * the splash, reinforcing the "HUD instrumentation" theme behind
+ * the icon. Very low opacity so they don't compete with the logo. */
 .scanlines {
   position: absolute;
   inset: -50% -50%;
@@ -74,9 +72,9 @@
 
 /* ── Logo block ─────────────────────────────────────────────────
  *
- * Vertical stack: icon, tagline. Centered in the viewport. The
- * icon is sized via the .icon rule below (tablet vs phone via
- * media query). */
+ * Vertical stack: icon wrap + tagline. Centered in the viewport.
+ * The icon wrap is sized via the .iconWrap rule below (tablet vs
+ * phone via media query at the bottom of this file). */
 .logoBlock {
   position: relative;
   display: flex;
@@ -86,51 +84,43 @@
   pointer-events: none;
 }
 
-/* ── The app icon image (PWA install logo, striped-R) ────────────
+/* ── Icon wrapper ───────────────────────────────────────────────
  *
- * Compound animation: zoom-in (1.55× → 1.0×) + fade-in + drop-
- * shadow glow ramp over the first second, then a single gentle
- * pulse around the 1.6 s mark to sell the "alive" feel before
- * the overlay starts fading out.
- *
- * Two separate animations chained via different `animation-delay`s
- * rather than one big multi-keyframe block, so each phase has its
- * own easing curve — the punch-in uses an aggressive decel for
- * a "lands hard" feel, the pulse uses a soft sine for the
- * heartbeat feel.
- *
- * `filter: drop-shadow(...)` is preferred over `box-shadow` here
- * because the icon has transparent corners (rounded square mask)
- * and drop-shadow follows the alpha mask rather than the
- * rectangular bounding box. */
-.icon {
+ * Relative-positioned box that anchors both the <img> and its
+ * shine overlay. The wrapper IS the animated element — it spins
+ * + scales + fades in over 1.1 s. Doing the animation on the
+ * wrapper (rather than on the img directly) means the shine
+ * overlay stays locked to the icon throughout the rotation,
+ * sweeping across whatever orientation the icon happens to be
+ * in mid-spin. */
+.iconWrap {
+  position: relative;
   width: 200px;
   height: 200px;
-  object-fit: contain;
-  /* Image-rendering hint: PWA icons are designed at their
-   * native size; when CSS displays them larger via the splash,
-   * we want smooth interpolation rather than the OS's default
-   * which can look pixelated on high-DPR screens. */
-  image-rendering: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
-  /* Default rest state (matches the END of the punch-in
-   * animation). animation-fill-mode: both holds the starting
-   * keyframe before the animation begins so the icon doesn't
-   * flash in its final form on slow devices where first paint
-   * races the animation start. */
+  /* Default rest state (matches the END of the spin-in animation).
+   * animation-fill-mode: both holds the starting keyframe before
+   * the animation begins so the icon doesn't flash in its final
+   * form on slow devices where first paint races the animation
+   * start. */
   filter:
     drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
     drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
 
-  animation:
-    iconPunchIn 1000ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both,
-    iconPulse 700ms ease-in-out 1500ms both;
+  animation: iconSpinIn 1100ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
 }
 
-@keyframes iconPunchIn {
+/* Spin-in: one full counter-clockwise rotation (-360° → 0°)
+ * combined with scale (0.6 → 1.0) + fade-in + glow ramp. Decel
+ * curve front-loads the rotation speed so the icon spins
+ * visibly then settles into place rather than crawling around. */
+@keyframes iconSpinIn {
   0% {
     opacity: 0;
-    transform: scale(1.55);
+    transform: scale(0.6) rotate(-360deg);
     filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
   }
   60% {
@@ -138,38 +128,92 @@
   }
   100% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) rotate(0deg);
     filter:
       drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
       drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
   }
 }
 
-@keyframes iconPulse {
+/* The actual <img> — fills the wrapper, no animation on this
+ * element directly. (Animation lives on the wrapper so the shine
+ * overlay can track it.) */
+.icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  /* image-rendering: auto for smooth interpolation on high-DPR
+   * screens when displaying the 512 px source at 160-200 px CSS. */
+  image-rendering: auto;
+}
+
+/* ── Shine sweep overlay ────────────────────────────────────────
+ *
+ * Diagonal white light gradient that travels across the icon
+ * from bottom-left to top-right after the spin-in lands. The
+ * shine is CLIPPED TO THE ICON'S ALPHA SHAPE via CSS mask-image,
+ * so the light only appears where the icon's opaque pixels are —
+ * not in the transparent rounded corners around the icon's mask.
+ * That's what makes it look like the IMAGE itself is being
+ * polished, rather than a rectangle of light passing over the
+ * area where the icon happens to live.
+ *
+ * mix-blend-mode: screen so the gradient LIGHTENS the icon
+ * underneath rather than just covering it — preserves the
+ * stripe colours while making them flash brighter as the shine
+ * passes. */
+.shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.92) 50%,
+    transparent 65%
+  );
+  background-size: 280% 280%;
+  background-repeat: no-repeat;
+
+  /* Mask to the icon's alpha. Same source as the <img> below — the
+   * browser caches the image, so the mask doesn't double-load. */
+  -webkit-mask-image: url('/icons/icon-512.png');
+  mask-image: url('/icons/icon-512.png');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+
+  mix-blend-mode: screen;
+  pointer-events: none;
+  opacity: 0;
+
+  animation: shineSweep 900ms ease-out 1250ms both;
+}
+
+@keyframes shineSweep {
   0% {
-    transform: scale(1);
-    filter:
-      drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
-      drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
+    background-position: -60% 160%;
+    opacity: 0;
   }
-  50% {
-    transform: scale(1.05);
-    filter:
-      drop-shadow(0 0 22px rgba(225, 6, 0, 0.75))
-      drop-shadow(0 0 48px rgba(225, 6, 0, 0.4));
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
   }
   100% {
-    transform: scale(1);
-    filter:
-      drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
-      drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
+    background-position: 160% -60%;
+    opacity: 0;
   }
 }
 
 /* ── Tagline ────────────────────────────────────────────────────
  *
- * "DRIVING HUD · PWA" fades up shortly after the icon's punch-in
- * lands, and stays until the overlay fades out. */
+ * "DRIVING HUD · PWA" fades up after the spin lands, holds until
+ * the overlay fades out. */
 .tagline {
   font-family: var(--font-mono);
   font-size: 14px;
@@ -177,7 +221,7 @@
   letter-spacing: 0.45em;
   color: rgba(255, 255, 255, 0.62);
   text-transform: uppercase;
-  animation: taglineFadeUp 600ms ease-out 1100ms both;
+  animation: taglineFadeUp 600ms ease-out 1200ms both;
 }
 @keyframes taglineFadeUp {
   0% {
@@ -192,11 +236,11 @@
 
 /* ── Phone-sized adjustments ────────────────────────────────────
  *
- * On narrow viewports the icon at 200 px is still fine, but the
- * tagline's wide letter-spacing pushes past comfortable margins.
- * Tighten both slightly. */
+ * On narrow viewports we shrink the icon wrap (and therefore the
+ * spin + shine track) so it stays comfortably inside the screen
+ * margin. */
 @media (max-width: 500px) {
-  .icon {
+  .iconWrap {
     width: 160px;
     height: 160px;
   }
@@ -212,7 +256,8 @@
  * active (see useEffect in index.tsx), so this is belt-and-
  * braces. Disables all animations on the splash's children. */
 @media (prefers-reduced-motion: reduce) {
-  .icon,
+  .iconWrap,
+  .shine,
   .tagline,
   .scanlines {
     animation: none !important;
