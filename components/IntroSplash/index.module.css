@@ -1,10 +1,10 @@
 /* IntroSplash overlay — fullscreen black canvas that holds the
- * animated RIDEZ wordmark + racing stripes during the ~2 s
- * splash, then fades itself out to reveal the entry screen.
+ * animated RIDEZ app icon during the ~2 s splash, then fades
+ * itself out to reveal the entry screen.
  *
- * Z-index sits ABOVE the entry screen's own cascading tile
+ * Z-index sits ABOVE the entry screen's own tile-cascade
  * animations so the user sees a clean "splash → entry" handoff
- * instead of the tiles cascading in behind a transparent splash. */
+ * instead of the tiles flashing through a transparent splash. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -14,21 +14,21 @@
   justify-content: center;
 
   /* Pure black during the splash — even on the snow-day light
-   * theme the splash is dark, treating the wordmark + stripes
-   * as a cinematic title card. */
+   * theme the splash is dark, treating the icon as a cinematic
+   * title card. */
   background: #000;
 
-  /* Block all interaction with the entry screen behind us;
-   * `onClick={handleSkip}` re-enables tap-to-dismiss. */
+  /* Block interaction with the entry screen behind us;
+   * onClick={handleSkip} re-enables tap-to-dismiss. */
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
 
   /* Fade-in is instant — we want the overlay covering the entry
-   * screen from the very first paint, not a flash of unstyled
-   * content behind a fading-in splash. The fade-OUT is animated
-   * via the data-fading attribute below. */
+   * screen from the very first paint, not a flash-of-content
+   * behind a fading-in splash. The fade-OUT is animated via the
+   * data-fading attribute below. */
   opacity: 1;
   transition: opacity 400ms ease-in;
 }
@@ -38,10 +38,10 @@
 
 /* ── Scanline backdrop ──────────────────────────────────────────
  *
- * Decorative repeating-gradient stripes that slide slowly across
+ * Decorative repeating-gradient stripes that drift down across
  * the splash background, reinforcing the "HUD instrumentation"
- * theme during the cinematic beat. Low-opacity so they don't
- * compete with the wordmark. */
+ * theme behind the icon. Very low opacity so they don't compete
+ * with the logo. */
 .scanlines {
   position: absolute;
   inset: -50% -50%;
@@ -74,47 +74,64 @@
 
 /* ── Logo block ─────────────────────────────────────────────────
  *
- * Vertical stack: wordmark, stripes, tagline. Sized 2-3× larger
- * than the entry-screen header logo so the transition from
- * splash → entry feels meaningful (the logo visibly shrinks +
- * settles down into place behind the fade-out). */
+ * Vertical stack: icon, tagline. Centered in the viewport. The
+ * icon is sized via the .icon rule below (tablet vs phone via
+ * media query). */
 .logoBlock {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 22px;
   pointer-events: none;
 }
 
-/* RIDEZ wordmark — dramatic punch-in. Starts at 1.5× scale +
- * fully transparent + no glow, scales down to 1× while fading
- * in + ramping the neon-red shadow. The custom easing
- * (cubic-bezier(0.16, 1, 0.3, 1)) is a "fast-then-settle" curve
- * that lands the wordmark in place with a slight overshoot feel
- * without an actual overshoot. */
-.title {
-  font-family: var(--font-mono);
-  font-size: 84px;
-  font-weight: 900;
-  letter-spacing: 0.15em;
-  line-height: 1;
-  /* Always red regardless of theme — even in snow-day light mode
-   * the splash is a dark cinematic card, so a light blue
-   * wordmark would clash with the black backdrop. */
-  color: var(--neon-red);
-  text-shadow:
-    0 0 24px color-mix(in oklab, var(--neon-red) 75%, transparent),
-    0 0 60px color-mix(in oklab, var(--neon-red) 40%, transparent);
-  animation: titleZoomIn 1100ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+/* ── The app icon image (PWA install logo, striped-R) ────────────
+ *
+ * Compound animation: zoom-in (1.55× → 1.0×) + fade-in + drop-
+ * shadow glow ramp over the first second, then a single gentle
+ * pulse around the 1.6 s mark to sell the "alive" feel before
+ * the overlay starts fading out.
+ *
+ * Two separate animations chained via different `animation-delay`s
+ * rather than one big multi-keyframe block, so each phase has its
+ * own easing curve — the punch-in uses an aggressive decel for
+ * a "lands hard" feel, the pulse uses a soft sine for the
+ * heartbeat feel.
+ *
+ * `filter: drop-shadow(...)` is preferred over `box-shadow` here
+ * because the icon has transparent corners (rounded square mask)
+ * and drop-shadow follows the alpha mask rather than the
+ * rectangular bounding box. */
+.icon {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+  /* Image-rendering hint: PWA icons are designed at their
+   * native size; when CSS displays them larger via the splash,
+   * we want smooth interpolation rather than the OS's default
+   * which can look pixelated on high-DPR screens. */
+  image-rendering: auto;
+
+  /* Default rest state (matches the END of the punch-in
+   * animation). animation-fill-mode: both holds the starting
+   * keyframe before the animation begins so the icon doesn't
+   * flash in its final form on slow devices where first paint
+   * races the animation start. */
+  filter:
+    drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
+    drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
+
+  animation:
+    iconPunchIn 1000ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both,
+    iconPulse 700ms ease-in-out 1500ms both;
 }
-@keyframes titleZoomIn {
+
+@keyframes iconPunchIn {
   0% {
     opacity: 0;
     transform: scale(1.55);
-    text-shadow:
-      0 0 0 transparent,
-      0 0 0 transparent;
+    filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
   }
   60% {
     opacity: 1;
@@ -122,64 +139,37 @@
   100% {
     opacity: 1;
     transform: scale(1);
-    text-shadow:
-      0 0 24px color-mix(in oklab, var(--neon-red) 75%, transparent),
-      0 0 60px color-mix(in oklab, var(--neon-red) 40%, transparent);
+    filter:
+      drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
+      drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
   }
 }
 
-/* ── Racing stripes ─────────────────────────────────────────────
- *
- * Each stripe races in from off-screen left, staggered green →
- * red. Larger than the entry-screen header version (75 px wide
- * vs 30 px) so they hold their own under the oversized wordmark. */
-.stripes {
-  display: flex;
-  gap: 8px;
-  margin-top: 4px;
-}
-.stripe {
-  display: inline-block;
-  width: 75px;
-  height: 9px;
-  border-radius: 3px;
-  animation: stripeRace 600ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-@keyframes stripeRace {
+@keyframes iconPulse {
   0% {
-    opacity: 0;
-    transform: translateX(-180px);
+    transform: scale(1);
+    filter:
+      drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
+      drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
+  }
+  50% {
+    transform: scale(1.05);
+    filter:
+      drop-shadow(0 0 22px rgba(225, 6, 0, 0.75))
+      drop-shadow(0 0 48px rgba(225, 6, 0, 0.4));
   }
   100% {
-    opacity: 1;
-    transform: translateX(0);
+    transform: scale(1);
+    filter:
+      drop-shadow(0 0 14px rgba(225, 6, 0, 0.55))
+      drop-shadow(0 0 32px rgba(225, 6, 0, 0.28));
   }
-}
-.stripeGreen {
-  background: #22c55e;
-  box-shadow: 0 0 16px rgba(34, 197, 94, 0.7);
-  animation-delay: 700ms;
-}
-.stripeYellow {
-  background: #facc15;
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
-  animation-delay: 800ms;
-}
-.stripeOrange {
-  background: #f97316;
-  box-shadow: 0 0 16px rgba(249, 115, 22, 0.75);
-  animation-delay: 900ms;
-}
-.stripeRed {
-  background: #e10600;
-  box-shadow: 0 0 16px rgba(225, 6, 0, 0.8);
-  animation-delay: 1000ms;
 }
 
 /* ── Tagline ────────────────────────────────────────────────────
  *
- * "DRIVING HUD · PWA" fades up after the last stripe lands. Held
- * in place until the overlay starts fading out. */
+ * "DRIVING HUD · PWA" fades up shortly after the icon's punch-in
+ * lands, and stays until the overlay fades out. */
 .tagline {
   font-family: var(--font-mono);
   font-size: 14px;
@@ -187,8 +177,7 @@
   letter-spacing: 0.45em;
   color: rgba(255, 255, 255, 0.62);
   text-transform: uppercase;
-  margin-top: 10px;
-  animation: taglineFadeUp 600ms ease-out 1300ms both;
+  animation: taglineFadeUp 600ms ease-out 1100ms both;
 }
 @keyframes taglineFadeUp {
   0% {
@@ -203,17 +192,13 @@
 
 /* ── Phone-sized adjustments ────────────────────────────────────
  *
- * On narrow viewports (< 500 px), the wordmark would otherwise
- * push past the screen edges at 84 px. Scales the splash logo
- * block down proportionally so it always fits comfortably with
- * margin. */
+ * On narrow viewports the icon at 200 px is still fine, but the
+ * tagline's wide letter-spacing pushes past comfortable margins.
+ * Tighten both slightly. */
 @media (max-width: 500px) {
-  .title {
-    font-size: 56px;
-  }
-  .stripe {
-    width: 50px;
-    height: 7px;
+  .icon {
+    width: 160px;
+    height: 160px;
   }
   .tagline {
     font-size: 11px;
@@ -223,12 +208,11 @@
 
 /* ── Reduced-motion fallback ────────────────────────────────────
  *
- * The component itself skips rendering when reduced-motion is
- * active — see useEffect in index.tsx. Keeping this here as a
- * belt-and-braces safety net in case any animation slips through. */
+ * The component itself short-circuits when reduced-motion is
+ * active (see useEffect in index.tsx), so this is belt-and-
+ * braces. Disables all animations on the splash's children. */
 @media (prefers-reduced-motion: reduce) {
-  .title,
-  .stripe,
+  .icon,
   .tagline,
   .scanlines {
     animation: none !important;

@@ -4,38 +4,42 @@ import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 
 /**
- * Full-screen intro splash that plays the RIDEZ logo + racing
- * stripes as a dramatic single animated beat BEFORE any of the
+ * Full-screen intro splash that plays the RIDEZ app icon (the
+ * striped-R logo used as the PWA install image, served from
+ * /icons/icon-512.png) as an animated cinematic beat BEFORE the
  * entry-screen tiles appear.
  *
- * Three lifecycle phases controlled by CSS animations on the
- * children:
+ * Lifecycle:
  *
- *   1. The overlay renders immediately on mount, covering the
- *      entry screen in pure black.
- *   2. The wordmark scales in, stripes race in one-by-one
- *      (green → red), the tagline fades up. ~1.4 s of motion.
- *   3. At {@link SPLASH_DURATION_MS} − {@link FADE_OUT_MS}, a
- *      data-attribute flip triggers the overlay's own fade-out
- *      keyframe; at SPLASH_DURATION_MS the component unmounts,
- *      revealing the entry screen behind it (which has been
- *      mounted and ready the whole time — the splash is purely
- *      cosmetic, never blocks data fetching or hydration).
+ *   1. Overlay mounts on first render, covering the entry screen
+ *      in pure black with a faint scanline texture.
+ *   2. The 512×512 icon zooms in from 1.55× scale + transparent →
+ *      1.0× + fully bright, with a neon-red drop-shadow ramping
+ *      up so the logo reads as "glowing on a HUD instrument
+ *      panel" rather than a flat raster.
+ *   3. "DRIVING HUD · PWA" tagline fades up below the icon.
+ *   4. The icon does one gentle pulse (~1.0 → 1.05 → 1.0) to
+ *      sell the "alive" feel before dismissing.
+ *   5. Overlay fades out over 400 ms and the component unmounts;
+ *      entry screen is revealed (it's been mounted + ready behind
+ *      the splash the whole time, no perceived load delay).
  *
- * Session-gated via sessionStorage so navigating away to /drive/
- * basic and back doesn't replay the splash. Cleared on full page
- * reload, which matches the "cinematic on first load" intent.
- *
- * `prefers-reduced-motion: reduce` skips the splash entirely and
- * marks it as "seen" so the rest of the session matches.
- *
- * Tap-anywhere-to-skip — the user can dismiss early; same flag
- * gets set so subsequent re-mounts don't replay.
+ * Session-gated via `sessionStorage` so navigating away and back
+ * doesn't replay. `prefers-reduced-motion: reduce` skips entirely.
+ * Tap-anywhere-to-skip — clears the dismiss timers, plays the
+ * fade-out, sets the seen flag.
  */
 
 const SPLASH_DURATION_MS = 2200;
 const FADE_OUT_MS = 400;
-const SESSION_KEY = 'ridez-splash-seen';
+/* Bumped to `-icon-v1` when we switched from the text wordmark
+ * + racing-stripes splash to the PWA app-icon image splash.
+ * Users with a stale `ridez-splash-seen` flag from the previous
+ * version would otherwise skip the new splash on their next
+ * mount in the same tab session; the version suffix forces one
+ * replay so they see the new icon-based intro. Bump again the
+ * next time the splash design changes meaningfully. */
+const SESSION_KEY = 'ridez-splash-seen-icon-v1';
 
 export function IntroSplash() {
   // `null` = pre-effect (SSR / first render before we know the
@@ -44,10 +48,9 @@ export function IntroSplash() {
   // briefly flash the splash on hydration before the effect runs.
   const [visible, setVisible] = useState<boolean | null>(null);
   // `fading` flips ~400 ms before the unmount so the overlay's
-  // CSS fade-out can play before the React tree removes it.
+  // CSS fade-out can play before React removes the tree.
   const [fading, setFading] = useState(false);
 
-  // Ref to the dismiss-timer so a tap-to-skip can clear it.
   const dismissTimerRef = useRef<number | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
 
@@ -57,9 +60,7 @@ export function IntroSplash() {
     // ── Reduced-motion guard ────────────────────────────────────
     // Users who've opted out of motion at the OS level skip the
     // splash entirely. We still set the sessionStorage flag so
-    // any later mounts in the same session also skip — it would
-    // be jarring to play it later in the session if the user
-    // happened to toggle reduced-motion off mid-flow.
+    // any later mount in the same session also skips.
     const prefersReducedMotion =
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -74,26 +75,18 @@ export function IntroSplash() {
     }
 
     // ── Session-storage gate ────────────────────────────────────
-    // If the user has already seen the splash this session
-    // (e.g. they navigated to /drive/basic and back to /), don't
-    // replay it.
     try {
       if (sessionStorage.getItem(SESSION_KEY) === '1') {
         setVisible(false);
         return;
       }
     } catch {
-      /* sessionStorage may be unavailable — proceed without it,
-       * which means the splash plays every mount in such cases.
-       * Acceptable degradation. */
+      /* sessionStorage may be unavailable — proceed without it. */
     }
 
     // First time this session — play the splash.
     setVisible(true);
 
-    // Schedule the fade-out start, then the actual unmount. Two
-    // timers so the fade-out CSS animation has time to finish
-    // before the component is removed from the DOM.
     fadeTimerRef.current = window.setTimeout(() => {
       setFading(true);
     }, SPLASH_DURATION_MS - FADE_OUT_MS);
@@ -114,9 +107,8 @@ export function IntroSplash() {
     };
   }, []);
 
-  // Tap-to-skip — clear any pending timers, flag the session as
-  // seen, and start the fade-out immediately. Same end state as
-  // the natural unmount.
+  // Tap-to-skip — clear pending timers, flag as seen, fade out
+  // immediately. Same end state as the natural unmount.
   function handleSkip(): void {
     if (fadeTimerRef.current !== null) {
       window.clearTimeout(fadeTimerRef.current);
@@ -127,7 +119,6 @@ export function IntroSplash() {
       dismissTimerRef.current = null;
     }
     setFading(true);
-    // Let the CSS fade-out play before we tear down the tree.
     window.setTimeout(() => {
       setVisible(false);
       try {
@@ -150,19 +141,28 @@ export function IntroSplash() {
       onClick={handleSkip}
     >
       {/* Subtle scanline backdrop — repeating low-opacity stripes
-       *  that animate slowly across the overlay, reinforcing the
-       *  "HUD instrumentation" theme during the splash. Behind
-       *  the logo block, decorative. */}
+       *  that drift across the overlay, reinforcing the "HUD
+       *  instrumentation" theme behind the icon. */}
       <div className={styles.scanlines} aria-hidden="true" />
 
       <div className={styles.logoBlock}>
-        <div className={styles.title}>RIDEZ</div>
-        <div className={styles.stripes} aria-hidden="true">
-          <span className={`${styles.stripe} ${styles.stripeGreen}`} />
-          <span className={`${styles.stripe} ${styles.stripeYellow}`} />
-          <span className={`${styles.stripe} ${styles.stripeOrange}`} />
-          <span className={`${styles.stripe} ${styles.stripeRed}`} />
-        </div>
+        {/* The PWA install icon — striped-R logo served from
+         *  /icons/icon-512.png. Sized via CSS, NOT the source's
+         *  512 px native, so the displayed splash size adapts to
+         *  phone vs tablet via the @media breakpoint. */}
+        <img
+          src="/icons/icon-512.png"
+          alt=""
+          aria-hidden="true"
+          className={styles.icon}
+          decoding="async"
+          /* `fetchpriority="high"` so the icon loads before any
+           * less-critical assets the rest of the page might be
+           * pulling — the splash is purely cosmetic but it sits
+           * on the critical path between the user landing and
+           * seeing usable UI, so we want its image up fast. */
+          fetchPriority="high"
+        />
         <div className={styles.tagline}>DRIVING HUD · PWA</div>
       </div>
     </div>
