@@ -222,3 +222,46 @@
 .itemAction:active {
   transform: translateY(1px);
 }
+
+/* ── Light-theme (snow-day) readability overrides ───────────────────
+ *
+ * The .wrap card forces a dark glass background across all themes
+ * (the cyan-accented dark glass is intentional design). But the
+ * text inside uses theme-tied vars (`var(--fg)`, `var(--fg-2)`,
+ * `var(--fg-3)`) which flip to dark values in snow-day → dark text
+ * on dark glass = unreadable.
+ *
+ * In snow-day specifically we override every text consumer inside
+ * the card to a light value, mirroring the dark-theme values it
+ * uses elsewhere (white-ish for primary, dimmed for secondary,
+ * faded for hint text). The neon-cyan accent on the collapsible
+ * header stays the same — it's vivid on either bg.
+ *
+ * :global([data-theme='snow-day']) targets the <html> attribute
+ * set by ThemeService, which sits outside this CSS module scope. */
+:global([data-theme='snow-day']) .header {
+  color: rgba(255, 255, 255, 0.92);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.92);
+}
+:global([data-theme='snow-day']) .headerHint,
+:global([data-theme='snow-day']) .headerChevron,
+:global([data-theme='snow-day']) .itemChevron {
+  color: rgba(255, 255, 255, 0.55);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.55);
+}
+:global([data-theme='snow-day']) .itemHead {
+  color: rgba(255, 255, 255, 0.92);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.92);
+}
+:global([data-theme='snow-day']) .optionalBadge {
+  color: rgba(255, 255, 255, 0.55);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.55);
+}
+:global([data-theme='snow-day']) .itemBody {
+  color: rgba(255, 255, 255, 0.78);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.78);
+}
+:global([data-theme='snow-day']) .itemSteps {
+  color: rgba(255, 255, 255, 0.92);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.92);
+}

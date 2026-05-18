@@ -529,6 +529,48 @@
   }
 }
 
+/* ── Light-theme (snow-day) readability overrides ───────────────────
+ *
+ * The .installCard and .readyHint pills keep their dark background
+ * across all themes (the dark glass + warning-orange or success-
+ * green accent is intentional design — those cards exist to stand
+ * out, not blend with the page).
+ *
+ * But the text INSIDE them was using theme-tied vars (`var(--fg)`,
+ * `var(--fg-2)`) which flip to *dark* values in snow-day → dark
+ * text on dark glass = unreadable. The .subtitle "DRIVING HUD ·
+ * PWA" also leans on `--fg-3` (zinc-500), which sits at ~3.4:1
+ * contrast on the snow-day background — fails WCAG AA for small
+ * text.
+ *
+ * In snow-day specifically we force:
+ *   - installCard descendants → light text (white-ish rgba)
+ *   - readyHint descendants → also light text since bg is dark
+ *   - .subtitle → bump to a darker zinc for proper contrast
+ *
+ * The `:global([data-theme='snow-day'])` prefix is needed because
+ * data-theme lives on <html> (set by ThemeService), outside this
+ * CSS module's scope. */
+:global([data-theme='snow-day']) .installSub {
+  color: rgba(255, 255, 255, 0.85);
+}
+:global([data-theme='snow-day']) .installSteps {
+  color: rgba(255, 255, 255, 0.92);
+}
+:global([data-theme='snow-day']) .installSteps strong {
+  /* Keep the strong-text orange so it still picks up the
+   * install-card warning accent — just brighten slightly so it
+   * pops against the dark card body in light mode the same way
+   * --warn does on dark themes. */
+  color: #fbbf24;
+}
+:global([data-theme='snow-day']) .subtitle {
+  /* Bump from --fg-3 (zinc-500, ~3.4:1 contrast) to a darker
+   * zinc-700 — meets WCAG AA for 10 px small text on snow-day's
+   * #f4f4f5 background. */
+  color: #3f3f46;
+}
+
 /* ── Reduced-motion override ────────────────────────────────────────
  *
  * Users with `prefers-reduced-motion: reduce` set in their OS get
