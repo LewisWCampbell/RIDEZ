@@ -1,0 +1,236 @@
+/* IntroSplash overlay — fullscreen black canvas that holds the
+ * animated RIDEZ wordmark + racing stripes during the ~2 s
+ * splash, then fades itself out to reveal the entry screen.
+ *
+ * Z-index sits ABOVE the entry screen's own cascading tile
+ * animations so the user sees a clean "splash → entry" handoff
+ * instead of the tiles cascading in behind a transparent splash. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  /* Pure black during the splash — even on the snow-day light
+   * theme the splash is dark, treating the wordmark + stripes
+   * as a cinematic title card. */
+  background: #000;
+
+  /* Block all interaction with the entry screen behind us;
+   * `onClick={handleSkip}` re-enables tap-to-dismiss. */
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+
+  /* Fade-in is instant — we want the overlay covering the entry
+   * screen from the very first paint, not a flash of unstyled
+   * content behind a fading-in splash. The fade-OUT is animated
+   * via the data-fading attribute below. */
+  opacity: 1;
+  transition: opacity 400ms ease-in;
+}
+.overlay[data-fading='true'] {
+  opacity: 0;
+}
+
+/* ── Scanline backdrop ──────────────────────────────────────────
+ *
+ * Decorative repeating-gradient stripes that slide slowly across
+ * the splash background, reinforcing the "HUD instrumentation"
+ * theme during the cinematic beat. Low-opacity so they don't
+ * compete with the wordmark. */
+.scanlines {
+  position: absolute;
+  inset: -50% -50%;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0,
+    transparent 3px,
+    rgba(255, 255, 255, 0.025) 3px,
+    rgba(255, 255, 255, 0.025) 4px
+  );
+  pointer-events: none;
+  animation: scanlinesDrift 2200ms linear both;
+}
+@keyframes scanlinesDrift {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+/* ── Logo block ─────────────────────────────────────────────────
+ *
+ * Vertical stack: wordmark, stripes, tagline. Sized 2-3× larger
+ * than the entry-screen header logo so the transition from
+ * splash → entry feels meaningful (the logo visibly shrinks +
+ * settles down into place behind the fade-out). */
+.logoBlock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+/* RIDEZ wordmark — dramatic punch-in. Starts at 1.5× scale +
+ * fully transparent + no glow, scales down to 1× while fading
+ * in + ramping the neon-red shadow. The custom easing
+ * (cubic-bezier(0.16, 1, 0.3, 1)) is a "fast-then-settle" curve
+ * that lands the wordmark in place with a slight overshoot feel
+ * without an actual overshoot. */
+.title {
+  font-family: var(--font-mono);
+  font-size: 84px;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  line-height: 1;
+  /* Always red regardless of theme — even in snow-day light mode
+   * the splash is a dark cinematic card, so a light blue
+   * wordmark would clash with the black backdrop. */
+  color: var(--neon-red);
+  text-shadow:
+    0 0 24px color-mix(in oklab, var(--neon-red) 75%, transparent),
+    0 0 60px color-mix(in oklab, var(--neon-red) 40%, transparent);
+  animation: titleZoomIn 1100ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+}
+@keyframes titleZoomIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.55);
+    text-shadow:
+      0 0 0 transparent,
+      0 0 0 transparent;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    text-shadow:
+      0 0 24px color-mix(in oklab, var(--neon-red) 75%, transparent),
+      0 0 60px color-mix(in oklab, var(--neon-red) 40%, transparent);
+  }
+}
+
+/* ── Racing stripes ─────────────────────────────────────────────
+ *
+ * Each stripe races in from off-screen left, staggered green →
+ * red. Larger than the entry-screen header version (75 px wide
+ * vs 30 px) so they hold their own under the oversized wordmark. */
+.stripes {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.stripe {
+  display: inline-block;
+  width: 75px;
+  height: 9px;
+  border-radius: 3px;
+  animation: stripeRace 600ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+@keyframes stripeRace {
+  0% {
+    opacity: 0;
+    transform: translateX(-180px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.stripeGreen {
+  background: #22c55e;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.7);
+  animation-delay: 700ms;
+}
+.stripeYellow {
+  background: #facc15;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
+  animation-delay: 800ms;
+}
+.stripeOrange {
+  background: #f97316;
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.75);
+  animation-delay: 900ms;
+}
+.stripeRed {
+  background: #e10600;
+  box-shadow: 0 0 16px rgba(225, 6, 0, 0.8);
+  animation-delay: 1000ms;
+}
+
+/* ── Tagline ────────────────────────────────────────────────────
+ *
+ * "DRIVING HUD · PWA" fades up after the last stripe lands. Held
+ * in place until the overlay starts fading out. */
+.tagline {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.45em;
+  color: rgba(255, 255, 255, 0.62);
+  text-transform: uppercase;
+  margin-top: 10px;
+  animation: taglineFadeUp 600ms ease-out 1300ms both;
+}
+@keyframes taglineFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Phone-sized adjustments ────────────────────────────────────
+ *
+ * On narrow viewports (< 500 px), the wordmark would otherwise
+ * push past the screen edges at 84 px. Scales the splash logo
+ * block down proportionally so it always fits comfortably with
+ * margin. */
+@media (max-width: 500px) {
+  .title {
+    font-size: 56px;
+  }
+  .stripe {
+    width: 50px;
+    height: 7px;
+  }
+  .tagline {
+    font-size: 11px;
+    letter-spacing: 0.35em;
+  }
+}
+
+/* ── Reduced-motion fallback ────────────────────────────────────
+ *
+ * The component itself skips rendering when reduced-motion is
+ * active — see useEffect in index.tsx. Keeping this here as a
+ * belt-and-braces safety net in case any animation slips through. */
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .stripe,
+  .tagline,
+  .scanlines {
+    animation: none !important;
+  }
+}
