@@ -134,7 +134,9 @@ export function RevCounter({ tier, score, onScoredRoad }: RevCounterProps) {
           {onScoredRoad ? '★ ON ROAD' : '— FREE'}
         </text>
 
-        {/* Score in the dial center — bright neon-red, dimmed when parked */}
+        {/* Score in the dial center — follows --gauge-accent
+         *  (neon-red in dark themes, royal blue in snow-day light
+         *  theme), dimmed when parked. */}
         <text
           x={CENTER}
           y={CENTER + 2}

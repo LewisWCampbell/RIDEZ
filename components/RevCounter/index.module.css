@@ -31,7 +31,13 @@
 .gauge[data-tier='cruising'] { --tier-color: var(--fg-2);    --tier-glow: rgba(170, 170, 170, 0.30); }
 .gauge[data-tier='driving']  { --tier-color: var(--neon-cyan); --tier-glow: rgba(0, 240, 255, 0.45); }
 .gauge[data-tier='in_zone']  { --tier-color: var(--neon-pink); --tier-glow: rgba(255, 0, 128, 0.55); }
-.gauge[data-tier='sending']  { --tier-color: var(--neon-red);  --tier-glow: rgba(255, 26, 53, 0.70); }
+/* `--tier-glow` is the rgba alpha-glow companion to --tier-color;
+ * we can't just `color-mix(...)` it because rgba is needed at the
+ * box-shadow / drop-shadow call sites for filter performance. So
+ * we derive it from --gauge-accent at the theme level: dark
+ * themes set it to neon-red rgba; snow-day overrides it below to
+ * a matching blue rgba. */
+.gauge[data-tier='sending']  { --tier-color: var(--gauge-accent);  --tier-glow: var(--gauge-glow); }
 
 /* ── Arc tracks ─────────────────────────────────────────────────────── */
 
@@ -60,7 +66,7 @@
  * user can see "this is where things get sketchy." */
 .redlineHint {
   fill: none;
-  stroke: color-mix(in oklab, var(--neon-red) 25%, transparent);
+  stroke: color-mix(in oklab, var(--gauge-accent) 25%, transparent);
   stroke-width: 6.5;
   stroke-linecap: round;
 }
@@ -90,12 +96,12 @@
   font-size: 30px;
   font-weight: 900;
   letter-spacing: -0.06em;
-  fill: var(--neon-red);
-  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-red) 70%, transparent));
+  fill: var(--gauge-accent);
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--gauge-accent) 70%, transparent));
 }
 .gauge[data-tier='parked'] .score {
   opacity: 0.55;
-  filter: drop-shadow(0 0 2px color-mix(in oklab, var(--neon-red) 30%, transparent));
+  filter: drop-shadow(0 0 2px color-mix(in oklab, var(--gauge-accent) 30%, transparent));
 }
 
 .tierLabel {
@@ -155,16 +161,16 @@
 }
 @keyframes sendFlash {
   0%, 100% {
-    stroke: var(--neon-red);
+    stroke: var(--gauge-accent);
     stroke-width: 7;
-    filter: drop-shadow(0 0 8px color-mix(in oklab, var(--neon-red) 90%, transparent));
+    filter: drop-shadow(0 0 8px color-mix(in oklab, var(--gauge-accent) 90%, transparent));
   }
   50% {
-    stroke: color-mix(in oklab, var(--neon-red) 65%, white);
+    stroke: color-mix(in oklab, var(--gauge-accent) 65%, white);
     stroke-width: 9;
     filter:
-      drop-shadow(0 0 14px color-mix(in oklab, var(--neon-red) 100%, transparent))
-      drop-shadow(0 0 22px color-mix(in oklab, var(--neon-red) 60%, transparent));
+      drop-shadow(0 0 14px color-mix(in oklab, var(--gauge-accent) 100%, transparent))
+      drop-shadow(0 0 22px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
   }
 }
 
@@ -174,10 +180,10 @@
 }
 @keyframes scoreThrob {
   0%, 100% {
-    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--neon-red) 70%, transparent));
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--gauge-accent) 70%, transparent));
   }
   50% {
-    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--neon-red) 100%, transparent));
+    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--gauge-accent) 100%, transparent));
   }
 }
 
