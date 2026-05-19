@@ -506,9 +506,92 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           duration: 700,
           essential: true,
         });
+
+        // ── Pin-click pulls the legendary road's geometry two ways
+        // in parallel, then waits for both to remove the halo:
+        //
+        //   1. Bbox scan via scanFn(5000, lat, lon) — same as a
+        //      manual SCAN HERE on the area. Picks up the
+        //      surrounding road network so the user gets context
+        //      (cross-streets, alternates, nearby fun roads).
+        //
+        //   2. Name lookup via roadIntel.searchByName(keyword) —
+        //      hits /routes/by-name with the legendary road's
+        //      primary matchKeyword. Crucially this is bbox-free,
+        //      so it finds the road's segments in the DB even
+        //      when the bbox scan misses them (which happens
+        //      surprisingly often — the legendary road may sit
+        //      just outside the 5 km radius from the pin's
+        //      reference point, or score below the cache's floor,
+        //      or be cached under a name variant like "Cabrillo
+        //      Highway" that's in matchKeywords but doesn't
+        //      surface in the bbox query's top-N).
+        //
+        // The bbox results paint via scanFn's own internal
+        // setHasScannedRoads + paintMerged. The named results we
+        // splice into stickyRoutes directly here so they get the
+        // same gold-halo treatment from the ROAD_INTEL_LEGENDARY
+        // layer filter on `is_legendary`.
         const scanFn = useMapControl.getState().scan;
+        const bboxPromise: Promise<unknown> = scanFn
+          ? scanFn(5000, road.lat, road.lon)
+          : Promise.resolve(null);
+
+        let namedPromise: Promise<unknown> = Promise.resolve(null);
+        if (roadIntel && road.matchKeywords.length > 0) {
+          // Use the FIRST keyword — by convention the most
+          // canonical name for the road. The /routes/by-name
+          // endpoint does case-insensitive substring match, so
+          // 'mulholland' catches every Mulholland Drive segment
+          // in the DB regardless of OSM naming variants.
+          const keyword = road.matchKeywords[0];
+          if (keyword) {
+            namedPromise = roadIntel
+              .searchByName(keyword, 50)
+              .then((features) => {
+                if (features.length === 0) {
+                  console.info(
+                    `[Legendary] name lookup for "${keyword}" ` +
+                      `returned 0 features (road may not be in DB cache yet)`,
+                  );
+                  return;
+                }
+                // Dedupe-merge into stickyRoutes (the same accumulator
+                // scanFn's success path uses) so the gold-halo layer
+                // picks them up and paintMerged renders them on top of
+                // the basemap. routesToGeoJson tags each feature with
+                // is_legendary via isLegendaryRoadName, which matches
+                // these names by construction since we just searched by
+                // a legendary keyword.
+                const seen = new Set(stickyRoutes.map((r) => r.geometry_wkt));
+                let added = 0;
+                for (const f of features) {
+                  if (!seen.has(f.geometry_wkt)) {
+                    stickyRoutes.push(f);
+                    seen.add(f.geometry_wkt);
+                    added++;
+                  }
+                }
+                if (added > 0) {
+                  paintMerged();
+                  useMapControl.getState().setHasScannedRoads(true);
+                  console.info(
+                    `[Legendary] name lookup for "${keyword}" → ` +
+                      `+${added} legendary feature(s) painted`,
+                  );
+                }
+              })
+              .catch((e) => {
+                console.warn(
+                  `[Legendary] name lookup for "${keyword}" failed:`,
+                  e,
+                );
+              });
+          }
+        }
+
         if (scanFn) {
-          void scanFn(5000, road.lat, road.lon).finally(removeHalo);
+          void Promise.all([bboxPromise, namedPromise]).finally(removeHalo);
         } else {
           console.warn(
             '[Legendary] scan handler not registered — pin click ' +
@@ -516,7 +599,8 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
           );
           // No scan running, so the halo would never get a
           // finally(); drop it after a short visible beat.
-          window.setTimeout(removeHalo, 3_000);
+          void namedPromise.finally(removeHalo);
+          window.setTimeout(removeHalo, 8_000);
         }
       });
 
