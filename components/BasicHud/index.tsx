@@ -138,6 +138,26 @@ export function BasicHud({
        * stack collapses to just the FOLLOW button until there's
        * scored data to show. */}
       <div className={styles.rightStack}>
+        {/* Theme toggle — sits ABOVE the FOLLOW button so it's the
+         *  first item in the right-side stack. Sun icon while in any
+         *  dark theme (tap → snow-day light), moon icon while in
+         *  snow-day (tap → classic-wrc dark). Dedicated pill styling
+         *  (.themeToggleBtn) so it doesn't disappear into the status
+         *  bar like the previous placement did. Only renders when
+         *  the parent route wired `onToggleTheme`. */}
+        {onToggleTheme && (
+          <button
+            className={styles.themeToggleBtn}
+            onClick={onToggleTheme}
+            aria-label={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+            title={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+            data-theme-tier={isLight ? 'light' : 'dark'}
+          >
+            <span aria-hidden="true" className={styles.themeToggleIcon}>
+              {isLight ? '☾' : '☼'}
+            </span>
+          </button>
+        )}
         <FollowButton />
         <ScoredRoadsList />
       </div>
@@ -165,23 +185,13 @@ export function BasicHud({
             >
               ⟳
             </button>
-            {/* Theme toggle — only renders when the parent route wired
-             *  it (drive/basic/page.tsx does). Sun icon while in a
-             *  dark theme (tap → light), moon icon while in snow-day
-             *  (tap → dark). Same styling as the retry button so the
-             *  status-bar tail group reads as a coordinated pair of
-             *  small actions, not "retry + a different floating
-             *  control". */}
-            {onToggleTheme && (
-              <button
-                className={styles.retryBtn}
-                onClick={onToggleTheme}
-                aria-label={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
-                title={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
-              >
-                {isLight ? '☾' : '☼'}
-              </button>
-            )}
+            {/* Theme toggle moved out of the status bar — it now lives
+             *  in the right-side stack above the FOLLOW button so it's
+             *  guaranteed visible on every viewport (the status bar
+             *  was getting crowded on narrow phones and the toggle
+             *  was easy to miss next to the visually-identical retry
+             *  button). See `.themeToggleBtn` in the rightStack
+             *  below. */}
           </div>
           <SpotifyBar />
         </div>

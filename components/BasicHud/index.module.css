@@ -217,6 +217,63 @@
   pointer-events: auto;
 }
 
+/* ── Theme toggle pill (right-side stack, top of column) ────────────
+ *
+ * Sits above the FOLLOW button in the right-side stack. Same pill
+ * vocabulary as the FOLLOW pill, status bar, and Spotify pill, so
+ * it reads as "part of the HUD" rather than a floating extra control.
+ *
+ * Smaller than FOLLOW (icon-only, no label) so it doesn't compete
+ * visually — it's a less-frequently-used setting, not a driving
+ * control. Tinted with the theme's accent (--gauge-accent: red in
+ * dark themes, blue in snow-day) with a soft matching glow so the
+ * user can see at a glance which mode they're currently in. */
+.themeToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+
+  background: color-mix(in oklab, #000 65%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--gauge-accent) 55%, transparent);
+  border-radius: 50%;
+  color: var(--gauge-accent);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 10px color-mix(in oklab, var(--gauge-accent) 30%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.themeToggleBtn:hover,
+.themeToggleBtn:focus-visible {
+  border-color: color-mix(in oklab, var(--gauge-accent) 85%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 16px color-mix(in oklab, var(--gauge-accent) 55%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+.themeToggleBtn:active {
+  transform: scale(0.94);
+}
+.themeToggleIcon {
+  /* Slight inset drop-shadow so the sun/moon glyph reads as
+   * illuminated rather than flat against the dark pill. */
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
+}
+
 /* ── Tool column (search + scan, in the bar's center cell) ──────────
  *
  * Two discovery pills stacked inside the bar — SearchBar on top,
