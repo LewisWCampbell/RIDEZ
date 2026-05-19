@@ -579,6 +579,50 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
                     `[Legendary] name lookup for "${keyword}" → ` +
                       `+${added} legendary feature(s) painted`,
                   );
+
+                  // ── Reframe the camera onto the road's actual
+                  // outline ─────────────────────────────────────
+                  //
+                  // The initial flyTo above centred on the pin's
+                  // lat/lon at zoom 13 — useful for instant
+                  // feedback, but only shows a single point not
+                  // the road itself. Now that we have the
+                  // legendary road's named segments back, build a
+                  // bounding box across every segment's
+                  // coordinates and fit the camera to it. The
+                  // user ends up seeing the whole legendary route
+                  // outlined on screen, not just the area around
+                  // the marker.
+                  //
+                  // padding: 80 keeps a healthy gutter around the
+                  // road so it doesn't hug the screen edge. maxZoom:
+                  // 13 prevents over-zoom on short roads like Stunt
+                  // Rd (~4 mi) — without the cap, fitBounds would
+                  // zoom past street-level and look claustrophobic.
+                  // Long roads like PCH Big Sur (~90 mi) get framed
+                  // at their natural zoom, which is what we want.
+                  //
+                  // setFollowing(false) breaks GPS-auto-follow so
+                  // the next position sample doesn't immediately
+                  // recenter on the user, undoing this fit.
+                  const fitBounds = new mapboxgl.LngLatBounds();
+                  let hasCoords = false;
+                  for (const f of features) {
+                    const coords = parseLineStringWkt(f.geometry_wkt);
+                    if (!coords) continue;
+                    for (const c of coords) {
+                      fitBounds.extend(c);
+                      hasCoords = true;
+                    }
+                  }
+                  if (hasCoords) {
+                    map.fitBounds(fitBounds, {
+                      padding: 80,
+                      duration: 800,
+                      maxZoom: 13,
+                    });
+                    useMapControl.getState().setFollowing(false);
+                  }
                 }
               })
               .catch((e) => {
