@@ -66,8 +66,15 @@
   --bg-2: #1c1f24;
   --bg-3: #06080a;
   --fg: #ffffff;
-  --fg-2: #b8bdc7;   /* cool mid-grey */
-  --fg-3: #6b7280;   /* zinc-500 */
+  /* Secondary + tertiary foreground tokens. Shifted from cool
+   * zinc (#b8bdc7 / #6b7280) to warm cream (stone-200 / stone-400)
+   * so secondary HUD text — retry button, status-pill labels,
+   * FOLLOW disabled state, tripmeter dims, scan-button outline —
+   * reads as light cream rather than cool blue-grey. Keeps the
+   * three-level hierarchy: --fg pure white → --fg-2 cream light →
+   * --fg-3 cream medium. */
+  --fg-2: #e7e5e4;   /* stone-200 — warm light cream */
+  --fg-3: #a8a29e;   /* stone-400 — warm muted cream */
   --border: #2a2d33; /* gunmetal border */
   --accent: #e10600;
   --accent-fg: #ffffff;
