@@ -20,6 +20,7 @@ import { useTelemetry } from '@/stores/telemetryStore';
 import { fmtScore } from '@/services/RoadIntelService';
 import { type UnitSystem } from '@/services/UnitsService';
 import type { SensorService } from '@/services/SensorService';
+import { useThemeName } from '@/hooks/useThemeName';
 
 export type BasicHudProps = {
   unitSystem: UnitSystem;
@@ -28,6 +29,11 @@ export type BasicHudProps = {
   cameraType: 'speed' | 'red_light';
   sensors?: SensorService;
   MapComponent?: React.ComponentType<MapCanvasProps>;
+  /** Flip the active theme. Wired by the parent route to
+   *  shell.theme.override(...). When omitted, the in-HUD toggle
+   *  button does not render — keeps the prop optional so embedders
+   *  that don't want a toggle aren't forced to stub it. */
+  onToggleTheme?: () => void;
 };
 
 export function BasicHud({
@@ -37,12 +43,19 @@ export function BasicHud({
   cameraType,
   sensors,
   MapComponent = MapCanvas,
+  onToggleTheme,
 }: BasicHudProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  // For the in-HUD theme toggle: pick the right icon (sun when in
+  // dark = "tap to lighten", moon when in light = "tap to darken")
+  // and re-render on mid-session theme flips.
+  const themeName = useThemeName();
+  const isLight = themeName === 'snow-day';
 
   const sample = useTelemetry((s) => s.sample);
 
@@ -152,6 +165,23 @@ export function BasicHud({
             >
               ⟳
             </button>
+            {/* Theme toggle — only renders when the parent route wired
+             *  it (drive/basic/page.tsx does). Sun icon while in a
+             *  dark theme (tap → light), moon icon while in snow-day
+             *  (tap → dark). Same styling as the retry button so the
+             *  status-bar tail group reads as a coordinated pair of
+             *  small actions, not "retry + a different floating
+             *  control". */}
+            {onToggleTheme && (
+              <button
+                className={styles.retryBtn}
+                onClick={onToggleTheme}
+                aria-label={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+                title={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+              >
+                {isLight ? '☾' : '☼'}
+              </button>
+            )}
           </div>
           <SpotifyBar />
         </div>

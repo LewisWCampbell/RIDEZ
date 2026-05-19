@@ -2,42 +2,26 @@
 import { useEffect, useState } from 'react';
 import { PermissionGate, type PermissionResult } from '@/components/PermissionGate';
 import { BasicHud } from '@/components/BasicHud';
+import { useThemeName } from '@/hooks/useThemeName';
 import { useAppShell } from '../../_providers/AppShell';
-
-/**
- * Read the current `data-theme` from <html> and re-render whenever it
- * changes. ThemeService writes to that attribute directly (no event
- * bus, no observable), so a MutationObserver is the only way for React
- * to react to theme flips that happen mid-session — e.g. the user
- * tapping the sun/moon toggle on the entry screen.
- *
- * Local to this file because the HUD is currently the only place that
- * needs to swap a non-CSS asset (the Mapbox style URL) based on theme.
- * Promote to lib/ if a second consumer appears.
- */
-function useThemeName(): string {
-  const [theme, setTheme] = useState<string>(() =>
-    typeof document !== 'undefined'
-      ? (document.documentElement.getAttribute('data-theme') ?? 'classic-wrc')
-      : 'classic-wrc',
-  );
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const html = document.documentElement;
-    const observer = new MutationObserver(() => {
-      setTheme(html.getAttribute('data-theme') ?? 'classic-wrc');
-    });
-    observer.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
-}
 
 export default function BasicPage() {
   const shell = useAppShell();
   const { sensors, recorder } = shell;
   const [granted, setGranted] = useState(false);
   const theme = useThemeName();
+
+  /**
+   * Flip between the only two themes a user actually reaches from the
+   * in-HUD toggle: snow-day (light, white/grey/blue) and classic-wrc
+   * (dark, black/gunmetal/red). The other dark variants (stealth-cyan,
+   * amber-night) are auto-selected by ThemeService.update() based on
+   * sunrise/sunset; the explicit toggle just opts out of that auto
+   * behaviour by calling override().
+   */
+  function toggleTheme(): void {
+    shell.theme.override(theme === 'snow-day' ? 'classic-wrc' : 'snow-day');
+  }
 
   /**
    * Mapbox style picked per-theme. snow-day is the only light theme
@@ -117,6 +101,7 @@ export default function BasicPage() {
         cameraDistanceMeters={shell.cameraDistanceMeters}
         cameraType={shell.cameraType}
         sensors={sensors}
+        onToggleTheme={toggleTheme}
         // To swap the map: import a different component matching MapCanvasProps
         // and pass it as MapComponent={YourComponent}.
         // See components/MapCanvas/CONTRACT.md for the interface spec.
