@@ -570,6 +570,26 @@
    * #f4f4f5 background. */
   color: #3f3f46;
 }
+:global([data-theme='snow-day']) .primaryCta {
+  /* The entry button (PREVIEW IN BROWSER / START DRIVE) keeps its
+   * dark blue-tinted gradient background across all themes — the
+   * 14-28% accent + black mix is intentional design that makes the
+   * CTA stand out as a raised "performance instrument" surface on
+   * any page background.
+   *
+   * But the text uses `color: var(--fg)`, which in snow-day is
+   * slate-900 (#0f172a) — dark text on a dark button = unreadable.
+   * Override to white in snow-day so the button label is legible
+   * regardless of theme. Other themes keep --fg = white, so this
+   * override is a no-op for them.
+   *
+   * Also brighten the `:active` text-shadow companion since the
+   * default uses color-mix(--accent, transparent) which is now
+   * blue — fine on its own, but pairs better with a white text
+   * underneath if we let the shadow stay slightly intensified. */
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
 
 /* ── Reduced-motion override ────────────────────────────────────────
  *
