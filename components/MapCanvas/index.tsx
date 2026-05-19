@@ -580,34 +580,50 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
                       `+${added} legendary feature(s) painted`,
                   );
 
-                  // ── Reframe the camera onto the road's actual
-                  // outline ─────────────────────────────────────
+                  // ── Reframe the camera onto the road's outline NEAR
+                  // the clicked pin ─────────────────────────────────
                   //
-                  // The initial flyTo above centred on the pin's
-                  // lat/lon at zoom 13 — useful for instant
-                  // feedback, but only shows a single point not
-                  // the road itself. Now that we have the
-                  // legendary road's named segments back, build a
-                  // bounding box across every segment's
-                  // coordinates and fit the camera to it. The
-                  // user ends up seeing the whole legendary route
-                  // outlined on screen, not just the area around
-                  // the marker.
+                  // The initial flyTo centred on the pin's lat/lon
+                  // for instant feedback — good but shows a single
+                  // point. Now that the named segments are back, we
+                  // reframe to show the actual road geometry.
                   //
-                  // padding: 80 keeps a healthy gutter around the
-                  // road so it doesn't hug the screen edge. maxZoom:
-                  // 13 prevents over-zoom on short roads like Stunt
-                  // Rd (~4 mi) — without the cap, fitBounds would
-                  // zoom past street-level and look claustrophobic.
-                  // Long roads like PCH Big Sur (~90 mi) get framed
-                  // at their natural zoom, which is what we want.
+                  // CRITICAL: filter the named segments to those
+                  // NEAR the pin before fitBounds. searchByName
+                  // returns matching segments from anywhere in the
+                  // DB — for a long road like PCH (cached at both
+                  // Big Sur AND Malibu, ~250 mi apart), naively
+                  // fitting all matches would zoom out to fit the
+                  // entire California coast. The user expects to
+                  // see the road segment NEAR the pin they tapped,
+                  // not every PCH segment in the country.
                   //
-                  // setFollowing(false) breaks GPS-auto-follow so
-                  // the next position sample doesn't immediately
-                  // recenter on the user, undoing this fit.
+                  // Proximity filter: keep a feature if ANY of its
+                  // coords sits within ~0.12° of the pin (≈ 13 km
+                  // at 35° N latitude). Pin reference points sit
+                  // ON the road, so most road segments within scan-
+                  // radius distance pass; far-flung cached segments
+                  // get culled.
+                  //
+                  // If filtering removes everything (e.g. the pin
+                  // sits at the very edge of the cached coverage
+                  // for that road) we fall back to the full set
+                  // so the camera still moves SOMEWHERE useful.
+                  const PROXIMITY_DEG = 0.12;
+                  const nearby = features.filter((f) => {
+                    const coords = parseLineStringWkt(f.geometry_wkt);
+                    if (!coords) return false;
+                    return coords.some(
+                      ([lon, lat]) =>
+                        Math.abs(lat - road.lat) < PROXIMITY_DEG &&
+                        Math.abs(lon - road.lon) < PROXIMITY_DEG,
+                    );
+                  });
+                  const fitSet = nearby.length > 0 ? nearby : features;
+
                   const fitBounds = new mapboxgl.LngLatBounds();
                   let hasCoords = false;
-                  for (const f of features) {
+                  for (const f of fitSet) {
                     const coords = parseLineStringWkt(f.geometry_wkt);
                     if (!coords) continue;
                     for (const c of coords) {
@@ -616,12 +632,22 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
                     }
                   }
                   if (hasCoords) {
+                    // padding: 80 leaves gutter so road doesn't hug
+                    // screen edge. maxZoom 14 lets the camera get
+                    // tight on short roads (Stunt Rd ~4 mi) while
+                    // still framing medium roads (Mulholland ~24
+                    // mi) without crowding.
                     map.fitBounds(fitBounds, {
                       padding: 80,
                       duration: 800,
-                      maxZoom: 13,
+                      maxZoom: 14,
                     });
                     useMapControl.getState().setFollowing(false);
+                    console.info(
+                      `[Legendary] fit camera to ${fitSet.length} of ` +
+                        `${features.length} segment(s) near pin ` +
+                        `(${nearby.length === features.length ? 'all in range' : 'filtered to proximity'})`,
+                    );
                   }
                 }
               })
