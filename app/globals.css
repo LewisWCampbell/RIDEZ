@@ -137,9 +137,14 @@
  *   --bg-3          pure white — the "highest" surface (used as
  *                   the inverse of bg-3-on-dark which is true black).
  *   --fg / --fg-2 / --fg-3
- *                   slate-900 → slate-600 → slate-400. Cool greys
+ *                   slate-900 → slate-700 → slate-500. Cool greys
  *                   that match the bg tint, with enough spread to
- *                   carry hierarchy at small font sizes.
+ *                   carry hierarchy at small font sizes. --fg-2/-3
+ *                   were darkened one step each (from slate-600 /
+ *                   slate-400) for legibility — slate-400 on the
+ *                   near-white bg was only ~2.8:1 contrast (fails
+ *                   WCAG AA); slate-500 lands at ~4.6:1 (passes).
+ *                   Same grey family, just readable.
  *   --border        slate-300 for hairlines.
  *   --accent        blue-600 (#2563eb) — royal blue. Theme-defining
  *                   colour; replaces the dark theme's rally red
@@ -158,8 +163,8 @@
   --bg-2: #e2e8f0;
   --bg-3: #ffffff;
   --fg: #0f172a;
-  --fg-2: #475569;
-  --fg-3: #94a3b8;
+  --fg-2: #334155;   /* slate-700 — was slate-600, darker for legibility */
+  --fg-3: #64748b;   /* slate-500 — was slate-400 (failed WCAG on white) */
   --border: #cbd5e1;
   --accent: #2563eb;
   --accent-fg: #ffffff;
