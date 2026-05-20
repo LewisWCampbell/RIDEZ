@@ -539,125 +539,122 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
 
         let namedPromise: Promise<unknown> = Promise.resolve(null);
         if (roadIntel && road.matchKeywords.length > 0) {
-          // Use the FIRST keyword — by convention the most
-          // canonical name for the road. The /routes/by-name
-          // endpoint does case-insensitive substring match, so
-          // 'mulholland' catches every Mulholland Drive segment
-          // in the DB regardless of OSM naming variants.
-          const keyword = road.matchKeywords[0];
-          if (keyword) {
-            namedPromise = roadIntel
-              .searchByName(keyword, 50)
-              .then((features) => {
-                if (features.length === 0) {
-                  console.info(
-                    `[Legendary] name lookup for "${keyword}" ` +
-                      `returned 0 features (road may not be in DB cache yet)`,
-                  );
-                  return;
+          // Try EVERY matchKeyword, not just the first. OSM names
+          // the same road inconsistently — CA-33 is "Maricopa
+          // Highway", CA-9 is "Highway 9" / "Big Basin Way", PCH is
+          // "Pacific Coast Highway" in some segments and "Cabrillo
+          // Highway" in others. The first keyword in the list is
+          // often NOT the variant the DB has, so a single lookup
+          // misses the road entirely. Firing all keywords in
+          // parallel + merging the results catches the road
+          // regardless of which name variant got cached.
+          const intel = roadIntel;
+          namedPromise = Promise.all(
+            road.matchKeywords.map((kw) =>
+              intel.searchByName(kw, 50).catch((e) => {
+                console.warn(`[Legendary] name lookup "${kw}" failed:`, e);
+                return [] as RouteFeature[];
+              }),
+            ),
+          ).then((resultsPerKeyword) => {
+            // Flatten all keyword results + dedupe by geometry. A
+            // road segment can match multiple keywords (e.g. a PCH
+            // segment named "Pacific Coast Highway" only matches
+            // one, but the merge is still cheaper than reasoning
+            // about which keyword owns which segment).
+            const features: RouteFeature[] = [];
+            const seenWkt = new Set<string>();
+            for (const arr of resultsPerKeyword) {
+              for (const f of arr) {
+                if (!seenWkt.has(f.geometry_wkt)) {
+                  seenWkt.add(f.geometry_wkt);
+                  features.push(f);
                 }
-                // Dedupe-merge into stickyRoutes (the same accumulator
-                // scanFn's success path uses) so the gold-halo layer
-                // picks them up and paintMerged renders them on top of
-                // the basemap. routesToGeoJson tags each feature with
-                // is_legendary via isLegendaryRoadName, which matches
-                // these names by construction since we just searched by
-                // a legendary keyword.
-                const seen = new Set(stickyRoutes.map((r) => r.geometry_wkt));
-                let added = 0;
-                for (const f of features) {
-                  if (!seen.has(f.geometry_wkt)) {
-                    stickyRoutes.push(f);
-                    seen.add(f.geometry_wkt);
-                    added++;
-                  }
-                }
-                if (added > 0) {
-                  paintMerged();
-                  useMapControl.getState().setHasScannedRoads(true);
-                  console.info(
-                    `[Legendary] name lookup for "${keyword}" → ` +
-                      `+${added} legendary feature(s) painted`,
-                  );
+              }
+            }
 
-                  // ── Reframe the camera onto the road's outline NEAR
-                  // the clicked pin ─────────────────────────────────
-                  //
-                  // The initial flyTo centred on the pin's lat/lon
-                  // for instant feedback — good but shows a single
-                  // point. Now that the named segments are back, we
-                  // reframe to show the actual road geometry.
-                  //
-                  // CRITICAL: filter the named segments to those
-                  // NEAR the pin before fitBounds. searchByName
-                  // returns matching segments from anywhere in the
-                  // DB — for a long road like PCH (cached at both
-                  // Big Sur AND Malibu, ~250 mi apart), naively
-                  // fitting all matches would zoom out to fit the
-                  // entire California coast. The user expects to
-                  // see the road segment NEAR the pin they tapped,
-                  // not every PCH segment in the country.
-                  //
-                  // Proximity filter: keep a feature if ANY of its
-                  // coords sits within ~0.12° of the pin (≈ 13 km
-                  // at 35° N latitude). Pin reference points sit
-                  // ON the road, so most road segments within scan-
-                  // radius distance pass; far-flung cached segments
-                  // get culled.
-                  //
-                  // If filtering removes everything (e.g. the pin
-                  // sits at the very edge of the cached coverage
-                  // for that road) we fall back to the full set
-                  // so the camera still moves SOMEWHERE useful.
-                  const PROXIMITY_DEG = 0.12;
-                  const nearby = features.filter((f) => {
-                    const coords = parseLineStringWkt(f.geometry_wkt);
-                    if (!coords) return false;
-                    return coords.some(
-                      ([lon, lat]) =>
-                        Math.abs(lat - road.lat) < PROXIMITY_DEG &&
-                        Math.abs(lon - road.lon) < PROXIMITY_DEG,
-                    );
-                  });
-                  const fitSet = nearby.length > 0 ? nearby : features;
+            if (features.length === 0) {
+              console.info(
+                `[Legendary] no name lookup hits for ${road.id} ` +
+                  `(tried ${road.matchKeywords.length} keyword(s) — ` +
+                  `road may not be in the DB cache yet)`,
+              );
+              return;
+            }
 
-                  const fitBounds = new mapboxgl.LngLatBounds();
-                  let hasCoords = false;
-                  for (const f of fitSet) {
-                    const coords = parseLineStringWkt(f.geometry_wkt);
-                    if (!coords) continue;
-                    for (const c of coords) {
-                      fitBounds.extend(c);
-                      hasCoords = true;
-                    }
-                  }
-                  if (hasCoords) {
-                    // padding: 80 leaves gutter so road doesn't hug
-                    // screen edge. maxZoom 14 lets the camera get
-                    // tight on short roads (Stunt Rd ~4 mi) while
-                    // still framing medium roads (Mulholland ~24
-                    // mi) without crowding.
-                    map.fitBounds(fitBounds, {
-                      padding: 80,
-                      duration: 800,
-                      maxZoom: 14,
-                    });
-                    useMapControl.getState().setFollowing(false);
-                    console.info(
-                      `[Legendary] fit camera to ${fitSet.length} of ` +
-                        `${features.length} segment(s) near pin ` +
-                        `(${nearby.length === features.length ? 'all in range' : 'filtered to proximity'})`,
-                    );
-                  }
-                }
-              })
-              .catch((e) => {
-                console.warn(
-                  `[Legendary] name lookup for "${keyword}" failed:`,
-                  e,
-                );
+            // Splice into stickyRoutes (the same accumulator scanFn's
+            // success path uses) so the gold-halo layer picks them up
+            // and paintMerged renders them. routesToGeoJson tags each
+            // feature is_legendary via isLegendaryRoadName, which
+            // matches by construction since we searched by a legendary
+            // keyword.
+            const seen = new Set(stickyRoutes.map((r) => r.geometry_wkt));
+            let added = 0;
+            for (const f of features) {
+              if (!seen.has(f.geometry_wkt)) {
+                stickyRoutes.push(f);
+                seen.add(f.geometry_wkt);
+                added++;
+              }
+            }
+            if (added === 0) return;
+
+            paintMerged();
+            useMapControl.getState().setHasScannedRoads(true);
+            console.info(
+              `[Legendary] ${road.id} → +${added} legendary feature(s) ` +
+                `painted from ${road.matchKeywords.length} keyword(s)`,
+            );
+
+            // ── Reframe camera onto the road outline NEAR the pin ──
+            //
+            // Proximity filter: keep only segments with a coord
+            // within ~0.12° (≈ 13 km at 35°N) of the pin. searchByName
+            // returns matches from anywhere in the DB — a long road
+            // like PCH is cached at both Big Sur AND Malibu (~250 mi
+            // apart); without this filter fitBounds would zoom out to
+            // fit the whole coast instead of the stretch the user
+            // tapped. The gold halo still paints ALL matched segments
+            // (both PCH stretches are legendary); only the CAMERA fit
+            // is constrained to the tapped area.
+            //
+            // Fallback to the full set if the filter empties (pin at
+            // the edge of cached coverage) so the camera still moves.
+            const PROXIMITY_DEG = 0.12;
+            const nearby = features.filter((f) => {
+              const coords = parseLineStringWkt(f.geometry_wkt);
+              if (!coords) return false;
+              return coords.some(
+                ([lon, lat]) =>
+                  Math.abs(lat - road.lat) < PROXIMITY_DEG &&
+                  Math.abs(lon - road.lon) < PROXIMITY_DEG,
+              );
+            });
+            const fitSet = nearby.length > 0 ? nearby : features;
+
+            const fitBounds = new mapboxgl.LngLatBounds();
+            let hasCoords = false;
+            for (const f of fitSet) {
+              const coords = parseLineStringWkt(f.geometry_wkt);
+              if (!coords) continue;
+              for (const c of coords) {
+                fitBounds.extend(c);
+                hasCoords = true;
+              }
+            }
+            if (hasCoords) {
+              map.fitBounds(fitBounds, {
+                padding: 80,
+                duration: 800,
+                maxZoom: 14,
               });
-          }
+              useMapControl.getState().setFollowing(false);
+              console.info(
+                `[Legendary] fit camera to ${fitSet.length}/${features.length} ` +
+                  `segment(s) near pin`,
+              );
+            }
+          });
         }
 
         if (scanFn) {
