@@ -16,7 +16,7 @@ import {
 import { useRoadIntelRoutes } from '@/stores/roadIntelRoutesStore';
 import { useMapControl } from '@/stores/mapControlStore';
 import { useNavigation } from '@/stores/navigationStore';
-import { LEGENDARY_ROADS } from '@/data/legendaryRoads';
+import { LEGENDARY_ROADS, isLegendaryRoadName } from '@/data/legendaryRoads';
 
 const TOKEN = process.env['NEXT_PUBLIC_MAPBOX_TOKEN'] ?? '';
 if (TOKEN) mapboxgl.accessToken = TOKEN;
@@ -484,6 +484,33 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
         // Stop the click from bubbling into the map's own pan
         // handlers — we want the marker to own this gesture.
         ev.stopPropagation();
+
+        // ── Single-legendary-highlight policy ────────────────────
+        // Clicking a legendary pin should highlight ONLY that road —
+        // any previously-highlighted legendary road loses its gold
+        // halo. Without this, stickyRoutes accumulates every
+        // legendary road the user has ever clicked and they all stay
+        // gold, which clutters the map and muddies "which road did I
+        // just pick".
+        //
+        // We strip every is_legendary feature out of stickyRoutes
+        // synchronously on click (before the new road's bbox + name
+        // lookups land), then repaint so the old halos clear
+        // immediately for snappy feedback. The just-clicked road's
+        // segments get re-added by the bbox/name promises below.
+        //
+        // Regular (non-legendary) scanned roads are left untouched —
+        // this only resets the legendary layer, not the whole
+        // scored-road network the user has built up.
+        let removedLegendary = false;
+        for (let i = stickyRoutes.length - 1; i >= 0; i--) {
+          const existing = stickyRoutes[i];
+          if (existing && isLegendaryRoadName(existing.name)) {
+            stickyRoutes.splice(i, 1);
+            removedLegendary = true;
+          }
+        }
+        if (removedLegendary) paintMerged();
 
         const haloEl = document.createElement('div');
         haloEl.className = 'ridez-legendary-halo';
