@@ -19,15 +19,20 @@
  * Common visual treatment lives on .list; mode-specific overrides
  * live in the data-mode rules. */
 .list {
-  background: color-mix(in oklab, #000 70%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
-  border-radius: 12px;
+  /* Flatter, boxier "tile" treatment so the TOP ROADS menu reads as
+   * a distinct surface type vs the rounded pills (status bar,
+   * Spotify, FOLLOW, scan chips) everywhere else in the HUD. More
+   * solid background + less blur = flatter; small 4px radius +
+   * tighter shadow = boxier. The square-ish corners are the main
+   * "this is a different kind of element" cue. */
+  background: color-mix(in oklab, #000 80%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 45%, transparent);
+  border-radius: 4px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 14px color-mix(in oklab, var(--neon-cyan) 18%, transparent),
-    0 6px 18px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 3px 12px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
@@ -167,24 +172,30 @@
   outline: none;
 }
 
-/* ── Centered mode (initial post-scan survey overlay) ──────────── */
+/* ── "Survey" mode (initial post-scan results panel) ───────────────
+ *
+ * Docked TOP-LEFT directly under the Spotify pill (not centered over
+ * the map any more). top offset matches the ScanPicker hint-pill:
+ * env top-inset + 44px tripmeter + status row + Spotify row ≈ 94px.
+ * Left-aligned to the same gutter as the status bar. This keeps the
+ * map's centre clear so the selected road can be framed in the open
+ * space to the right/below (see flyToRouteHandler's asymmetric
+ * padding in MapCanvas, which offsets for this tile's footprint). */
 .list[data-mode='centered'] {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  /* translate handled inside the keyframe so the animation can
-   * pop from a smaller scale without losing the centering. */
-  transform: translate(-50%, -50%);
-  width: min(420px, 92vw);
-  /* Stronger glow + a denser border in centered mode — this is
-   * the "look at me, scan results just landed" moment. */
+  top: calc(env(safe-area-inset-top, 0px) + 94px);
+  left: max(12px, env(safe-area-inset-left, 0px));
+  transform: none;
+  /* Narrower than the old centered overlay (was 420px) so it
+   * occupies a left column rather than dominating the viewport —
+   * leaves room to frame the road alongside it. */
+  width: min(320px, 76vw);
   border-color: color-mix(in oklab, var(--neon-cyan) 55%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 32px color-mix(in oklab, var(--neon-cyan) 35%, transparent),
-    0 12px 36px rgba(0, 0, 0, 0.7);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 16px rgba(0, 0, 0, 0.6);
   z-index: 30;
-  animation: popInFromCenter 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: popInTopLeft 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes popInFromRight {
@@ -212,18 +223,14 @@
   }
 }
 
-@keyframes popInFromCenter {
+@keyframes popInTopLeft {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.85);
-  }
-  60% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.02);
+    transform: translateY(-8px) scale(0.97);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 

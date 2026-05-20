@@ -399,7 +399,24 @@ export function MapCanvas({ position, styleUrl }: MapCanvasProps) {
       for (const [lon, lat] of coords) {
         bounds.extend([lon, lat] as [number, number]);
       }
-      m.fitBounds(bounds, { padding: 80, duration: 800, maxZoom: 16 });
+      // ── Asymmetric padding to clear the TOP ROADS tile ──────────
+      // The results tile now docks TOP-LEFT (under the Spotify pill),
+      // so a uniformly-padded fitBounds would frame the road partly
+      // behind it. Bias the padding: heavier on top + left (where the
+      // tile sits) so the road lands in the open right/lower area the
+      // user can actually see. Computed from the live container size
+      // so it adapts from phone to desktop instead of hard-coding
+      // pixels that over-constrain a narrow screen.
+      const container = m.getContainer();
+      const cw = container.clientWidth || 390;
+      const ch = container.clientHeight || 800;
+      const leftPad = Math.min(300, Math.round(cw * 0.5));
+      const topPad = Math.min(320, Math.round(ch * 0.42));
+      m.fitBounds(bounds, {
+        padding: { top: topPad, left: leftPad, right: 48, bottom: 72 },
+        duration: 800,
+        maxZoom: 16,
+      });
       // Selecting a search result implies the user wants to look around,
       // so drop out of auto-follow.
       useMapControl.getState().setFollowing(false);
