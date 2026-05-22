@@ -241,6 +241,44 @@
   }
 }
 
+/* ── Brand stripe (RIDEZ green→yellow→orange→red signature) ──────
+ *
+ * Thin 4-segment bar across the top edge of the tile. Same colour
+ * sequence as the entry-screen logo stripes and the low→high road-
+ * score gradient, so the menu carries the RIDEZ brand. Hard-stop
+ * linear-gradient (no anti-aliased blends between segments) for a
+ * crisp racing-livery look. Clipped to the tile's rounded corners
+ * by .list's overflow:hidden. */
+.brandStripe {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #22c55e 0%, #22c55e 25%,
+    #facc15 25%, #facc15 50%,
+    #f97316 50%, #f97316 75%,
+    #e10600 75%, #e10600 100%
+  );
+}
+
+/* App icon in the results header — sits left of the TOP ROADS
+ * title so the menu is unmistakably a RIDEZ surface. Small enough
+ * not to crowd the title; the brand stripe above carries the
+ * colour, this carries the mark. */
+.headerLogo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
+}
+.list[data-mode='centered'] .headerLogo {
+  /* Slightly larger in the bigger survey-mode tile to match the
+   * beefed-up header text size. */
+  width: 20px;
+  height: 20px;
+}
+
 .header {
   position: relative; /* anchor for the absolute-positioned .minimizeBtn */
   display: flex;
