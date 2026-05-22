@@ -62,6 +62,30 @@
   gap: 4px;
   margin-top: 4px;
 }
+
+/* App logo (PWA install icon) leading the brand block. Sized to
+ * sit comfortably above the 38px wordmark without dominating the
+ * hero. The drop-shadow gives the striped-R mark a soft red glow
+ * matching the wordmark's text-shadow so the two read as one
+ * brand unit. drop-shadow (not box-shadow) so the glow follows the
+ * icon's rounded-square alpha, not a rectangular box. */
+.brandLogo {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 0 14px color-mix(in oklab, var(--neon-red) 45%, transparent));
+}
+/* Tighten on short/landscape viewports so the logo + wordmark +
+ * stripes + preview still fit without scrolling. */
+@media (max-height: 720px) {
+  .brandLogo {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 2px;
+  }
+}
+
 .title {
   font-family: var(--font-mono);
   font-size: 38px;

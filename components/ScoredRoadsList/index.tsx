@@ -200,22 +200,7 @@ export function ScoredRoadsList() {
       role="region"
       aria-label="Top scored roads"
     >
-      {/* Brand stripe — the RIDEZ green→yellow→orange→red signature
-       *  (same sequence as the entry-screen logo stripes + the road-
-       *  score gradient low→high). A thin bar across the very top of
-       *  the tile, clipped to the rounded corners by .list's
-       *  overflow:hidden. Brands the menu so it reads as "a RIDEZ
-       *  surface" at a glance. */}
-      <div className={styles.brandStripe} aria-hidden="true" />
-
       <div className={styles.header}>
-        <img
-          src="/icons/icon-512.png"
-          alt=""
-          aria-hidden="true"
-          className={styles.headerLogo}
-          decoding="async"
-        />
         <span className={styles.headerTitle}>
           {isCollapsed && selectedRoad ? 'SELECTED' : 'TOP ROADS'}
         </span>

@@ -52,11 +52,24 @@ export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
 
       <div className={styles.hero}>
         <div className={styles.brand}>
+          {/* App logo — the actual PWA install icon (striped-R mark
+              served from /icons/icon-512.png, same image used on the
+              home screen + intro splash). Integrated above the
+              wordmark so the opening menu leads with the real brand
+              mark. fetchPriority high since it's the visual anchor of
+              the first screen. */}
+          <img
+            src="/icons/icon-512.png"
+            alt="RIDEZ"
+            className={styles.brandLogo}
+            decoding="async"
+            fetchPriority="high"
+          />
           <div className={styles.title}>RIDEZ</div>
           {/* Racing stripes — green → yellow → orange → red, mirroring
               the road-score colour gradient elsewhere in the app
-              (low-score → high-score). Purely decorative, no
-              interaction. */}
+              (low-score → high-score) and the stripes baked into the
+              logo above. Purely decorative, no interaction. */}
           <div className={styles.brandStripes} aria-hidden="true">
             <span className={`${styles.stripe} ${styles.stripeGreen}`} />
             <span className={`${styles.stripe} ${styles.stripeYellow}`} />
