@@ -27,160 +27,176 @@
 }
 
 /* ===================================================================
-   BASIC PREVIEW
-   Grid: header | [speedBlock + right] | map
+   BASIC PREVIEW  (mirrors the real HUD: status row | map | gauge bar)
    =================================================================== */
 .preview[data-variant='basic'] {
   grid-template-rows: auto 1fr auto;
-  padding: 10px 10px 10px 16px;
-  gap: 6px;
+  padding: 0;
+  gap: 0;
+  /* Map-dominant: a near-black body like the real Mapbox dark/light
+   * basemap, so the preview reads as "the HUD" not "a card". */
+  background: var(--bg-3);
 }
 
-.header {
+/* ── Top status row ──────────────────────────────────────────── */
+.hudStatusRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px;
+  z-index: 2;
+}
+.hudModePill {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gauge-accent);
+  border: 1px solid color-mix(in oklab, var(--gauge-accent) 50%, transparent);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.hudChip {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.hudChip[data-on='true'] {
+  color: var(--good);
+  border-color: color-mix(in oklab, var(--good) 50%, transparent);
+}
+
+/* ── Map-dominant body ───────────────────────────────────────── */
+.hudMap {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.hudMapSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Docked TOP ROADS tile — flatter/boxier with the brand stripe,
+ * matching the real results menu's new look + position. */
+.hudTopRoads {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 116px;
+  background: color-mix(in oklab, #000 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 45%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.hudTopRoadsStripe {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #22c55e 0%, #22c55e 25%,
+    #facc15 25%, #facc15 50%,
+    #f97316 50%, #f97316 75%,
+    #e10600 75%, #e10600 100%
+  );
+}
+.hudTopRoadsTitle {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: var(--neon-cyan);
+  text-transform: uppercase;
+  padding: 4px 6px 2px;
+}
+.hudTopRoadsRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 6px;
+  gap: 4px;
+  padding: 2px 6px 5px;
 }
-
-.headerLabel {
+.hudTopRoadsName {
   font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: var(--tracking-wider);
-  color: var(--fg-2);
-  text-transform: uppercase;
+  font-size: 7px;
+  font-weight: 700;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.headerMeta {
+.hudTopRoadsScore {
   font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.15em;
-  color: var(--fg-3);
-  text-transform: uppercase;
+  font-size: 7px;
+  font-weight: 900;
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  flex-shrink: 0;
 }
 
-.basicGrid {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
+/* ── Bottom gauge bar ────────────────────────────────────────── */
+.hudGaugeBar {
+  display: flex;
   align-items: center;
-  min-height: 0;
+  gap: 10px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-3);
 }
-
-.speedBlock {
+.hudSpeed {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
-  padding-left: 4px;
+  line-height: 1;
+  margin-right: auto;
 }
-
-.speedNum {
+.hudSpeedNum {
   font-family: var(--font-mono);
   font-weight: 900;
-  font-size: clamp(48px, 9vw, 80px);
-  line-height: 1;
+  font-size: 34px;
+  line-height: 0.9;
   letter-spacing: var(--tracking-tight);
   color: var(--fg);
 }
-
-.speedUnit {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: var(--tracking-wider);
-  color: var(--accent);
-  margin-top: 2px;
-}
-
-.basicRight {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  height: 100%;
-  justify-content: center;
-}
-
-.tileRow {
-  display: flex;
-  gap: 6px;
-}
-
-.miniTile {
-  flex: 1;
-  background: var(--bg-3);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--accent);
-  padding: 4px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.miniLabel {
-  font-family: var(--font-mono);
-  font-size: 7px;
-  letter-spacing: 0.18em;
-  color: var(--fg-3);
-  text-transform: uppercase;
-}
-
-.miniValue {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--fg);
-  letter-spacing: var(--tracking-tight);
-}
-
-.camAlert {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--accent);
-  color: var(--accent-fg);
-  padding: 4px 10px;
-  align-self: flex-start;
-}
-
-.camIcon { font-size: 10px; }
-
-.camLabel {
+.hudSpeedUnit {
   font-family: var(--font-mono);
   font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.camDist {
-  font-family: var(--font-mono);
-  font-size: 10px;
   font-weight: 700;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-wider);
+  color: var(--gauge-accent);
+  margin-top: 2px;
 }
-
-.mapSketch {
-  border-top: 1px solid var(--border);
-  padding-top: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.hudGauge {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
 }
-
-.mapLabel {
+.hudGaugeTick {
   font-family: var(--font-mono);
   font-size: 7px;
-  letter-spacing: 0.2em;
-  color: var(--fg-3);
-  text-transform: uppercase;
+  font-weight: 900;
+  fill: var(--gauge-accent);
 }
-
-.mapSvg {
-  width: 100%;
-  height: 56px;
+.hudGaugeScore {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  fill: var(--gauge-accent);
 }
 
 /* ===================================================================

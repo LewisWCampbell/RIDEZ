@@ -88,9 +88,17 @@
 
 .title {
   font-family: var(--font-mono);
-  font-size: 38px;
+  /* Smaller + widely letter-spaced so the wordmark reads as a
+   * restrained "RIDEZ" lockup under the logo rather than competing
+   * with it. 24px from 38px; 0.5em tracking (was 0.15em) spreads
+   * the letters apart for an airier, more premium feel. The
+   * 0.5em right-margin compensation keeps the spaced text optically
+   * centred (trailing letter-spacing adds phantom space after the
+   * last glyph that would otherwise shove the block left). */
+  font-size: 24px;
   font-weight: 900;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.5em;
+  margin-right: -0.5em;
   color: var(--neon-red);
   text-shadow:
     0 0 12px color-mix(in oklab, var(--neon-red) 80%, transparent),
