@@ -27,9 +27,37 @@ export type RideChoiceProps = {
  *   2. Always offers a "START DRIVE" button so users in Safari can
  *      preview the app without committing to the install.
  */
+/**
+ * The shape of the `beforeinstallprompt` event we receive from Chromium
+ * browsers. Not declared in lib.dom.d.ts, so we declare the bit we use.
+ * `prompt()` shows the native install dialog; `userChoice` resolves
+ * with the user's decision (accepted/dismissed). Calling prompt() is
+ * gated to a user-gesture handler — Chromium fires
+ * `NotAllowedError` if you call it outside a click/tap.
+ */
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
 export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
   const [isInstalled, setIsInstalled] = useState<boolean | null>(null);
   const [platform, setPlatform] = useState<'ios' | 'android' | 'other'>('other');
+
+  /**
+   * Captured `beforeinstallprompt` event — non-null when Chromium has
+   * told us the PWA install criteria are met AND the browser is
+   * willing to let us drive its native install dialog. iOS Safari
+   * never fires this event, so iOS users always see the manual
+   * "Add to Home Screen" instructions below regardless. */
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+
+  /** Flips to true while the user has the native install dialog
+   *  open (between prompt() and userChoice resolving). Drives the
+   *  button's disabled state so a rapid second tap can't double-fire
+   *  the dialog. */
+  const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
     // PWA detection — `display-mode: standalone` for Android/Chrome,
@@ -45,6 +73,68 @@ export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
     if (/iPhone|iPad|iPod/.test(ua)) setPlatform('ios');
     else if (/Android/.test(ua)) setPlatform('android');
   }, []);
+
+  // beforeinstallprompt + appinstalled — Chromium's programmatic
+  // install flow. Available on Android Chrome, desktop Chrome /
+  // Edge, etc. iOS Safari never fires either, so this useEffect is
+  // a no-op there.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    function onBeforeInstall(e: Event): void {
+      // preventDefault stops Chromium's built-in "Install RIDEZ?" mini-
+      // infobar from auto-appearing. We want to drive the install via
+      // our own button instead so the entry-screen call to action is
+      // consistent — same target whether the browser is feeling
+      // generous about the auto-prompt or not.
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    }
+    function onAppInstalled(): void {
+      // User completed the install (either via our button OR a
+      // browser-menu install). Flip isInstalled so the entry screen
+      // hides the install card + flips the CTA to START DRIVE on
+      // their next visit (and immediately on this visit too).
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    }
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  /** User tapped INSTALL APP. Drives Chromium's native install
+   *  dialog. Only fires if we have a captured prompt event (the
+   *  button is gated on `installPrompt !== null` so the user
+   *  shouldn't be able to call this without one). */
+  async function handleInstallClick(): Promise<void> {
+    if (!installPrompt || installing) return;
+    setInstalling(true);
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      // Either way the prompt is single-use — Chromium will fire a
+      // fresh beforeinstallprompt event in a future session if the
+      // user dismisses, but the SAME event can't be re-prompt()ed.
+      // Drop the captured event so the button reflects state.
+      setInstallPrompt(null);
+      if (choice.outcome === 'accepted') {
+        // The appinstalled handler above will also flip
+        // isInstalled — this is belt-and-braces for browsers that
+        // skip the appinstalled event.
+        setIsInstalled(true);
+      }
+    } catch {
+      // prompt() can throw if called outside a user gesture or if
+      // the browser has already shown the prompt this session.
+      // Silently clear so the button doesn't get stuck.
+      setInstallPrompt(null);
+    } finally {
+      setInstalling(false);
+    }
+  }
 
   return (
     <div className={styles.root}>
@@ -95,6 +185,26 @@ export function RideChoice({ onStart, onToggleTheme }: RideChoiceProps) {
               The HUD relies on fullscreen + safe-area handling that only
               works when RIDEZ is installed as a Progressive Web App.
             </div>
+            {/* One-tap install button — only renders when the browser
+             *  fired `beforeinstallprompt` (Android Chrome, desktop
+             *  Chrome / Edge). iOS Safari never fires that event so
+             *  iOS users see only the manual "Add to Home Screen"
+             *  steps below. Tapping calls the captured event's
+             *  prompt() which opens Chromium's native install
+             *  dialog — same UX as the browser's own menu-install
+             *  option, just driven from our entry screen. */}
+            {installPrompt && (
+              <button
+                type="button"
+                className={styles.installNowBtn}
+                onClick={() => void handleInstallClick()}
+                disabled={installing}
+                aria-label="Install RIDEZ on this device"
+              >
+                <span aria-hidden="true">⬇</span>
+                {installing ? 'Installing…' : 'Install RIDEZ now'}
+              </button>
+            )}
             <ol className={styles.installSteps} data-platform={platform}>
               {platform === 'ios' ? (
                 <>
