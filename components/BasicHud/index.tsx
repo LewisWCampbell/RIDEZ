@@ -13,6 +13,8 @@ import { SpotifyBar } from '@/components/SpotifyBar';
 import { FollowButton } from '@/components/FollowButton';
 import { SearchBar } from '@/components/SearchBar';
 import { ScanPicker } from '@/components/ScanPicker';
+import { DriveRecap } from '@/components/DriveRecap';
+import { useDriveLifecycle } from '@/hooks/useDriveLifecycle';
 import { NavigationBanner } from '@/components/NavigationBanner';
 import { ScoredRoadsList } from '@/components/ScoredRoadsList';
 import { useMapControl } from '@/stores/mapControlStore';
@@ -56,6 +58,13 @@ export function BasicHud({
   // and re-render on mid-session theme flips.
   const themeName = useThemeName();
   const isLight = themeName === 'snow-day';
+
+  // Drive lifecycle — owns idle-detection (5 min < 11 mph) + the
+  // manual end-drive trigger fired by the END DRIVE pill below.
+  // Internally calls TripRecorder.snapshot() + opens the recap
+  // modal IF the drive met the min thresholds (≥ 2 min in motion,
+  // ≥ 0.25 mi). Sub-threshold drives reset silently.
+  const { endDrive } = useDriveLifecycle();
 
   const sample = useTelemetry((s) => s.sample);
 
@@ -158,6 +167,23 @@ export function BasicHud({
             </span>
           </button>
         )}
+        {/* End-drive — sits between the theme toggle (identity) and
+         *  FOLLOW (primary driving control). Manual companion to
+         *  the auto-idle detector in useDriveLifecycle: 5 min < 11
+         *  mph fires the same endDrive() automatically; this pill
+         *  is there for users who know they're done and don't want
+         *  to wait for the timer. Smaller than FOLLOW (28 vs 36)
+         *  so it doesn't compete; red-accent border so the action
+         *  reads as "finalize" without screaming. */}
+        <button
+          type="button"
+          className={styles.endDriveBtn}
+          onClick={() => endDrive('manual')}
+          aria-label="End drive and show recap"
+          title="End drive"
+        >
+          <span aria-hidden="true">■</span>
+        </button>
         <FollowButton />
         <ScoredRoadsList />
       </div>
@@ -338,6 +364,14 @@ export function BasicHud({
           stale failed state before they'd even pressed CONFIRM.
           Fresh mount on each open = fresh idle state. */}
       {scanPickerActive && <ScanPicker />}
+
+      {/* Drive recap modal — portal'd to body by the component, so
+       *  the mount point in the tree is just where the visibility
+       *  state lives. Visibility is owned by driveRecapStore which
+       *  useDriveLifecycle drives (idle detector + manual END DRIVE
+       *  pill above). Sub-threshold drives never reach this — the
+       *  hook silently resets without opening the modal. */}
+      <DriveRecap unitSystem={unitSystem} />
     </div>
   );
 }

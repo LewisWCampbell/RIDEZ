@@ -1,0 +1,305 @@
+/* Drive recap modal — boxy tile w/ green-yellow-orange-red brand
+ * stripe, sized to feel meaningful on phone landscape + portrait
+ * without dominating the viewport. Same visual vocabulary as the
+ * TOP ROADS tile (4 px radius, dark glass, brand stripe up top) so
+ * the two surfaces read as siblings. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+  animation: fadeIn 220ms ease-out both;
+}
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: color-mix(in oklab, #000 78%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 45%, transparent);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 36px rgba(0, 0, 0, 0.7);
+  animation: popIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes popIn {
+  0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Brand stripe — same hard-stop gradient as the TOP ROADS tile ── */
+.brandStripe {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #22c55e 0%, #22c55e 25%,
+    #facc15 25%, #facc15 50%,
+    #f97316 50%, #f97316 75%,
+    #e10600 75%, #e10600 100%
+  );
+}
+
+/* ── Header (kicker + dismiss) ──────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 6px;
+}
+.headerKicker {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+}
+.dismissBtn {
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 55%, transparent);
+  border-radius: 4px;
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  width: 26px;
+  height: 26px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.dismissBtn:hover,
+.dismissBtn:focus-visible {
+  color: var(--fg);
+  -webkit-text-fill-color: var(--fg);
+  border-color: var(--fg);
+  outline: none;
+}
+
+/* ── Hero stat ──────────────────────────────────────────────────── */
+.hero {
+  padding: 4px 16px 14px;
+}
+.heroValue {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 60px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--gauge-accent);
+  text-shadow:
+    0 0 12px color-mix(in oklab, var(--gauge-accent) 55%, transparent);
+}
+.heroLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.6);
+  margin-top: 4px;
+}
+
+/* ── Top road row ───────────────────────────────────────────────── */
+.topRoadRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 14px 12px;
+  padding: 8px 12px;
+  background: color-mix(in oklab, var(--gauge-accent) 14%, transparent);
+  border-left: 3px solid var(--gauge-accent);
+  border-radius: 4px;
+}
+.topRoadLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+}
+.topRoadName {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topRoadScore {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--gauge-accent);
+  -webkit-text-fill-color: var(--gauge-accent);
+  white-space: nowrap;
+}
+
+/* ── Stats grid ─────────────────────────────────────────────────── */
+.statsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 14px 14px;
+}
+.stat {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-left: 2px solid var(--gauge-accent);
+  border-radius: 4px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.statValue {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+.statLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.55);
+}
+
+/* ── Primary actions ────────────────────────────────────────────── */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+.shareBtn,
+.newDriveBtn {
+  padding: 11px 14px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.shareBtn {
+  background: rgba(0, 0, 0, 0.5);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--gauge-accent) 28%, #000),
+    color-mix(in oklab, var(--gauge-accent) 12%, #000)
+  );
+  border: 1.5px solid var(--gauge-accent);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--gauge-accent) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 14px color-mix(in oklab, var(--gauge-accent) 35%, transparent);
+}
+.shareBtn:hover:not(:disabled),
+.shareBtn:focus-visible:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 20px color-mix(in oklab, var(--gauge-accent) 60%, transparent);
+  outline: none;
+}
+.shareBtn:active:not(:disabled) { transform: translateY(1px); }
+.shareBtn:disabled,
+.newDriveBtn:disabled,
+.fallbackBtn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.newDriveBtn {
+  background: transparent;
+  border: 1.5px solid color-mix(in oklab, var(--neon-cyan) 65%, transparent);
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  text-shadow: 0 0 5px color-mix(in oklab, var(--neon-cyan) 50%, transparent);
+}
+.newDriveBtn:hover:not(:disabled),
+.newDriveBtn:focus-visible:not(:disabled) {
+  background: color-mix(in oklab, var(--neon-cyan) 12%, transparent);
+  border-color: var(--neon-cyan);
+  outline: none;
+}
+.newDriveBtn:active:not(:disabled) { transform: translateY(1px); }
+
+/* ── Fallback row (POST ON X / DOWNLOAD PNG) ────────────────────── */
+.fallbackRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 14px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 10px;
+}
+.fallbackBtn {
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--fg-3) 50%, transparent);
+  border-radius: 4px;
+  color: var(--fg-3);
+  -webkit-text-fill-color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.fallbackBtn:hover:not(:disabled),
+.fallbackBtn:focus-visible:not(:disabled) {
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  border-color: var(--neon-cyan);
+  background: color-mix(in oklab, var(--neon-cyan) 10%, transparent);
+  outline: none;
+}
+
+/* Reduced-motion respect — drop the pop-in animations entirely. */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .card {
+    animation: none;
+  }
+}

@@ -274,6 +274,54 @@
   filter: drop-shadow(0 0 3px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
 }
 
+/* ── End-drive pill (right-side stack, between theme toggle + FOLLOW) ──
+ *
+ * Sits at 28×28 — smaller than FOLLOW (which is the primary action)
+ * and a touch smaller than the theme toggle (32px) so the rightStack
+ * reads as: identity (theme) → "you're done" (end drive) → driving
+ * control (FOLLOW). Red-accent-bordered to read as a finalizing
+ * action, but at a subdued intensity so it doesn't compete with the
+ * driver-score gauge or the SCAN button. */
+.endDriveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: color-mix(in oklab, #000 65%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
+  border-radius: 50%;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 8px color-mix(in oklab, var(--accent) 25%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.08s ease;
+}
+.endDriveBtn:hover,
+.endDriveBtn:focus-visible {
+  border-color: color-mix(in oklab, var(--accent) 90%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 14px color-mix(in oklab, var(--accent) 55%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+.endDriveBtn:active {
+  transform: scale(0.94);
+}
+
 /* ── Tool column (search + scan, in the bar's center cell) ──────────
  *
  * Two discovery pills stacked inside the bar — SearchBar on top,
