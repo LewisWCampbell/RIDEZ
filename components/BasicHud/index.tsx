@@ -167,23 +167,11 @@ export function BasicHud({
             </span>
           </button>
         )}
-        {/* End-drive — sits between the theme toggle (identity) and
-         *  FOLLOW (primary driving control). Manual companion to
-         *  the auto-idle detector in useDriveLifecycle: 5 min < 11
-         *  mph fires the same endDrive() automatically; this pill
-         *  is there for users who know they're done and don't want
-         *  to wait for the timer. Smaller than FOLLOW (28 vs 36)
-         *  so it doesn't compete; red-accent border so the action
-         *  reads as "finalize" without screaming. */}
-        <button
-          type="button"
-          className={styles.endDriveBtn}
-          onClick={() => endDrive('manual')}
-          aria-label="End drive and show recap"
-          title="End drive"
-        >
-          <span aria-hidden="true">■</span>
-        </button>
+        {/* (END DRIVE was here as a floating pill — moved to a
+         *  recessed EJECT tab on the bottom gauge bar so it reads
+         *  as a physical control on the HUD chassis instead of a
+         *  floating overlay. See `.ejectButton` in the bottomBar
+         *  below.) */}
         <FollowButton />
         <ScoredRoadsList />
       </div>
@@ -278,6 +266,23 @@ export function BasicHud({
        *   #3 HORIZON   — pentagon (was at #4)
        *   #4 HEADING   — tach pod, outer-right (was RATING's slot) */}
       <div className={styles.bottomBar} data-bar-mode="solid">
+        {/* EJECT — recessed physical button on the chassis edge,
+         *  top-left as a mirror to the slideHandle's top-right tab.
+         *  Triggers the drive-recap flow (same code path as the
+         *  5-min idle detector in useDriveLifecycle). Styled to
+         *  look like a real eject button on a car-stereo bezel:
+         *  bevel highlight up top, inner shadow on the bottom edge,
+         *  red accent glow, depresses on press. */}
+        <button
+          type="button"
+          className={styles.ejectButton}
+          onClick={() => endDrive('manual')}
+          aria-label="Eject — end drive and show recap"
+          title="End drive"
+        >
+          <span aria-hidden="true" className={styles.ejectIcon}>⏏</span>
+          <span className={styles.ejectLabel}>EJECT</span>
+        </button>
         <div className={styles.bottomTile}>
           <LateralGGauge motionActive={motionActive} />
         </div>

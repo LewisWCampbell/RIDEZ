@@ -274,52 +274,97 @@
   filter: drop-shadow(0 0 3px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
 }
 
-/* ── End-drive pill (right-side stack, between theme toggle + FOLLOW) ──
+/* ── EJECT button — recessed physical control on the HUD chassis ──
  *
- * Sits at 28×28 — smaller than FOLLOW (which is the primary action)
- * and a touch smaller than the theme toggle (32px) so the rightStack
- * reads as: identity (theme) → "you're done" (end drive) → driving
- * control (FOLLOW). Red-accent-bordered to read as a finalizing
- * action, but at a subdued intensity so it doesn't compete with the
- * driver-score gauge or the SCAN button. */
-.endDriveBtn {
+ * Sits as a tab on TOP of the bottom bar, mirroring the slideHandle
+ * on the opposite (left) edge. Built to read as a hardware button on
+ * the dashboard bezel, not a floating overlay:
+ *
+ *   • dark metallic gradient face with a top highlight + bottom
+ *     inset shadow (classic raised-button bevel)
+ *   • red accent ring + glow — "finalizing" action without screaming
+ *   • depresses 1 px on :active with the shadow stack flipped so
+ *     the button visibly sinks into the chassis when tapped
+ *
+ * Shares the slideHandle's negative-top positioning so it stays
+ * attached to the chassis when the bar slides down (the user can
+ * still see EJECT during the peek state). The same -26 px top and
+ * the matching 14 px corner radius read it as a paired control
+ * surface with the slide tab on the other side. */
+.ejectButton {
+  position: absolute;
+  top: -26px;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  height: 26px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: color-mix(in oklab, #000 65%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  gap: 5px;
+
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 24%, #1a1a1c) 0%,
+    color-mix(in oklab, var(--accent) 12%, #0a0a0c) 60%,
+    color-mix(in oklab, var(--accent) 6%, #050505) 100%
+  );
   border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
-  border-radius: 50%;
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+
   color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 60%, transparent);
+
   cursor: pointer;
-  font-size: 11px;
-  line-height: 1;
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+
+  /* Raised-button shadow stack:
+   *   - inset top highlight: rim-light along the top edge
+   *   - inset bottom shadow: depth at the bottom of the face
+   *   - outer drop shadow upward: button casts shadow on chassis
+   *   - outer red glow: the indicator that this is the active CTA */
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 0 8px color-mix(in oklab, var(--accent) 25%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-  transition:
-    color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.08s ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    0 -2px 6px rgba(0, 0, 0, 0.5),
+    0 0 12px color-mix(in oklab, var(--accent) 35%, transparent);
+
+  transition: transform 0.06s ease, box-shadow 0.1s ease;
 }
-.endDriveBtn:hover,
-.endDriveBtn:focus-visible {
-  border-color: color-mix(in oklab, var(--accent) 90%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 14px color-mix(in oklab, var(--accent) 55%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.5);
+.ejectButton:hover,
+.ejectButton:focus-visible {
   outline: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    0 -2px 6px rgba(0, 0, 0, 0.5),
+    0 0 18px color-mix(in oklab, var(--accent) 60%, transparent);
 }
-.endDriveBtn:active {
-  transform: scale(0.94);
+.ejectButton:active {
+  /* Pressed: button sinks 1 px into the chassis. Shadow stack
+   * flips — the top highlight thins, a heavy top-inset shadow takes
+   * its place, the drop shadow underneath collapses. Reads as a
+   * mechanical key-press, not a digital click. */
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.6),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 0 8px color-mix(in oklab, var(--accent) 50%, transparent);
+}
+.ejectIcon {
+  font-size: 12px;
+  line-height: 1;
+}
+.ejectLabel {
+  line-height: 1;
 }
 
 /* ── Tool column (search + scan, in the bar's center cell) ──────────
