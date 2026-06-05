@@ -274,32 +274,46 @@
   filter: drop-shadow(0 0 3px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
 }
 
-/* ── EJECT — fighter-jet ejection handle on the HUD chassis ──────
+/* ── EJECT slot — dedicated flex cell on the bottom bar ──────────
  *
- * A round red dome button with a yellow/black hazard-chevron ring
- * around the perimeter (the aviation "do not touch unless you mean
- * it" cue). Sits half-emerged from the top edge of the bottom bar,
- * left-side, so it reads as a physical control bolted to the
- * dashboard — not a floating overlay, not a flat tab.
+ * Holds the ejection-handle button as the leftmost child of the
+ * bar, alongside the gauge tiles + toolColumn. Fixed-width so it
+ * doesn't claim flex space from the gauges. Vertical padding
+ * matches the bottomTile slots above so the button sits at the
+ * same baseline as the gauge centres. */
+.ejectSlot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Top margin mirrors .bottomTile's 8 px margin so the button's
+   * top edge aligns with the gauge tiles' top edges. Bottom margin
+   * tighter because the safe-area-inset-bottom padding on the bar
+   * already pushes content up clear of the home indicator. */
+  margin: 8px 6px 8px 12px;
+}
+
+/* ── EJECT — fighter-jet ejection handle, embedded in the chassis ──
+ *
+ * Round red dome with yellow/black hazard chevrons around the rim
+ * (the aviation "do not touch unless you mean it" cue). Lives
+ * INSIDE the bar — not floating above it — so it reads as a
+ * dashboard-mounted control alongside the gauges.
  *
  * Structure:
- *   .ejectButton       outer ring with the repeating-conic chevrons
- *                       (yellow/black wedges around the circle)
- *   .ejectFace         inner red dome with the spherical radial
- *                       gradient, rim highlight, and EJECT label
+ *   .ejectButton  outer ring with the repeating-conic chevrons
+ *                  (yellow/black wedges around the circle)
+ *   .ejectFace    inner red dome with the spherical radial
+ *                  gradient, rim highlight, and EJECT label
  *
  * On :active the whole assembly sinks ~2 px and the dome's shadow
  * stack flips to look depressed — reads as a real mechanical key-
- * press, not a digital tap. */
+ * press into the housing. */
 .ejectButton {
-  position: absolute;
-  /* Half-emerged from the chassis: half the height sits above the
-   * bar's top edge, half overlaps the bar. Reads as "bolted on." */
-  top: -28px;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  width: 56px;
-  height: 56px;
-  padding: 3px;
+  /* Embedded in the chassis flex flow — no absolute positioning. */
+  width: 64px;
+  height: 64px;
+  padding: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -408,14 +422,14 @@
 }
 
 .ejectIcon {
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1;
   letter-spacing: 0;
 }
 .ejectLabel {
-  font-size: 6.5px;
+  font-size: 8px;
   line-height: 1;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
 }
 
 /* ── Tool column (search + scan, in the bar's center cell) ──────────

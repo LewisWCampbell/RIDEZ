@@ -266,26 +266,28 @@ export function BasicHud({
        *   #3 HORIZON   — pentagon (was at #4)
        *   #4 HEADING   — tach pod, outer-right (was RATING's slot) */}
       <div className={styles.bottomBar} data-bar-mode="solid">
-        {/* EJECT — fighter-jet ejection handle styled into the HUD
-         *  chassis. Round red dome with a yellow/black hazard-chevron
-         *  ring around the perimeter (the "do not touch this without
-         *  meaning it" cue real aviation eject controls carry). Sits
-         *  half-emerged from the top edge of the bottom bar so it
-         *  reads as a physical button bolted to the dashboard.
-         *  Triggers the same drive-recap flow as the 5-min idle
-         *  detector in useDriveLifecycle. */}
-        <button
-          type="button"
-          className={styles.ejectButton}
-          onClick={() => endDrive('manual')}
-          aria-label="Eject — end drive and show recap"
-          title="End drive"
-        >
-          <span className={styles.ejectFace} aria-hidden="true">
-            <span className={styles.ejectIcon}>⏏</span>
-            <span className={styles.ejectLabel}>EJECT</span>
-          </span>
-        </button>
+        {/* EJECT — fighter-jet ejection handle. Sits INSIDE the HUD
+         *  chassis as its own flex slot at the leftmost end, with the
+         *  same vertical centring as the gauge tiles, so it reads as
+         *  a control on the dashboard panel — not floating above it.
+         *  Round red dome with yellow/black hazard chevrons around
+         *  the rim (the aviation "do not touch unless you mean it"
+         *  cue). Triggers the same drive-recap flow as the 5-min
+         *  idle detector in useDriveLifecycle. */}
+        <div className={styles.ejectSlot}>
+          <button
+            type="button"
+            className={styles.ejectButton}
+            onClick={() => endDrive('manual')}
+            aria-label="Eject — end drive and show recap"
+            title="End drive"
+          >
+            <span className={styles.ejectFace} aria-hidden="true">
+              <span className={styles.ejectIcon}>⏏</span>
+              <span className={styles.ejectLabel}>EJECT</span>
+            </span>
+          </button>
+        </div>
         <div className={styles.bottomTile}>
           <LateralGGauge motionActive={motionActive} />
         </div>
