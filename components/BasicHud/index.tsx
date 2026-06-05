@@ -266,13 +266,14 @@ export function BasicHud({
        *   #3 HORIZON   — pentagon (was at #4)
        *   #4 HEADING   — tach pod, outer-right (was RATING's slot) */}
       <div className={styles.bottomBar} data-bar-mode="solid">
-        {/* EJECT — recessed physical button on the chassis edge,
-         *  top-left as a mirror to the slideHandle's top-right tab.
-         *  Triggers the drive-recap flow (same code path as the
-         *  5-min idle detector in useDriveLifecycle). Styled to
-         *  look like a real eject button on a car-stereo bezel:
-         *  bevel highlight up top, inner shadow on the bottom edge,
-         *  red accent glow, depresses on press. */}
+        {/* EJECT — fighter-jet ejection handle styled into the HUD
+         *  chassis. Round red dome with a yellow/black hazard-chevron
+         *  ring around the perimeter (the "do not touch this without
+         *  meaning it" cue real aviation eject controls carry). Sits
+         *  half-emerged from the top edge of the bottom bar so it
+         *  reads as a physical button bolted to the dashboard.
+         *  Triggers the same drive-recap flow as the 5-min idle
+         *  detector in useDriveLifecycle. */}
         <button
           type="button"
           className={styles.ejectButton}
@@ -280,8 +281,10 @@ export function BasicHud({
           aria-label="Eject — end drive and show recap"
           title="End drive"
         >
-          <span aria-hidden="true" className={styles.ejectIcon}>⏏</span>
-          <span className={styles.ejectLabel}>EJECT</span>
+          <span className={styles.ejectFace} aria-hidden="true">
+            <span className={styles.ejectIcon}>⏏</span>
+            <span className={styles.ejectLabel}>EJECT</span>
+          </span>
         </button>
         <div className={styles.bottomTile}>
           <LateralGGauge motionActive={motionActive} />

@@ -274,97 +274,148 @@
   filter: drop-shadow(0 0 3px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
 }
 
-/* ── EJECT button — recessed physical control on the HUD chassis ──
+/* ── EJECT — fighter-jet ejection handle on the HUD chassis ──────
  *
- * Sits as a tab on TOP of the bottom bar, mirroring the slideHandle
- * on the opposite (left) edge. Built to read as a hardware button on
- * the dashboard bezel, not a floating overlay:
+ * A round red dome button with a yellow/black hazard-chevron ring
+ * around the perimeter (the aviation "do not touch unless you mean
+ * it" cue). Sits half-emerged from the top edge of the bottom bar,
+ * left-side, so it reads as a physical control bolted to the
+ * dashboard — not a floating overlay, not a flat tab.
  *
- *   • dark metallic gradient face with a top highlight + bottom
- *     inset shadow (classic raised-button bevel)
- *   • red accent ring + glow — "finalizing" action without screaming
- *   • depresses 1 px on :active with the shadow stack flipped so
- *     the button visibly sinks into the chassis when tapped
+ * Structure:
+ *   .ejectButton       outer ring with the repeating-conic chevrons
+ *                       (yellow/black wedges around the circle)
+ *   .ejectFace         inner red dome with the spherical radial
+ *                       gradient, rim highlight, and EJECT label
  *
- * Shares the slideHandle's negative-top positioning so it stays
- * attached to the chassis when the bar slides down (the user can
- * still see EJECT during the peek state). The same -26 px top and
- * the matching 14 px corner radius read it as a paired control
- * surface with the slide tab on the other side. */
+ * On :active the whole assembly sinks ~2 px and the dome's shadow
+ * stack flips to look depressed — reads as a real mechanical key-
+ * press, not a digital tap. */
 .ejectButton {
   position: absolute;
-  top: -26px;
+  /* Half-emerged from the chassis: half the height sits above the
+   * bar's top edge, half overlaps the bar. Reads as "bolted on." */
+  top: -28px;
   left: max(16px, env(safe-area-inset-left, 0px));
-  height: 26px;
-  padding: 0 12px;
+  width: 56px;
+  height: 56px;
+  padding: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
 
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--accent) 24%, #1a1a1c) 0%,
-    color-mix(in oklab, var(--accent) 12%, #0a0a0c) 60%,
-    color-mix(in oklab, var(--accent) 6%, #050505) 100%
+  /* Yellow + black chevron hazard ring via repeating-conic-gradient.
+   * 8 wedges × 45° each (4 yellow + 4 black) gives the right "danger
+   * stripe" cadence around the perimeter. `from -22.5deg` offsets
+   * the first wedge so the chevron seams sit at the cardinal points
+   * (top / right / bottom / left) which reads cleaner than seams at
+   * diagonals. */
+  background: repeating-conic-gradient(
+    from -22.5deg at 50% 50%,
+    #facc15 0deg 22.5deg,
+    #0a0a0a 22.5deg 45deg
   );
-  border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
-  border-bottom: none;
-  border-radius: 14px 14px 0 0;
-
-  color: var(--accent);
-  -webkit-text-fill-color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  text-shadow: 0 0 6px color-mix(in oklab, var(--accent) 60%, transparent);
+  border: none;
+  border-radius: 50%;
 
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
 
-  /* Raised-button shadow stack:
-   *   - inset top highlight: rim-light along the top edge
-   *   - inset bottom shadow: depth at the bottom of the face
-   *   - outer drop shadow upward: button casts shadow on chassis
-   *   - outer red glow: the indicator that this is the active CTA */
+  /* Outer drop shadow — the button casts a shadow on the chassis.
+   * Glow ring is red-accent so the assembly reads as an active
+   * danger control even before the user hovers. */
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
-    0 -2px 6px rgba(0, 0, 0, 0.5),
-    0 0 12px color-mix(in oklab, var(--accent) 35%, transparent);
+    0 3px 6px rgba(0, 0, 0, 0.85),
+    0 8px 18px rgba(0, 0, 0, 0.55),
+    0 0 14px color-mix(in oklab, var(--accent) 40%, transparent);
 
-  transition: transform 0.06s ease, box-shadow 0.1s ease;
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
 }
 .ejectButton:hover,
 .ejectButton:focus-visible {
   outline: none;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
-    0 -2px 6px rgba(0, 0, 0, 0.5),
-    0 0 18px color-mix(in oklab, var(--accent) 60%, transparent);
+    0 3px 6px rgba(0, 0, 0, 0.85),
+    0 8px 18px rgba(0, 0, 0, 0.55),
+    0 0 22px color-mix(in oklab, var(--accent) 70%, transparent);
 }
 .ejectButton:active {
-  /* Pressed: button sinks 1 px into the chassis. Shadow stack
-   * flips — the top highlight thins, a heavy top-inset shadow takes
-   * its place, the drop shadow underneath collapses. Reads as a
-   * mechanical key-press, not a digital click. */
-  transform: translateY(1px);
+  transform: translateY(2px);
   box-shadow:
-    inset 0 2px 7px rgba(0, 0, 0, 0.6),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 0 8px color-mix(in oklab, var(--accent) 50%, transparent);
+    0 1px 2px rgba(0, 0, 0, 0.9),
+    0 3px 6px rgba(0, 0, 0, 0.55),
+    0 0 8px color-mix(in oklab, var(--accent) 45%, transparent);
 }
+
+/* ── Red dome face (inside the chevron ring) ─────────────────── */
+.ejectFace {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+
+  /* Spherical red dome: bright highlight high + left of centre
+   * (~30% / 28%) so the button reads as lit from above. Hot core
+   * fades to deep ox-blood at the rim for the 3D bulge. */
+  background: radial-gradient(
+    circle at 32% 28%,
+    #ff7a64 0%,
+    #ff2415 22%,
+    #c40400 60%,
+    #6b0200 100%
+  );
+
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  font-family: var(--font-mono);
+  font-weight: 900;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+
+  /* Rim-light + inner shadow stack:
+   *  - top inset white highlight: bright rim along upper edge
+   *  - bottom inset shadow: depth + rounded base
+   *  - outer red glow inside the chevron ring: the dome is
+   *    "energized" with red light spilling onto the ring */
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.55),
+    inset 0 0 2px rgba(0, 0, 0, 0.4),
+    0 0 4px color-mix(in oklab, var(--accent) 70%, transparent);
+
+  transition: box-shadow 0.12s ease, background 0.12s ease;
+}
+.ejectButton:active .ejectFace {
+  /* Pressed dome: highlight collapses, deep inner shadow takes
+   * over — the dome looks pushed into the housing. */
+  background: radial-gradient(
+    circle at 32% 28%,
+    #d12010 0%,
+    #a00500 38%,
+    #5a0200 100%
+  );
+  box-shadow:
+    inset 0 2.5px 6px rgba(0, 0, 0, 0.7),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 4px rgba(0, 0, 0, 0.5),
+    0 0 2px color-mix(in oklab, var(--accent) 40%, transparent);
+}
+
 .ejectIcon {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
+  letter-spacing: 0;
 }
 .ejectLabel {
+  font-size: 6.5px;
   line-height: 1;
+  letter-spacing: 0.16em;
 }
 
 /* ── Tool column (search + scan, in the bar's center cell) ──────────
