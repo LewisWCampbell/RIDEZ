@@ -274,6 +274,61 @@
   filter: drop-shadow(0 0 3px color-mix(in oklab, var(--gauge-accent) 60%, transparent));
 }
 
+/* ── Replay-tutorial "?" pill (right-side stack, below theme toggle) ──
+ *
+ * Sits just under the theme toggle in the rightStack. Re-opens the
+ * first-run spotlight tour so users can refresh their memory on
+ * what each button does — same overlay as the auto-fired first-run
+ * tour, just triggered manually.
+ *
+ * Cyan-tinted (not theme-accent like the theme toggle) so the two
+ * pills are visually distinct at a glance: tap the warm-tinted one
+ * for theme, the cool-tinted one for help. */
+.replayBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+
+  background: color-mix(in oklab, #000 65%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  border-radius: 50%;
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--neon-cyan) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 10px color-mix(in oklab, var(--neon-cyan) 30%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.replayBtn:hover,
+.replayBtn:focus-visible {
+  border-color: color-mix(in oklab, var(--neon-cyan) 85%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 16px color-mix(in oklab, var(--neon-cyan) 55%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+.replayBtn:active {
+  transform: scale(0.94);
+}
+
 /* ── EJECT slot — dedicated flex cell on the bottom bar ──────────
  *
  * Holds the ejection-handle button as the leftmost child of the

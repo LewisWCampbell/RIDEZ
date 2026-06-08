@@ -14,7 +14,11 @@ import { FollowButton } from '@/components/FollowButton';
 import { SearchBar } from '@/components/SearchBar';
 import { ScanPicker } from '@/components/ScanPicker';
 import { DriveRecap } from '@/components/DriveRecap';
+import { Tutorial } from '@/components/Tutorial';
+import { TUTORIAL_STEPS } from '@/components/Tutorial/steps';
 import { useDriveLifecycle } from '@/hooks/useDriveLifecycle';
+import { useFirstRunTutorial } from '@/hooks/useFirstRunTutorial';
+import { useTutorial } from '@/stores/tutorialStore';
 import { NavigationBanner } from '@/components/NavigationBanner';
 import { ScoredRoadsList } from '@/components/ScoredRoadsList';
 import { useMapControl } from '@/stores/mapControlStore';
@@ -65,6 +69,11 @@ export function BasicHud({
   // modal IF the drive met the min thresholds (≥ 2 min in motion,
   // ≥ 0.25 mi). Sub-threshold drives reset silently.
   const { endDrive } = useDriveLifecycle();
+
+  // First-run tutorial. Checks localStorage and (if this is the
+  // user's first HUD entry) schedules the spotlight tour to open
+  // after a 600 ms settle delay. No-op for returning users.
+  useFirstRunTutorial();
 
   const sample = useTelemetry((s) => s.sample);
 
@@ -130,7 +139,10 @@ export function BasicHud({
       // state and they fade right back in when the picker closes.
       data-scan-active={scanPickerActive ? 'true' : undefined}
     >
-      <div className={styles.mapContainer}>
+      <div
+        className={styles.mapContainer}
+        data-tutorial-target="map-container"
+      >
         <MapComponent
           position={
             sample
@@ -141,11 +153,11 @@ export function BasicHud({
         />
       </div>
 
-      {/* Right-side stack: FOLLOW button on top, top-roads list
-       * underneath. Both pinned to the map's top-right. The list
+      {/* Right-side stack: theme toggle on top, replay-tutorial "?" pill
+       * just below it, FOLLOW button under that, top-roads list at the
+       * bottom. Pinned to the map's top-right. ScoredRoadsList
        * auto-hides itself when the routes store is empty so the
-       * stack collapses to just the FOLLOW button until there's
-       * scored data to show. */}
+       * stack collapses naturally until there's scored data. */}
       <div className={styles.rightStack}>
         {/* Theme toggle — sits ABOVE the FOLLOW button so it's the
          *  first item in the right-side stack. Sun icon while in any
@@ -167,6 +179,20 @@ export function BasicHud({
             </span>
           </button>
         )}
+        {/* Replay-tutorial "?" pill. Re-opens the first-run spotlight
+         *  tour any time the user wants a refresher on what each
+         *  button does. Same pill vocabulary as the theme toggle so
+         *  the stack reads as a coherent column of small utilities. */}
+        <button
+          className={styles.replayBtn}
+          onClick={() =>
+            useTutorial.getState().open('replay', TUTORIAL_STEPS.length)
+          }
+          aria-label="Replay tutorial"
+          title="Replay tutorial"
+        >
+          <span aria-hidden="true">?</span>
+        </button>
         {/* (END DRIVE was here as a floating pill — moved to a
          *  recessed EJECT tab on the bottom gauge bar so it reads
          *  as a physical control on the HUD chassis instead of a
@@ -181,7 +207,10 @@ export function BasicHud({
       <div className={`${styles.corner} ${styles.topLeft}`}>
         {/* Top row — status bar + Spotify pill, side-by-side, same height */}
         <div className={styles.topRow}>
-          <div className={styles.statusBar}>
+          <div
+            className={styles.statusBar}
+            data-tutorial-target="status-bar"
+          >
             <span className={styles.modeLabel}>BASIC · LIVE</span>
             <span className={styles.pill} data-active={gpsActive}>
               <span className={styles.pillDot} /> GPS
@@ -265,7 +294,11 @@ export function BasicHud({
        *   #2 toolColumn — SCAN + SEARCH stack (unchanged)
        *   #3 HORIZON   — pentagon (was at #4)
        *   #4 HEADING   — tach pod, outer-right (was RATING's slot) */}
-      <div className={styles.bottomBar} data-bar-mode="solid">
+      <div
+        className={styles.bottomBar}
+        data-bar-mode="solid"
+        data-tutorial-target="bottom-bar"
+      >
         {/* EJECT — fighter-jet ejection handle. Sits INSIDE the HUD
          *  chassis as its own flex slot at the leftmost end, with the
          *  same vertical centring as the gauge tiles, so it reads as
@@ -274,7 +307,7 @@ export function BasicHud({
          *  the rim (the aviation "do not touch unless you mean it"
          *  cue). Triggers the same drive-recap flow as the 5-min
          *  idle detector in useDriveLifecycle. */}
-        <div className={styles.ejectSlot}>
+        <div className={styles.ejectSlot} data-tutorial-target="eject">
           <button
             type="button"
             className={styles.ejectButton}
@@ -295,7 +328,7 @@ export function BasicHud({
             into a portal'd top-center panel (so it isn't trapped by
             the bar's transform when slid down). Scan rides the bar
             naturally — it's only reachable when the HUD is up. */}
-        <div className={styles.toolColumn}>
+        <div className={styles.toolColumn} data-tutorial-target="tool-column">
           {/* Primary SearchBar instance — owns the expanded-panel
               portal. Lives inside the HUD bar's toolColumn which is
               always mounted in the tree (just slid off-screen when
@@ -382,6 +415,13 @@ export function BasicHud({
        *  pill above). Sub-threshold drives never reach this — the
        *  hook silently resets without opening the modal. */}
       <DriveRecap unitSystem={unitSystem} />
+
+      {/* First-run / replay tutorial overlay. Portals to body so it
+       *  floats over the whole HUD; renders nothing until
+       *  useTutorial().visible flips true (driven by either the
+       *  useFirstRunTutorial hook on first mount, or the "?" replay
+       *  pill in the rightStack). */}
+      <Tutorial />
     </div>
   );
 }
