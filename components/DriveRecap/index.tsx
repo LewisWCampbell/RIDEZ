@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 import { useDriveRecap } from '@/stores/driveRecapStore';
@@ -16,6 +16,9 @@ import {
   renderShareCardSet,
 } from '@/services/ShareCard';
 import { useThemeName } from '@/hooks/useThemeName';
+import { ReplayPlayer } from './ReplayPlayer';
+import { buildTimeline } from '@/services/replay/timeline';
+import { exportReplayClip } from '@/services/replay/exportClip';
 import { type UnitSystem } from '@/services/UnitsService';
 
 /**
@@ -44,11 +47,21 @@ export type DriveRecapProps = {
 export function DriveRecap({ unitSystem }: DriveRecapProps) {
   const visible = useDriveRecap((s) => s.visible);
   const stats = useDriveRecap((s) => s.stats);
+  const samples = useDriveRecap((s) => s.samples);
   const reason = useDriveRecap((s) => s.reason);
   const dismiss = useDriveRecap((s) => s.dismiss);
 
   const themeName = useThemeName();
   const isLight = themeName === 'snow-day';
+
+  // Build the replay timeline from the raw samples once per drive. Null
+  // when there isn't enough positional data — the modal then falls back
+  // to the static hero stat. Memoized so the autoplay-loop player + the
+  // export share the exact same warped timeline.
+  const timeline = useMemo(
+    () => (samples && samples.length >= 2 ? buildTimeline(samples) : null),
+    [samples],
+  );
 
   // SSR / portal safety gate.
   const [mounted, setMounted] = useState(false);
@@ -76,20 +89,43 @@ export function DriveRecap({ unitSystem }: DriveRecapProps) {
     setSharing(true);
     try {
       const text = buildShareText(stats, tone);
-      // Try native share with the story-sized card as a file (the
-      // pattern Strava / Spotify use). Fall back to text-only share,
-      // then to download + intent buttons (rendered below as
-      // separate UI).
-      const story = await renderShareCard('1080x1920', {
-        stats,
-        theme: isLight ? 'light' : 'dark',
-        unitSystem: tone,
-        appIcon: appIconRef.current,
-      });
-      const file = story
-        ? new File([story], 'ridez-recap.png', { type: 'image/png' })
-        : null;
       const url = 'https://ridez.mobi';
+
+      // Prefer the animated clip (MP4/WebM). When the browser can't
+      // record one — or there's no timeline — fall back to the static
+      // PNG card, then text, then download. Never worse than the
+      // original PNG-only flow.
+      let file: File | null = null;
+      let pngFallback: Blob | null = null;
+
+      if (timeline) {
+        const clip = await exportReplayClip({
+          timeline,
+          stats,
+          theme: isLight ? 'light' : 'dark',
+          unitSystem: tone,
+          appIcon: appIconRef.current,
+        });
+        if (clip) {
+          file = new File([clip.blob], `ridez-replay.${clip.ext}`, {
+            type: clip.mime,
+          });
+        }
+      }
+
+      if (!file) {
+        pngFallback = await renderShareCard('1080x1920', {
+          stats,
+          theme: isLight ? 'light' : 'dark',
+          unitSystem: tone,
+          appIcon: appIconRef.current,
+        });
+        if (pngFallback) {
+          file = new File([pngFallback], 'ridez-recap.png', {
+            type: 'image/png',
+          });
+        }
+      }
 
       if (
         file &&
@@ -99,10 +135,9 @@ export function DriveRecap({ unitSystem }: DriveRecapProps) {
         await navigator.share({ files: [file], text, url, title: 'RIDEZ' });
       } else if (typeof navigator.share === 'function') {
         await navigator.share({ text, url, title: 'RIDEZ' });
-      } else {
-        // Desktop / unsupported — surface the download flow below
-        // by toggling the fallback UI on. Auto-trigger download once.
-        if (story) downloadBlob(story, 'ridez-recap.png');
+      } else if (file) {
+        // Desktop / unsupported share — download whatever we produced.
+        downloadBlob(file, file.name);
       }
     } catch (e) {
       // User cancelled the share sheet or some other error. Don't
@@ -171,19 +206,30 @@ export function DriveRecap({ unitSystem }: DriveRecapProps) {
           </button>
         </div>
 
-        {/* Hero stat — most-impressive thing about the drive. */}
-        <div className={styles.hero}>
-          <div className={styles.heroValue}>
-            {stats.topRoad !== null && stats.avgScore > 50
-              ? fmtScoreOneDecimal(stats.avgScore)
-              : fmtDistance(stats.distanceMeters, tone)}
+        {/* Hero — the animated replay clip when we have a timeline,
+            otherwise the static headline stat (short/no-GPS drives). */}
+        {timeline ? (
+          <ReplayPlayer
+            timeline={timeline}
+            stats={stats}
+            theme={isLight ? 'light' : 'dark'}
+            unitSystem={tone}
+            appIcon={appIconRef.current}
+          />
+        ) : (
+          <div className={styles.hero}>
+            <div className={styles.heroValue}>
+              {stats.topRoad !== null && stats.avgScore > 50
+                ? fmtScoreOneDecimal(stats.avgScore)
+                : fmtDistance(stats.distanceMeters, tone)}
+            </div>
+            <div className={styles.heroLabel}>
+              {stats.topRoad !== null && stats.avgScore > 50
+                ? 'Avg score'
+                : 'Distance'}
+            </div>
           </div>
-          <div className={styles.heroLabel}>
-            {stats.topRoad !== null && stats.avgScore > 50
-              ? 'Avg score'
-              : 'Distance'}
-          </div>
-        </div>
+        )}
 
         {/* Top road row — when present, sits between hero + grid */}
         {stats.topRoad !== null && (
@@ -226,7 +272,7 @@ export function DriveRecap({ unitSystem }: DriveRecapProps) {
             onClick={() => void handleShare()}
             disabled={sharing}
           >
-            {sharing ? 'PREPARING…' : 'SHARE ↗'}
+            {sharing ? 'RENDERING…' : 'SHARE ↗'}
           </button>
           <button
             type="button"

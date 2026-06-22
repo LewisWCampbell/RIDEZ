@@ -24,6 +24,13 @@ import {
   fmtScoreOneDecimal,
   fmtSpeed,
 } from '@/components/DriveRecap/stats';
+import {
+  palette as makePalette,
+  makeProjector,
+  drawBrandStripe,
+  drawTrackedText,
+  type Palette,
+} from './replay/shared';
 
 export type ShareCardOptions = {
   stats: RecapStats;
@@ -105,30 +112,9 @@ function paintCard(
 ): void {
   const isStory = H > W;
 
-  // Theme palette mirrors the snow-day / classic-wrc tokens so the
-  // share card matches whichever theme the user is in.
-  const palette =
-    theme === 'light'
-      ? {
-          bg: '#f8fafc',
-          bg2: '#e2e8f0',
-          fg: '#0f172a',
-          fgMuted: '#475569',
-          fgDim: '#64748b',
-          accent: '#2563eb',
-          accentSoft: 'rgba(37, 99, 235, 0.18)',
-          border: '#cbd5e1',
-        }
-      : {
-          bg: '#0a0a0c',
-          bg2: '#1c1f24',
-          fg: '#ffffff',
-          fgMuted: '#e7e5e4',
-          fgDim: '#a8a29e',
-          accent: '#ff1a35',
-          accentSoft: 'rgba(255, 26, 53, 0.20)',
-          border: '#2a2d33',
-        };
+  // Theme palette (shared with the animated replay clip so the static
+  // card + the video never drift apart).
+  const palette: Palette = makePalette(theme);
 
   // ── Background ────────────────────────────────────────────────
   ctx.fillStyle = palette.bg;
@@ -147,11 +133,7 @@ function paintCard(
 
   // ── Brand stripe (green → yellow → orange → red) ──────────────
   const stripeH = Math.round(H * 0.012);
-  const stripeColors = ['#22c55e', '#facc15', '#f97316', '#e10600'];
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = stripeColors[i] ?? '#fff';
-    ctx.fillRect(Math.round((W * i) / 4), 0, Math.ceil(W / 4) + 1, stripeH);
-  }
+  drawBrandStripe(ctx, W, 0, 0, stripeH);
 
   const pad = Math.round(W * 0.06);
   let cursorY = stripeH + pad;
@@ -309,85 +291,44 @@ function paintCard(
       ctx.lineWidth = 2;
       ctx.strokeRect(mapX, mapY, mapW, mapH);
 
-      // Project polyline lon/lat into the map rect with equal aspect.
-      let minLon = Infinity, maxLon = -Infinity;
-      let minLat = Infinity, maxLat = -Infinity;
-      for (const [lon, lat] of stats.polyline) {
-        if (lon < minLon) minLon = lon;
-        if (lon > maxLon) maxLon = lon;
-        if (lat < minLat) minLat = lat;
-        if (lat > maxLat) maxLat = lat;
-      }
-      const lonSpan = Math.max(1e-6, maxLon - minLon);
-      const latSpan = Math.max(1e-6, maxLat - minLat);
-      // Aspect-correct longitude span at the centre latitude.
-      const latRad = ((minLat + maxLat) / 2) * (Math.PI / 180);
-      const lonScale = Math.cos(latRad);
-      const adjLonSpan = lonSpan * lonScale;
-
-      // Fit both spans inside mapW/mapH with padding.
-      const innerPad = Math.round(Math.min(mapW, mapH) * 0.08);
-      const innerW = mapW - innerPad * 2;
-      const innerH = mapH - innerPad * 2;
-      const scale = Math.min(innerW / adjLonSpan, innerH / latSpan);
-      const projW = adjLonSpan * scale;
-      const projH = latSpan * scale;
-      const offX = mapX + innerPad + (innerW - projW) / 2;
-      const offY = mapY + innerPad + (innerH - projH) / 2;
-
-      // Glow underlayer
-      ctx.beginPath();
-      for (let i = 0; i < stats.polyline.length; i++) {
-        const pt = stats.polyline[i];
-        if (!pt) continue;
-        const [lon, lat] = pt;
-        const x = offX + (lon - minLon) * lonScale * scale;
-        const y = offY + (maxLat - lat) * scale;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = palette.accent;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(8, Math.round(W * 0.012));
-      ctx.globalAlpha = 0.25;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = Math.max(3, Math.round(W * 0.005));
-      ctx.stroke();
-
-      // Endpoint dot
-      const last = stats.polyline[stats.polyline.length - 1];
-      if (last) {
-        const [lon, lat] = last;
-        const x = offX + (lon - minLon) * lonScale * scale;
-        const y = offY + (maxLat - lat) * scale;
-        ctx.fillStyle = palette.accent;
+      // Project polyline lon/lat into the map rect (shared helper, so the
+      // animated replay clip places every point identically).
+      const proj = makeProjector(stats.polyline, {
+        x: mapX,
+        y: mapY,
+        w: mapW,
+        h: mapH,
+      });
+      if (proj) {
+        // Glow underlayer + crisp stroke on top
         ctx.beginPath();
-        ctx.arc(x, y, Math.max(6, Math.round(W * 0.012)), 0, Math.PI * 2);
-        ctx.fill();
+        for (let i = 0; i < stats.polyline.length; i++) {
+          const pt = stats.polyline[i];
+          if (!pt) continue;
+          const { x, y } = proj.project(pt[0], pt[1]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = palette.accent;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(8, Math.round(W * 0.012));
+        ctx.globalAlpha = 0.25;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = Math.max(3, Math.round(W * 0.005));
+        ctx.stroke();
+
+        // Endpoint dot
+        const last = stats.polyline[stats.polyline.length - 1];
+        if (last) {
+          const { x, y } = proj.project(last[0], last[1]);
+          ctx.fillStyle = palette.accent;
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(6, Math.round(W * 0.012)), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
-  }
-}
-
-/**
- * Crude letter-spacing emulation for the canvas: lays out a string
- * one character at a time with `extra` px between glyphs. Canvas
- * letterSpacing is Chromium-only as of writing, so this manual fill
- * keeps the cards rendering identically across browsers.
- */
-function drawTrackedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  extra: number,
-): void {
-  let cx = x;
-  for (const ch of text) {
-    ctx.fillText(ch, cx, y);
-    const w = ctx.measureText(ch).width;
-    cx += w + extra;
   }
 }

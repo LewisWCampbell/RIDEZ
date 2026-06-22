@@ -87,7 +87,7 @@ export function useDriveLifecycle(): { endDrive: (reason: EndDriveReason) => voi
       lastMovingAtMsRef.current = Date.now();
 
       if (stats.meetsMinimum) {
-        useDriveRecap.getState().open(stats, reason);
+        useDriveRecap.getState().open(stats, reason, trip.samples);
         console.info(
           `[DriveLifecycle] recap opened — reason=${reason} ` +
             `distance=${stats.distanceMeters.toFixed(0)}m ` +

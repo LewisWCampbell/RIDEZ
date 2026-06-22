@@ -1,0 +1,45 @@
+/* In-app replay player — a centred phone-preview of the 9:16 clip.
+ * Height-capped so the tall share format doesn't dominate the recap
+ * modal; letterboxes naturally on the sides of the wider card. */
+
+.wrap {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+
+.canvasBtn {
+  display: block;
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--neon-cyan) 35%, transparent);
+  border-radius: 8px;
+  background: #000;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 0;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.6),
+    0 0 18px color-mix(in oklab, var(--neon-cyan) 18%, transparent);
+  transition: box-shadow 0.18s ease, transform 0.08s ease;
+}
+.canvasBtn:hover,
+.canvasBtn:focus-visible {
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.7),
+    0 0 26px color-mix(in oklab, var(--neon-cyan) 36%, transparent);
+  outline: none;
+}
+.canvasBtn:active {
+  transform: translateY(1px);
+}
+
+.canvas {
+  display: block;
+  /* 9:16 — height-capped, width derived. Fits the modal as a phone
+   * preview rather than a full-bleed hero. */
+  height: min(54vh, 360px);
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 720 / 1280;
+}
