@@ -87,6 +87,6 @@ The scored-roads overlay is optional. Leave `NEXT_PUBLIC_ROAD_INTEL_URL` blank a
 
 ## Credits
 
-Built by [Lewis William Campbell](https://lewiswcampbell.com). The road-intelligence scoring backend was built by my project partner for a shared Information Systems final project. This repository is the frontend app, sensor pipeline, driver scoring, replay system and deployment.
+Built by [Lewis William Campbell](https://lewiswcampbell.com). The road-intelligence scoring backend was built by my project partner, Matt Becker ([@mattbecker03](https://github.com/mattbecker03)), for our shared Information Systems final project. This repository is the frontend app, sensor pipeline, driver scoring, replay system and deployment.
 
 <sub>Source is published for portfolio review. All rights reserved unless a license is added.</sub>
